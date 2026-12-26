@@ -8,6 +8,7 @@
 - [Disk space](#disk-space)
 - [Pictures](#pictures)
 - [Licenses](#licenses)
+- [Branches](#branches)
 - [Release](#release)
 
 ## Build
@@ -135,10 +136,19 @@ cargo install --locked --features cli cargo-about
 
 Two files name licenses. `deny.toml` says what a dependency may have, and `about.toml` which texts go into the notices and which one is taken when there is a choice. A new license goes into both. When a package names no authors, `check.sh` says so. Add its copyright line to `about.hbs`.
 
+## Branches
+
+| Branch | For |
+| --- | --- |
+| `develop` | The daily work. Pull requests go here, and nightly builds come from here |
+| `master` | What is released. It changes only through a pull request from `develop` |
+
+Merge `develop` into `master` with **Create a merge commit**. Squashing makes the two drift apart, and the release notes lose the separate changes.
+
 ## Release
 
-1. Change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows.
-2. Push a tag with the same number, such as `v0.2.0`.
+1. On `develop`, change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Merge it into `master`.
+2. Push a tag on `master` with the same number, such as `v0.2.0`.
 3. GitHub builds all three systems and makes a **draft** release.
 4. Try the files, then publish the draft.
 
@@ -157,8 +167,8 @@ The notes come from the titles of the commits, and `cliff.toml` puts them in gro
 
 GitHub checks the title of each pull request with `scripts/title.sh`. For this to count, set two things once in the settings of the repository:
 
-1. Under **General**, allow only **squash merging**, with the title of the pull request as the message.
-2. Under **Rules**, require the check **Title for the release notes** on `main`.
+1. Under **General**, allow **squash merging**, with the title of the pull request as the message. Use it for pull requests into `develop`.
+2. Under **Rules**, require the check **Title for the release notes** on `master`.
 
 A wrong title that slipped through can be corrected in the draft of the release.
 

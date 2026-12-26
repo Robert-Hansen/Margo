@@ -24,7 +24,7 @@ Thank you for helping. Bug reports, ideas, themes and code are all welcome.
 
 ## Send a pull request
 
-1. Make a branch.
+1. Make a branch from `develop`, and send the pull request there.
 2. Run the checks from [Development](docs/development.md#checks).
 3. Give it a title like `feat(music): play albums`. The [release notes](docs/development.md#release-notes) are made from it, and GitHub checks it.
 4. Fill in the template, with a picture if something looks different.
