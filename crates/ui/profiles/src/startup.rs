@@ -46,6 +46,9 @@ pub fn home() -> Option<PathBuf> {
             return Some(folder.into());
         }
     }
+    if let Some(folder) = std::env::current_exe().ok().and_then(|p| portable(&p)) {
+        return Some(folder);
+    }
     let user = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let (base, new, old) = if cfg!(windows) {
         (user("APPDATA")?, "Margo", "Edge Deck")
@@ -57,6 +60,14 @@ pub fn home() -> Option<PathBuf> {
         (base, "margo", "edge-deck")
     };
     Some(settled(&base, new, old))
+}
+
+/// A copy with `portable.txt` beside it keeps its settings there too, in `data`.
+fn portable(program: &Path) -> Option<PathBuf> {
+    program
+        .with_file_name("portable.txt")
+        .is_file()
+        .then(|| program.with_file_name("data"))
 }
 
 /// Settings made under the old name of the app stay in use where they are.
@@ -406,6 +417,17 @@ mod tests {
             fs::write(base.join(made).join("layout.bin"), b"x").unwrap();
             assert_eq!(pick(), base.join(expected));
         }
+        fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn a_portable_copy_keeps_its_settings_beside_it() {
+        let base = std::env::temp_dir().join(format!("margo-portable-{}", std::process::id()));
+        fs::create_dir_all(&base).unwrap();
+        let program = base.join("margo");
+        assert_eq!(portable(&program), None);
+        fs::write(base.join("portable.txt"), b"x").unwrap();
+        assert_eq!(portable(&program), Some(base.join("data")));
         fs::remove_dir_all(base).unwrap();
     }
 

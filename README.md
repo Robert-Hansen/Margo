@@ -166,8 +166,21 @@ Get the newest version from [Releases](../../releases).
 | System | File | How |
 | --- | --- | --- |
 | **Windows** 10 or 11 | `Margo-Setup.exe` | Run it. No administrator rights needed |
+| **Windows** on ARM, such as Snapdragon | `Margo-Setup-aarch64.exe` | The same |
 | **macOS** on Apple silicon | `margo-macos-aarch64.dmg` | Open it and drag Margo to Applications |
-| **Linux** | `margo-linux-x86_64.tar.gz` | Unpack and start `margo` |
+| **macOS** on Intel | `margo-macos-x86_64.dmg` | The same |
+| **Ubuntu**, **Debian** | `margo-linux-x86_64.deb` | `sudo apt install ./margo-linux-x86_64.deb` |
+| **Fedora** | `margo-linux-x86_64.rpm` | `sudo dnf install ./margo-linux-x86_64.rpm` |
+| **openSUSE** | `margo-linux-x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./margo-linux-x86_64.rpm` |
+| **Arch** | `margo-linux-x86_64.pkg.tar.zst` | `sudo pacman -U ./margo-linux-x86_64.pkg.tar.zst` |
+| Other **Linux** | `margo-linux-x86_64.AppImage` | Make it executable and start it |
+
+<details>
+<summary>Without installing</summary>
+
+The `.zip` and `.tar.gz` files are portable: unpack one anywhere, and start `margo`. It keeps its settings in the folder `data` beside it. Delete `portable.txt` to use the settings of your user account instead.
+
+</details>
 
 <details>
 <summary>Windows says it does not know the app</summary>

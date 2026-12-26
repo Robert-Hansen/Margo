@@ -84,6 +84,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | --- | --- |
 | `bundle.sh` | Builds the app, and the Windows installer |
 | `dmg.sh` | Puts a release build into `Margo.app` and a `.dmg`. Only on macOS |
+| `linux.sh` | Puts a release build into a `.deb`, `.rpm`, Arch package and AppImage, and tries them with Docker. Only on Linux |
 | `check.sh` | Runs what GitHub checks |
 | `clean.sh` | Frees the space of old builds |
 | `crates.sh` | Lists our crates by size, and checks their names and lints |
@@ -159,7 +160,7 @@ Merge `develop` into `master` with **Create a merge commit**. Squashing makes th
 
 1. On `develop`, change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Merge it into `master`.
 2. Tag `master` with the same number and push it: `git tag -a v0.2.0 -m v0.2.0 origin/master`, then `git push origin v0.2.0`. Without `-m`, GitHub shows the title of the last commit beside the tag.
-3. GitHub builds all three systems and makes a **draft** release. Keep the `.tar.gz` for macOS beside the `.dmg`: Margo updates itself with it.
+3. GitHub builds for all systems and makes a **draft** release. Keep the `.zip` and `.tar.gz` files: Margo updates itself with them.
 4. Try the files, then publish the draft.
 
 ### Release notes
@@ -174,6 +175,8 @@ The notes come from the titles of the commits, and `scripts/notes.sh` puts them 
 | `build`, `ci` | Packages |
 | `docs`, `refactor`, `test`, `style`, `chore`, `revert` | Left out, nobody notices them in the app |
 | Anything else | Other |
+
+Labels come from the files that a pull request changes. `.github/labeler.yml` has the rules.
 
 GitHub checks the title of each pull request with `scripts/title.sh`. For this to count, set two things once in the settings of the repository:
 
