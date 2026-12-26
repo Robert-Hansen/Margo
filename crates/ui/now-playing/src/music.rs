@@ -36,13 +36,14 @@ fn request(action: Action) {
     let _ = worker.try_send(action);
 }
 
+/// Whether to ask what plays. `seen` says that the display or the window is in view.
+pub fn asks(s: &Deck, seen: bool) -> bool {
+    let open = s.layouts.get(s.page);
+    seen && open.is_some_and(|list| list.iter().any(|r| r.kind == kinds::NOW_PLAYING))
+}
+
 pub fn poll(s: &mut Deck) {
-    if !s
-        .layouts
-        .iter()
-        .flatten()
-        .any(|r| r.kind == kinds::NOW_PLAYING)
-    {
+    if !asks(s, s.active || platform::in_front()) {
         return;
     }
     if let Some(track) = CURRENT.lock().unwrap().take() {
@@ -102,6 +103,27 @@ fn session(action: Action) -> Option<Track> {
 }
 
 #[cfg(target_os = "linux")]
+const FIELDS: &str = "{{status}}\t{{position}}\t{{mpris:length}}\t{{title}}\t{{artist}}";
+
+/// Reads one line with the fields above. Both times are millionths of a second.
+#[cfg(any(target_os = "linux", test))]
+fn told(line: &str) -> Option<Track> {
+    let mut fields = line.split('\t');
+    let status = fields.next()?;
+    let mut time = || Some(fields.next()?.parse::<f64>().unwrap_or(0.) / 1e6);
+    let (position, length) = (time()?, time()?);
+    Some(Track {
+        title: fields.next()?.into(),
+        // The line loses its last tab when nobody sings.
+        artist: fields.next().unwrap_or_default().into(),
+        playing: status == "Playing",
+        position,
+        length,
+        seekable: length > 0.,
+    })
+}
+
+#[cfg(target_os = "linux")]
 fn session(action: Action) -> Option<Track> {
     let run = |args: &[&str]| {
         let out = std::process::Command::new("playerctl")
@@ -112,10 +134,11 @@ fn session(action: Action) -> Option<Track> {
             .success()
             .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
     };
-    let length = run(&["metadata", "mpris:length"])
-        .and_then(|v| v.parse::<f64>().ok())
-        .unwrap_or(0.)
-        / 1e6;
+    let ask = || run(&["metadata", "--format", FIELDS]).and_then(|line| told(&line));
+    if matches!(action, Action::Read) {
+        return ask();
+    }
+    let length = ask().map_or(0., |t| t.length);
     match action {
         Action::Previous => run(&["previous"]),
         Action::Next => run(&["next"]),
@@ -123,16 +146,7 @@ fn session(action: Action) -> Option<Track> {
         Action::Seek(f) => run(&["position", &(length * f).to_string()]),
         Action::Read => None,
     };
-    Some(Track {
-        title: run(&["metadata", "title"])?,
-        artist: run(&["metadata", "artist"]).unwrap_or_default(),
-        playing: run(&["status"])? == "Playing",
-        position: run(&["position"])
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0.),
-        length,
-        seekable: length > 0.,
-    })
+    ask()
 }
 
 #[cfg(target_os = "macos")]
@@ -467,4 +481,36 @@ pub fn long_scene(s: &mut Deck) {
         playing: true,
         ..Default::default()
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asks_only_for_a_widget_in_view() {
+        let mut s = init();
+        let mut item = s.layouts[0][0];
+        item.kind = kinds::NOW_PLAYING;
+        s.layouts = vec![vec![], vec![item]];
+        s.page = 0;
+        assert!(!asks(&s, true));
+        s.page = 1;
+        assert!(asks(&s, true));
+        assert!(!asks(&s, false));
+    }
+
+    #[test]
+    fn one_line_of_playerctl_tells_everything() {
+        let t = told("Playing\t1500000\t200000000\tA song\tSomebody").unwrap();
+        assert_eq!(
+            (t.title.as_str(), t.artist.as_str()),
+            ("A song", "Somebody")
+        );
+        assert_eq!((t.playing, t.position, t.length), (true, 1.5, 200.));
+        // A radio station has no length and nobody who sings.
+        let t = told("Paused\t\t\tStation").unwrap();
+        assert!(!t.playing && !t.seekable && t.artist.is_empty());
+        assert!(told("No players found").is_none());
+    }
 }
