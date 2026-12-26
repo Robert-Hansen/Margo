@@ -2,7 +2,7 @@ name: Release
 
 # A tag such as v0.2.0 builds every system and makes a draft release. nightly.yml starts this
 # for its own tags, which become pre-releases right away. Started by hand on a branch, it only
-# builds the files.
+# builds the files and writes the notes.
 on:
   push:
     tags: ["v*"]
@@ -99,7 +99,6 @@ jobs:
 
   publish:
     name: Publish
-    if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -109,8 +108,6 @@ jobs:
       id-token: write
     env:
       GH_TOKEN: ${{ github.token }}
-      CLIFF: 2.14.2
-      CLIFF_SHA256: 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4
     steps:
       - uses: actions/checkout@v7
         with:
@@ -123,22 +120,18 @@ jobs:
         working-directory: out
         run: sha256sum * > SHA256SUMS.txt
       - name: Sign where the files were built
+        if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: out/*
       - name: Notes from the commits
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          curl --proto '=https' --retry 5 -sSLf -o "$RUNNER_TEMP/cliff.tgz" \
-            "https://github.com/orhun/git-cliff/releases/download/v$CLIFF/git-cliff-$CLIFF-x86_64-unknown-linux-gnu.tar.gz"
-          echo "$CLIFF_SHA256  $RUNNER_TEMP/cliff.tgz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/cliff.tgz" -C "$RUNNER_TEMP"
-          which=--latest
-          case "$GITHUB_REF_NAME" in *-nightly.*) which=--unreleased ;; esac
-          "$RUNNER_TEMP/git-cliff-$CLIFF/git-cliff" "$which" \
-            --github-repo "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/notes.md"
+          bash scripts/notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Make the release
+        if: github.ref_type == 'tag'
         run: |
           kind=--draft
           case "$GITHUB_REF_NAME" in *-nightly.*) kind="--prerelease --latest=false" ;; esac
