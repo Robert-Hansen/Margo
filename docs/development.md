@@ -94,6 +94,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | `languages.sh` | Counts what is translated, for [Languages](languages.md) |
 | `title.sh` | Checks the title of a pull request |
 | `notes.sh` | Writes the [release notes](#release-notes) |
+| `again.sh` | Starts a check again when GitHub had no free machine for it. GitHub runs it |
 | `nightly.sh` | Tags the nightly build. GitHub runs it |
 | `showcase.py` | Makes the [pictures](#pictures). It is in Python because it edits images |
 
