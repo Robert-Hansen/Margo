@@ -93,6 +93,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | `local-music.sh` | Starts Margo with a folder of your own music |
 | `languages.sh` | Counts what is translated, for [Languages](languages.md) |
 | `title.sh` | Checks the title of a pull request |
+| `notes.sh` | Writes the [release notes](#release-notes) |
 | `nightly.sh` | Tags the nightly build. GitHub runs it |
 | `showcase.py` | Makes the [pictures](#pictures). It is in Python because it edits images |
 
@@ -162,7 +163,7 @@ Merge `develop` into `master` with **Create a merge commit**. Squashing makes th
 
 ### Release notes
 
-The notes come from the titles of the commits, and `cliff.toml` puts them in groups:
+The notes come from the titles of the commits, and `scripts/notes.sh` puts them in groups:
 
 | Title starts with | In the notes |
 | --- | --- |
