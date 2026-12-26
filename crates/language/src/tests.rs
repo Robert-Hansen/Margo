@@ -197,6 +197,8 @@ fn the_code_and_the_texts_belong_together() {
         }
     });
     used.insert("language-decimal-point".into());
+    // scripts/dmg.sh puts these into the Mac app.
+    used.extend(["mac-apple-events", "mac-local-network"].map(String::from));
     let unused = english.keys().filter(|id| !used.contains(*id));
     wrong.extend(unused.map(|id| format!("{id} is not used")));
     report("Texts", &wrong)

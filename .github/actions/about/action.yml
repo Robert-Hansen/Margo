@@ -22,6 +22,11 @@ runs:
         cd "$(mktemp -d)"
         curl --proto '=https' --retry 5 -sSLf -o about.tgz \
           "https://github.com/EmbarkStudios/cargo-about/releases/download/$VERSION/$name.tar.gz"
-        echo "$sum  about.tgz" | shasum -a 256 -c
+        # Windows has only the second, and that of macOS cannot check.
+        check=(shasum -a 256)
+        command -v shasum >/dev/null || check=(sha256sum)
+        echo "$sum  about.tgz" | "${check[@]}" -c
         tar -xzf about.tgz
+        # The Rust of the Mac came from Homebrew, without this folder.
+        mkdir -p ~/.cargo/bin
         cp "$name"/cargo-about* ~/.cargo/bin/

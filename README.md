@@ -158,7 +158,7 @@ Get the newest version from [Releases](../../releases).
 | System | File | How |
 | --- | --- | --- |
 | **Windows** 10 or 11 | `Margo-Setup.exe` | Run it. No administrator rights needed |
-| **macOS** on Apple silicon | `margo-macos-aarch64.tar.gz` | Unpack and start `margo` |
+| **macOS** on Apple silicon | `margo-macos-aarch64.dmg` | Open it and drag Margo to Applications |
 | **Linux** | `margo-linux-x86_64.tar.gz` | Unpack and start `margo` |
 
 <details>
@@ -171,11 +171,10 @@ The files are not signed yet. Choose **More info**, then **Run anyway**.
 <details>
 <summary>macOS refuses to open it</summary>
 
-The files are not signed yet. Run this once in the unpacked folder:
+Apple does not know the app yet, so macOS stops it the first time:
 
-```sh
-xattr -dr com.apple.quarantine .
-```
+1. Open Margo, and close the warning.
+2. Go to **System Settings › Privacy & Security** and choose **Open Anyway** next to Margo.
 
 </details>
 
