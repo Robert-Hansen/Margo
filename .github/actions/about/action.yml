@@ -27,4 +27,6 @@ runs:
         command -v shasum >/dev/null || check=(sha256sum)
         echo "$sum  about.tgz" | "${check[@]}" -c
         tar -xzf about.tgz
+        # The Rust of the Mac came from Homebrew, without this folder.
+        mkdir -p ~/.cargo/bin
         cp "$name"/cargo-about* ~/.cargo/bin/
