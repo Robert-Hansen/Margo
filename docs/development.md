@@ -54,11 +54,11 @@ This runs everything that GitHub checks. [Rust guidelines](rust.md) explain the 
 | Format | `cargo fmt --all` |
 | Lint | `cargo lint` |
 | Tests | `cargo t` |
-| Speed | `cargo test -p margo-tests speed -- --include-ignored --test-threads=1 --nocapture` |
+| Speed | `cargo t --test together speed -- --include-ignored --test-threads=1 --nocapture` |
 | Licenses | `bash scripts/notices.sh --check`, with [cargo-about](#licenses) |
 | Dependencies | `cargo deny check`, from [cargo-deny](https://embarkstudios.github.io/cargo-deny/) |
 
-GitHub runs these for pull requests, lint and tests on Windows, Linux and macOS.
+GitHub runs these for pull requests, lint and tests on Windows, Linux and macOS. It keeps the dependencies it has built on `develop` and `master` for the next time. Releases are always built from the start.
 
 **Empty lines.** Rust's formatter has no rule for the space between functions. `tests/together/spacing.rs` names the places where one is missing.
 

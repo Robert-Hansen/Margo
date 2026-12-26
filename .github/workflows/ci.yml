@@ -17,6 +17,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
 
+# The caches hold only what comes from others, so a change here never meets an old build of
+# itself. Pull requests read those of the branch they go into, and save none: GitHub keeps 10 GB
+# and drops the oldest. release.yml has no cache, so that a release is built from its source alone.
+
 jobs:
   format:
     name: Format
@@ -25,6 +29,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: false
+          save-if: ${{ github.event_name == 'push' }}
       - run: cargo fmt --all --check
       - name: Names, sizes and lints of the crates
         run: bash scripts/crates.sh --check
@@ -46,26 +54,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/prepare
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name == 'push' }}
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
-
-  speed:
-    name: Speed
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/prepare
+      # With the whole workspace it uses what the tests have built. Alone it would build again.
       - name: Time to draw every theme
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -o pipefail
-          cargo test --package margo-tests --locked speed -- --include-ignored --test-threads=1 --nocapture | tee speed.txt
-      - name: Show the times
-        if: always()
-        shell: bash
-        run: |
+          cargo test --workspace --test together --locked speed -- --include-ignored --test-threads=1 --nocapture | tee speed.txt
           echo '### Time for one picture' >> "$GITHUB_STEP_SUMMARY"
           grep ' ms' speed.txt | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
