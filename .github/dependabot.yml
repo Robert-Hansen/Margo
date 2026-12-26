@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: monthly
     commit-message:
@@ -9,6 +10,7 @@ updates:
       include: scope
   - package-ecosystem: rust-toolchain
     directory: /
+    target-branch: develop
     schedule:
       interval: monthly
     commit-message:
@@ -16,6 +18,7 @@ updates:
       include: scope
   - package-ecosystem: cargo
     directory: /
+    target-branch: develop
     schedule:
       interval: monthly
     commit-message:

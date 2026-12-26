@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tags main for a nightly build, starts it, and removes old ones. Runs in nightly.yml.
+# Tags develop for a nightly build, starts it, and removes old ones. Runs in nightly.yml.
 #
 #   scripts/nightly.sh --dry-run    say what would happen
 source "$(dirname "$0")/common.sh"
