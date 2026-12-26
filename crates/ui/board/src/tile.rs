@@ -145,7 +145,7 @@ pub fn tile(
                             Some(_) if secs > 0 => t!("clock-tap-to-reset"),
                             Some(_) => t!("common-reset"),
                         },
-                        (s.end.is_some() && secs > 0).then(|| 1. - secs as f32 / duration as f32),
+                        (s.end.is_some() && secs > 0).then_some(1. - secs as f32 / duration as f32),
                         tint,
                         u,
                     )

@@ -213,16 +213,24 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs), and on Windows [Git](https://git-scm.com), which brings Bash.
+You need [Git](https://git-scm.com) and [Rust](https://rustup.rs) on every system, and one thing more:
+
+| System | Also needed |
+| --- | --- |
+| **Windows** | [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**. Run the commands in **Git Bash**, which comes with Git |
+| **macOS** | Apple's command line tools: `xcode-select --install` |
+| **Linux** | [A few packages](docs/development.md#linux-packages) |
 
 ```sh
+git clone https://github.com/Robert-Hansen/Margo.git
+cd Margo
 cargo install --locked --features cli cargo-about
 bash scripts/bundle.sh --release
 ```
 
-The first line is needed once. It collects the licenses of the projects inside Margo.
+`cargo-about` is needed once. It collects the licenses of the projects inside Margo.
 
-The app is then in `target/Margo-release`. Linux needs some packages first, see [Development](docs/development.md#linux-packages).
+The app is then in `target/Margo-release`.
 
 ## Good to know
 
