@@ -208,6 +208,7 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
+| [Languages](docs/languages.md) | What is translated, and how to add yours |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 | [Development](docs/development.md) | Build, test and release |
 

@@ -1,6 +1,25 @@
 # Languages
 
-Margo is available in English and Danish. Choose one under **Preferences › General › Window › Language**. It changes at once.
+Margo speaks these languages:
+
+<!-- languages -->
+| Language | Folder | Translated |
+| --- | --- | --- |
+| Dansk | `da-DK` | 100 % |
+| English | `en-US` | 100 % |
+<!-- languages end -->
+
+`bash scripts/languages.sh` counts the texts and writes this table. A text that a language does not have yet appears in English.
+
+Margo starts in English. Choose another language under **Preferences › General › Window › Language**. It changes at once, also for days, numbers and how dates are written.
+
+Yours is missing, or not complete? [Add it](#add-a-language), no code needed.
+
+What stays the same in every language:
+
+- Names of products and themes, and what you wrote yourself.
+- The log, and the form for issues on GitHub. They are in English, because the people who fix things read them.
+- These documents, which are only in English.
 
 Every text is in the folder `locales`, apart from the code. The files are written in [Fluent](https://projectfluent.org/fluent/guide/), and any text editor opens them.
 
@@ -39,6 +58,7 @@ dates-days-ago =
 3. Translate the other files. The names before the `=` stay as they are. Leave out what you are not sure about: a missing text appears in English.
 4. In `dates.ftl`, also write the patterns for dates the way the language does.
 5. Run `cargo t`, and [look at it](#look-at-it).
+6. Run `bash scripts/languages.sh`, so that the table above has your language.
 
 No code needs to change. Only English and Danish must have every text. `COMPLETE` in `crates/language/src/tests.rs` lists them, and another language can join when somebody looks after it.
 
@@ -85,4 +105,3 @@ MARGO_LANGUAGE=da-DK MARGO_SETTINGS=/tmp/margo MARGO_SAMPLE=1 target/Margo-debug
 
 `crates/app/src/previews.rs` has the names of all scenes. With `--output-preview` instead of `--window-preview` it shows those of the display.
 
-The lines of the log and the form for issues on GitHub are always in English, because the people who fix things read them.
