@@ -22,6 +22,9 @@ runs:
         cd "$(mktemp -d)"
         curl --proto '=https' --retry 5 -sSLf -o about.tgz \
           "https://github.com/EmbarkStudios/cargo-about/releases/download/$VERSION/$name.tar.gz"
-        echo "$sum  about.tgz" | shasum -a 256 -c
+        # Windows has only the first, macOS perhaps only the second.
+        check=(sha256sum)
+        command -v sha256sum >/dev/null || check=(shasum -a 256)
+        echo "$sum  about.tgz" | "${check[@]}" -c
         tar -xzf about.tgz
         cp "$name"/cargo-about* ~/.cargo/bin/
