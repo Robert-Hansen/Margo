@@ -135,5 +135,5 @@ jobs:
         run: |
           kind=--draft
           case "$GITHUB_REF_NAME" in *-nightly.*) kind="--prerelease --latest=false" ;; esac
-          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Margo ${GITHUB_REF_NAME#v}" \
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "$GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/notes.md" $kind
