@@ -369,6 +369,35 @@ fn a_chat_scrolls_and_goes_back_to_the_newest() {
 }
 
 #[test]
+fn a_chat_changes_to_somebody_else() {
+    let [least, ..] = layout::base_limits(kinds::TWITCH_CHAT);
+    for (w, h) in [(least, 6), (16, 12), (32, 12)] {
+        let s = alone(kinds::TWITCH_CHAT, w, h, crowd(30));
+        let id = s.layouts[0][0].id;
+        let mut kept = Kept::read("bramble");
+        kept.messages = vec!["Mine".into()];
+        s.work.set(id, kept.saved(), 0);
+        let mut rt = show(s);
+        let kept = |rt: &rune::Runtime<Deck>| Kept::read(&rt.state.work.config(id).unwrap().0);
+        tap(&mut rt, 0, "twitch-whose");
+        tap(&mut rt, 0, "twitch-whose-close");
+        assert_eq!(kept(&rt).channel, "bramble");
+        tap(&mut rt, 0, "twitch-whose");
+        let last = key(&rt, 0, "twitch-whose-is-c29");
+        testing::reach(&mut rt, &last);
+        assert_eq!(kept(&rt).channel, "c29");
+        assert_eq!(kept(&rt).messages, ["Mine"]);
+        assert!(rt.find(&last).is_none(), "the chat is back");
+        // The person's own chat has no name in the settings.
+        tap(&mut rt, 0, "twitch-whose");
+        let own = rt.state.links.lock().unwrap().twitch.me.login.clone();
+        let own = key(&rt, 0, &format!("twitch-whose-is-{own}"));
+        testing::reach(&mut rt, &own);
+        assert_eq!(kept(&rt).channel, "");
+    }
+}
+
+#[test]
 fn a_chat_shows_a_timeout_and_a_ban() {
     let s = alone(kinds::TWITCH_CHAT, 16, 12, long_chat());
     let id = s.layouts[0][0].id;

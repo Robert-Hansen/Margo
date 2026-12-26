@@ -18,6 +18,8 @@ twitch-no-channel = Twitch har ingen kanal med navnet { $name }.
 ## Chat
 
 twitch-my-chat = Min chat
+twitch-whose-chat = Hvis chat?
+twitch-own-channel = Din egen kanal
 twitch-chat-quiet = Ingen beskeder endnu
 twitch-say-gg = GG
 twitch-say-hello = Hej!

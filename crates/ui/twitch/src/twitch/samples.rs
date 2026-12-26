@@ -91,6 +91,25 @@ pub fn picking(s: &mut Deck) {
     s.links.lock().unwrap().twitch.picking = Some(id)
 }
 
+/// A chat that shows which others there are, and smaller ones.
+pub fn choosing(s: &mut Deck) {
+    with(
+        s,
+        Twitch::sample(),
+        &[
+            (kinds::TWITCH_CHAT, [0, 0, 19, 12]),
+            (kinds::TWITCH_CHAT, [19, 0, 10, 12]),
+            (kinds::TWITCH_CHAT, [29, 0, 19, 6]),
+            (kinds::TWITCH_CHAT, [29, 6, 9, 6]),
+        ],
+    );
+    for (i, login) in ["bramble", "kofi_plays", "", "nova"].iter().enumerate() {
+        choose(s, i, login)
+    }
+    let id = s.layouts[0][0].id;
+    s.links.lock().unwrap().twitch.choosing = Some(id)
+}
+
 /// Chats: a usual one, a timeout, a ban and somebody who was touched.
 pub fn chats(s: &mut Deck) {
     let mut t = Twitch::sample();

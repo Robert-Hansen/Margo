@@ -9,6 +9,23 @@ const BUTTON: f32 = 96.;
 const CORNER: f32 = 88.;
 const TOP: f32 = 88.;
 
+/// Shows another chat in a widget. The messages to choose from stay.
+fn go(s: &mut Deck, widget: u64, login: &str) {
+    let mut kept = Kept::read(&s.work.config(widget).unwrap_or_default().0);
+    kept.channel = login.into();
+    {
+        let t = &mut s.links.lock().unwrap().twitch;
+        // The own chat goes without a name, as in the settings.
+        if t.is_mine(login) {
+            kept.channel.clear()
+        }
+        t.choosing = None;
+        t.back = None
+    }
+    s.work.set(widget, kept.saved(), 0);
+    s.work.save();
+}
+
 /// One message, broken into lines.
 struct Said<'a> {
     line: &'a Line,
@@ -51,7 +68,9 @@ impl View<'_> {
             login = "bramble".into()
         }
         let mine = self.t.is_mine(&login);
-        let channel = self.t.channel(&login);
+        // A chat that was just chosen is known from the list first.
+        let listed = || self.t.others().into_iter().find(|c| c.login == login);
+        let channel = self.t.channel(&login).or_else(listed);
         let name = match channel {
             _ if mine => t!("twitch-my-chat").to_owned(),
             Some(c) => c.name.clone(),
@@ -66,7 +85,11 @@ impl View<'_> {
         if p.h < 250. {
             return self.newest(p, &login, &name, channel, shut);
         }
-        let writes = self.acts() && self.t.ready() && shut.is_none();
+        let ready = self.acts() && self.t.ready();
+        if ready && self.t.choosing == Some(self.item.id) {
+            return self.choose(p, &login, &name, channel);
+        }
+        let writes = ready && shut.is_none();
         if writes && self.t.picking == Some(self.item.id) {
             return self.pick(p, &login, &messages);
         }
@@ -75,9 +98,6 @@ impl View<'_> {
         if let Some((line, after)) = self.t.held(&login).filter(|_| touch) {
             return self.held(p, &login, line, after, mine);
         }
-        let d = 60.;
-        let id = channel.map_or("", |c| &c.id);
-        self.face(p, [4., 0.], d, id, &name, true);
         let mut end = p.w - 4.;
         if writes {
             let id = self.item.id;
@@ -90,6 +110,7 @@ impl View<'_> {
                 move |s| {
                     act(s, |hub| {
                         hub.twitch.held = None;
+                        hub.twitch.choosing = None;
                         hub.twitch.picking = Some(id)
                     })
                 },
@@ -101,8 +122,15 @@ impl View<'_> {
             dot(p, end, 30.);
             end -= 14.
         }
-        let title = self.t.note.as_ref().map_or(name.as_str(), |n| &n.1);
-        p.fit([d + 24., 6., end - d - 24., 48.], title, 34., ink(1.));
+        let id = channel.map_or("", |c| &c.id);
+        if let Some(note) = &self.t.note {
+            p.fit([4., 6., end - 4., 48.], &note.1, 34., ink(1.))
+        } else if ready {
+            self.whose(p, end, id, &name)
+        } else {
+            self.face(p, [4., 0.], 60., id, &name, true);
+            p.fit([84., 6., end - 84., 48.], &name, 34., ink(1.))
+        }
         if let Some(text) = shut {
             let y = f32::midpoint(TOP, p.h) - 70.;
             p.symbol([(p.w - 56.) / 2., y], 56., "caution", dim());
@@ -125,6 +153,91 @@ impl View<'_> {
             self.messages(p, &login, &lines, area, touch)
         } else {
             self.log(p, &login, lines, area, touch)
+        }
+    }
+
+    /// The picture and the name of the streamer. A tap shows the other chats.
+    fn whose(&self, p: &mut Pen, end: f32, id: &str, name: &str) {
+        let (h, d) = (80., 56.);
+        let w = (width(name, 34.) + d + 84.).min(end - 8.);
+        let mut part = Pen::part(p, w, h);
+        part.fill([0., 0., w, h], 24., ink(0.32));
+        self.face(&mut part, [12., 12.], d, id, name, true);
+        part.fit([d + 26., 16., w - d - 76., 48.], name, 34., ink(1.));
+        part.symbol([w - 42., 27.], 26., "disclosure", dim());
+        let widget = self.item.id;
+        let part = part.done().radius(24. * p.u);
+        let part = self.touch(p, part, t!("twitch-whose-chat"), "twitch-whose", move |s| {
+            act(s, |hub| {
+                hub.twitch.held = None;
+                hub.twitch.picking = None;
+                hub.twitch.choosing = Some(widget)
+            })
+        });
+        p.add(el().absolute(0., -8. * p.u).child(part))
+    }
+
+    /// The chats to choose from: the open one, the person's own, and who is live.
+    fn choose(&self, p: &mut Pen, login: &str, name: &str, channel: Option<&Channel>) {
+        self.corner(
+            p,
+            0,
+            "close",
+            t!("common-close"),
+            "twitch-whose-close",
+            |s| act(s, |hub| hub.twitch.choosing = None),
+        );
+        let title = t!("twitch-whose-chat");
+        p.fit([4., 6., p.w - CORNER - 24., 48.], title, 34., ink(1.));
+        let mine = self.t.is_mine(login);
+        let own = Channel {
+            id: self.t.me.id.clone(),
+            login: self.t.me.login.clone(),
+            name: t!("twitch-my-chat").into(),
+            ..Default::default()
+        };
+        let now = channel.cloned().unwrap_or_else(|| Channel {
+            login: login.into(),
+            name: name.into(),
+            ..Default::default()
+        });
+        let mut all = Vec::new();
+        if !mine {
+            let live = now.since.is_some();
+            all.push(Row {
+                to: &now,
+                about: if live {
+                    &now.game
+                } else {
+                    t!("twitch-offline")
+                },
+                on: true,
+            })
+        }
+        all.push(Row {
+            to: &own,
+            about: t!("twitch-own-channel"),
+            on: mine,
+        });
+        let others = self.t.others().into_iter().filter(|c| c.login != login);
+        all.extend(others.map(|to| Row {
+            to,
+            about: &to.game,
+            on: false,
+        }));
+        let widget = self.item.id;
+        let area = [TOP, p.h - TOP];
+        let whole = self.rows(p, &all, area, "twitch-whose-is", move |s, c| {
+            go(s, widget, &c.login)
+        });
+        let text = match &self.t.live {
+            None => t!("common-connecting"),
+            Some(live) if live.all.is_empty() => t!("twitch-nobody-live"),
+            Some(_) => return,
+        };
+        let y = TOP + whole + 20.;
+        if y + 80. <= p.h {
+            p.lines([8., y, p.w - 16., 40.], text, 30., dim(), 2);
         }
     }
 
@@ -192,7 +305,7 @@ impl View<'_> {
                 let mut hub = s.links.lock().unwrap();
                 hub.twitch.scrolled(id, &channel, away)
             })
-            .key(format!("twitch-chat-{id}-{}", self.t.turn))
+            .key(format!("twitch-chat-{id}-{login}-{}", self.t.turn))
             .child(inside);
         p.add(el().absolute(0., top * p.u).child(list));
         let Some(newer) = self.t.newer(id, login) else {

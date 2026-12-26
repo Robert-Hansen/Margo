@@ -48,6 +48,7 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
     if s.access.viewer || !s.links.lock().unwrap().used.on(Service::Twitch) {
         return None;
     }
+    let choosing = s.links.lock().unwrap().twitch.choosing;
     let mut wants = twitch::Wants::default();
     let mut any = false;
     for (page, widgets) in s.layouts.iter().enumerate() {
@@ -57,7 +58,10 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
             let name = || s.work.config(r.id).unwrap_or_default().0;
             match r.kind {
                 kinds::TWITCH_LIVE => wants.live |= here,
-                kinds::TWITCH_CHAT => wants.chats.push(twitch::Kept::read(&name()).channel),
+                kinds::TWITCH_CHAT => {
+                    wants.live |= here && choosing == Some(r.id);
+                    wants.chats.push(twitch::Kept::read(&name()).channel)
+                }
                 kinds::TWITCH_CHANNEL if here && !name().is_empty() => wants.ones.push(name()),
                 kinds::TWITCH_STREAM => wants.mine = true,
                 kinds::TWITCH_EVENTS => wants.events = true,
@@ -685,6 +689,11 @@ mod tests {
         assert!(wants.live && !wants.mine && !wants.ads);
         assert_eq!(wants.chats, ["bramble"]);
         assert_eq!(wants.ones, ["nova"]);
+        // A chat needs the list only while somebody chooses from it.
+        s.layouts[0].remove(0);
+        assert!(!streams(&s, false).unwrap().live);
+        s.links.lock().unwrap().twitch.choosing = Some(s.layouts[0][0].id);
+        assert!(streams(&s, false).unwrap().live);
         // Another screen needs no list, but its chat goes on.
         s.page = 1;
         let away = streams(&s, false).unwrap();

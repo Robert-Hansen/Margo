@@ -167,6 +167,8 @@ pub struct Twitch {
     pub typing: Option<Typing>,
     /// The widget that shows the messages to choose from.
     pub picking: Option<u64>,
+    /// The chat widget that shows whose chat it can be.
+    pub choosing: Option<u64>,
     pub back: Option<Back>,
     /// Counts how often a button took a chat back to its newest message.
     pub turn: u64,

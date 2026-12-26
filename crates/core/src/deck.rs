@@ -345,6 +345,7 @@ pub fn sync(s: &Deck) {
                     let twitch = &mut d.links.lock().unwrap().twitch;
                     twitch.typing = None;
                     twitch.picking = None;
+                    twitch.choosing = None;
                     twitch.back = None
                 }
                 d.music.open = false;

@@ -47,6 +47,15 @@ pub struct Button<'a> {
     pub key: String,
 }
 
+/// A channel in a list to choose from.
+pub struct Row<'a> {
+    pub to: &'a Channel,
+    /// The line below its name.
+    pub about: &'a str,
+    /// The one that is open now.
+    pub on: bool,
+}
+
 impl View<'_> {
     /// Whether buttons are shown. Who only watches gets none.
     pub fn acts(&self) -> bool {
@@ -114,7 +123,23 @@ impl View<'_> {
         key: &str,
         choose: impl Fn(&mut Deck, &Channel) + Clone + 'static,
     ) {
-        let room = p.h - HEAD;
+        let mut rows = Vec::new();
+        for to in all {
+            let (about, on) = (to.game.as_str(), false);
+            rows.push(Row { to, about, on })
+        }
+        self.rows(p, &rows, [HEAD, p.h - HEAD], key, choose);
+    }
+
+    /// The same for a part of the widget. Returns how high all of them are.
+    pub fn rows(
+        &self,
+        p: &mut Pen,
+        all: &[Row],
+        [top, room]: [f32; 2],
+        key: &str,
+        choose: impl Fn(&mut Deck, &Channel) + Clone + 'static,
+    ) -> f32 {
         let most = ((p.w + ROW_GAP) / (COLUMN + ROW_GAP)).floor().max(1.) as usize;
         // No more columns than it takes to show all of them.
         let rows = |across: usize| all.len().div_ceil(across);
@@ -125,17 +150,19 @@ impl View<'_> {
         let w = (p.w - ROW_GAP * (across - 1) as f32) / across as f32;
         let whole = rows as f32 * (h + ROW_GAP) - ROW_GAP;
         let mut parts = Vec::new();
-        for (i, c) in all.iter().enumerate() {
+        for (i, r) in all.iter().enumerate() {
+            let c = r.to;
             let x = (i % across) as f32 * (w + ROW_GAP);
             let y = (i / across) as f32 * (h + ROW_GAP);
-            let row = self.channel(p, w, h, c);
-            let (choose, to) = (choose.clone(), (*c).clone());
+            let row = self.channel(p, w, h, r);
+            let (choose, to) = (choose.clone(), c.clone());
             let row = self.touch(p, row, &c.name, &format!("{key}-{}", c.login), move |s| {
                 choose(s, &to)
             });
             parts.push(el().absolute(x * p.u, y * p.u).child(row))
         }
-        self.list(p, key, [HEAD, room], whole, parts)
+        self.list(p, key, [top, room], whole, parts);
+        whole
     }
 
     /// Parts below each other in the place of a widget from `top` on. They scroll where they
@@ -157,19 +184,30 @@ impl View<'_> {
         )
     }
 
-    fn channel(&self, p: &Pen, w: f32, h: f32, c: &Channel) -> El {
+    fn channel(&self, p: &Pen, w: f32, h: f32, r: &Row) -> El {
+        let c = r.to;
         let mut row = Pen::part(p, w, h);
-        row.fill([0., 0., w, h], 28., ink(0.235));
+        let fill = if r.on { ink(0.38) } else { ink(0.235) };
+        row.fill([0., 0., w, h], 28., fill);
         let d = (h - 24.).min(84.);
-        self.face(&mut row, [14., (h - d) / 2.], d, &c.id, &c.name, true);
-        let end = viewers(&mut row, w - 20., 0., h, c.viewers) - 14.;
+        let live = c.since.is_some();
+        let bright = live || c.id == self.t.me.id;
+        self.face(&mut row, [14., (h - d) / 2.], d, &c.id, &c.name, bright);
+        let mut end = w - 20.;
+        if live {
+            end = viewers(&mut row, end, 0., h, c.viewers) - 14.
+        }
+        if r.on {
+            row.symbol([end - 34., (h - 34.) / 2.], 34., "check", ink(1.));
+            end -= 48.
+        }
         let x = d + 32.;
         let area = |y, h| [x, y, end - x, h];
-        if c.game.is_empty() {
+        if r.about.is_empty() {
             row.fit(area(0., h), &c.name, 30., ink(1.))
         } else {
             row.fit(area(h / 2. - 38., 40.), &c.name, 30., ink(1.));
-            row.fit(area(h / 2., 34.), &c.game, 26., dim())
+            row.fit(area(h / 2., 34.), r.about, 26., dim())
         }
         row.done().radius(28. * p.u)
     }

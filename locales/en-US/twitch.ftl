@@ -18,6 +18,8 @@ twitch-no-channel = Twitch has no channel called { $name }.
 ## Chat
 
 twitch-my-chat = My chat
+twitch-whose-chat = Whose chat?
+twitch-own-channel = Your own channel
 twitch-chat-quiet = No messages yet
 twitch-say-gg = GG
 twitch-say-hello = Hello!
