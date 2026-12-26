@@ -49,6 +49,7 @@ margo-player-discord = { path = "crates/player/discord" }
 margo-player-engine = { path = "crates/player/engine" }
 margo-player-links = { path = "crates/player/links" }
 margo-player-transport = { path = "crates/player/transport" }
+margo-player-twitch = { path = "crates/player/twitch" }
 margo-player-youtube = { path = "crates/player/youtube" }
 margo-profiles = { path = "crates/profiles" }
 margo-savers = { path = "crates/savers" }
@@ -65,6 +66,7 @@ margo-services-playback = { path = "crates/services/playback" }
 margo-services-player = { path = "crates/services/player" }
 margo-services-support = { path = "crates/services/support" }
 margo-services-timers = { path = "crates/services/timers" }
+margo-services-twitch = { path = "crates/services/twitch" }
 margo-themes-aurora = { path = "crates/themes/aurora" }
 margo-themes-base = { path = "crates/themes/base" }
 margo-themes-blocks = { path = "crates/themes/blocks" }
@@ -107,6 +109,7 @@ margo-connections-discord = { path = "crates/connections/discord" }
 margo-connections-home-assistant = { path = "crates/connections/home-assistant" }
 margo-connections-hue = { path = "crates/connections/hue" }
 margo-connections-obs = { path = "crates/connections/obs" }
+margo-connections-twitch = { path = "crates/connections/twitch" }
 margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
 margo-ui-connections = { path = "crates/ui/connections" }
 margo-ui-quick = { path = "crates/ui/quick" }
@@ -115,6 +118,7 @@ margo-ui-support = { path = "crates/ui/support" }
 margo-ui-tasks = { path = "crates/ui/tasks" }
 margo-ui-theming = { path = "crates/ui/theming" }
 margo-ui-timers = { path = "crates/ui/timers" }
+margo-ui-twitch = { path = "crates/ui/twitch" }
 margo-upgrade = { path = "crates/upgrade" }
 margo-kinds = { path = "crates/kinds" }
 margo-version = { path = "crates/version" }

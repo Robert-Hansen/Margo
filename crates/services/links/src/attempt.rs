@@ -16,7 +16,7 @@ pub enum Fault {
     /// The service does not answer.
     Lost,
     NoBridge,
-    /// The button of the bridge was not pressed in time.
+    /// The button of the bridge was not pressed in time, or the code was not entered.
     Late,
     /// Discord is closed.
     Closed,
@@ -28,6 +28,8 @@ pub enum Fault {
     NotCalendar,
     /// A part of Margo is missing.
     Part,
+    /// This build has no client id for Twitch.
+    App,
     Save,
 }
 
@@ -93,10 +95,11 @@ impl Hub {
             Service::Home if secret.is_empty() && !self.used.has(service) => {
                 return Err(Fault::Token);
             }
+            Service::Twitch if twitch::app().is_none() => return Err(Fault::App),
             _ => {}
         }
         self.cancel();
-        if (service == Service::Obs || service.lights()) && !self.start() {
+        if service.helped() && !self.start() {
             return Err(Fault::Part);
         }
         self.attempts += 1;
@@ -125,6 +128,7 @@ impl Hub {
                 self.discord = "";
                 self.ask_discord = true
             }
+            Service::Twitch => self.enter_twitch(number),
             Service::Calendar | Service::Music => {}
         }
         self.attempt = Some(Attempt {
@@ -199,6 +203,7 @@ impl Hub {
                 let op = if self.open[1] { "open" } else { "close" };
                 self.send(json!({"to":"lights","op":op}))
             }
+            Service::Twitch => self.leave_twitch("close"),
             Service::Discord => self.ask_discord = false,
             Service::Calendar | Service::Music => {}
         }
@@ -237,11 +242,15 @@ impl Hub {
         let part = match a.service {
             Service::Obs => &v["obs"],
             Service::Hue | Service::Home => &v["lights"],
+            Service::Twitch => &v["twitch"],
             _ => return,
         };
         match part["state"].as_str() {
             Some("ready") => self.succeed(),
             Some("press") => a.step = Step::PressButton,
+            Some("code") => a.step = Step::Authorize,
+            Some("denied" | "expired") => self.fail(Fault::Denied),
+            Some("late") => self.fail(Fault::Late),
             Some("search") => a.step = Step::Trying,
             Some("password") => self.fail(Fault::Password),
             Some("closed") => self.fail(Fault::Lost),
@@ -309,6 +318,10 @@ impl Hub {
                 self.open[1] = false;
                 self.send(json!({"to":"lights","op":"forget"}))
             }
+            Service::Twitch => {
+                self.start();
+                self.leave_twitch("forget")
+            }
             Service::Discord => self.forget_discord = true,
             Service::Calendar => self.calendar.clear(),
             Service::Music => self.forget_music = true,
@@ -337,6 +350,7 @@ impl Hub {
         match service {
             Service::Obs => self.again(OBS),
             Service::Hue | Service::Home => self.again(LIGHTS),
+            Service::Twitch => self.again(kinds::TWITCH_LIVE),
             Service::Discord => self.ask_discord = true,
             Service::Calendar | Service::Music => {}
         }

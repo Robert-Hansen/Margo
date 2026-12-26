@@ -98,6 +98,14 @@ widgets-busiest-about = Den app, der bruger mest processor, grafikkort eller huk
 widgets-one-app-about = Følg én app, som du vælger: dens processor, grafikkort og hukommelse.
 widgets-stuck-about = Siger til, når en app holder op med at svare, og lader dig vente eller lukke den.
 widgets-app-icons-about = Ikonerne for alle åbne apps med deres processorbelastning. Tryk på et for at hente appen frem.
+widgets-twitch-live-about = Hvem af dem, du følger, er live, og hvor mange ser med.
+widgets-twitch-chat-about = Din egen chat eller en anden kanals, med hurtige svar.
+widgets-twitch-channel-about = Én streamer: live eller ej, og hvornår næste stream er.
+widgets-twitch-stream-about = Dine seere, nye følgere, klip og markører.
+widgets-twitch-events-about = Nye følgere, abonnenter, bits og raids på din kanal.
+widgets-twitch-ask-about = Spørg din chat med en afstemning eller en forudsigelse.
+widgets-twitch-ads-about = Hvornår din næste reklame kommer. Udsæt den, eller vis den nu.
+widgets-twitch-raid-about = Send dine seere videre til en anden, når du stopper.
 
 ## Names
 
@@ -173,6 +181,14 @@ widgets-busiest = Travleste app
 widgets-one-app = Én app
 widgets-stuck = Svarer ikke
 widgets-app-icons = Appikoner
+widgets-twitch-live = Live på Twitch
+widgets-twitch-chat = Twitch-chat
+widgets-twitch-channel = Twitch-streamer
+widgets-twitch-stream = Min Twitch-stream
+widgets-twitch-events = Nyt på min Twitch
+widgets-twitch-ask = Twitch-afstemninger
+widgets-twitch-ads = Twitch-reklamer
+widgets-twitch-raid = Twitch-raid
 
 ## What each widget asks for
 

@@ -90,3 +90,15 @@ player-no-account = YouTube Music opened without a signed-in account. Please ret
 player-sign-in-timeout = Sign-in timed out waiting for Google. Please retry.
 player-no-sign-in-window = Could not open the sign-in window.
 player-sign-in-canceled = Sign-in canceled.
+
+## Twitch
+
+player-twitch-somebody = Somebody
+player-twitch-offline = Twitch does not answer
+player-twitch-not-allowed = Twitch does not allow this for your channel
+player-twitch-not-live = Works only while you are live
+player-twitch-too-soon = Too soon. Try again in a moment.
+player-twitch-refused = Twitch did not do this
+player-twitch-not-sent = Twitch did not send the message
+player-twitch-clip = Clip made
+player-twitch-marker = Marker set

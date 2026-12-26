@@ -51,6 +51,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | RSS, Calendar events | The links you enter |
 | Hue, Home Assistant, OBS | Devices in your network, once you added them. Hue asks Philips once where the bridge is |
 | Discord | The Discord app on your computer, and Discord for pictures, once you added it |
+| Twitch | Twitch, once you added it |
 | Updates, once a day | GitHub. Turn it off in **Preferences › Updates** |
 
 ## What stays on your computer

@@ -118,6 +118,23 @@ connections-obs-refused-help = OBS afviste adgangskoden. Kopiér den igen fra fo
 connections-obs-lost = OBS svarer ikke
 connections-obs-lost-help = Tjek, at OBS er åbent, og at dets WebSocket-server er slået til.
 
+## Twitch
+
+connections-twitch-about = Se, hvem der er live, læs chats, og styr din egen stream.
+connections-twitch-words = stream chat live raid afstemning reklamer klip
+connections-twitch-step1 = Tryk på Forbind her. Så vises en kode.
+connections-twitch-step2 = Åbn Twitchs side, og log ind dér.
+connections-twitch-step3 = Tjek, at koden er den samme, og vælg Authorize.
+connections-twitch-busy = Venter på dig hos Twitch
+connections-twitch-code = Twitch spørger efter denne kode:
+connections-twitch-open = Åbn Twitch
+connections-twitch-app = Denne version kan ikke logge ind på Twitch
+connections-twitch-app-help = Den er bygget uden det nummer, som Twitch giver apps. Dokumentet om forbindelser fortæller, hvordan man får et.
+connections-twitch-denied = Twitch gav ikke tilladelse
+connections-twitch-denied-help = Tryk på Forbind igen, og vælg Authorize på Twitchs side.
+connections-twitch-late = Koden er for gammel
+connections-twitch-late-help = Tryk på Forbind igen for at få en ny.
+
 ## Philips Hue and Home Assistant
 
 connections-lights-about = Tænd, sluk og dæmp dit lys.

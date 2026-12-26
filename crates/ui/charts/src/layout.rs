@@ -230,6 +230,14 @@ pub fn name(k: usize) -> &'static str {
             t!("widgets-one-app"),
             t!("widgets-stuck"),
             t!("widgets-app-icons"),
+            t!("widgets-twitch-live"),
+            t!("widgets-twitch-chat"),
+            t!("widgets-twitch-channel"),
+            t!("widgets-twitch-stream"),
+            t!("widgets-twitch-events"),
+            t!("widgets-twitch-ask"),
+            t!("widgets-twitch-ads"),
+            t!("widgets-twitch-raid"),
         ][k - 10]
     }
 }

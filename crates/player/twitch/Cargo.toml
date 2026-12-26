@@ -1,0 +1,19 @@
+[package]
+name = "margo-player-twitch"
+description = "Talks to Twitch: signs in, reads channels and chats, and does what buttons ask for"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-player-engine.workspace = true
+chrono.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# With the certificates that the system trusts.
+tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-native-roots"] }
+
+[lints]
+workspace = true

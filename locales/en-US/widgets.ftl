@@ -98,6 +98,14 @@ widgets-busiest-about = The app that uses the most processor, graphics card or m
 widgets-one-app-about = Follow one app that you choose: its processor, graphics card and memory.
 widgets-stuck-about = Tells you when an app stops responding, and lets you wait or close it.
 widgets-app-icons-about = The icons of all open apps with their processor load. Touch one to bring it to the front.
+widgets-twitch-live-about = Who of those you follow is live, and how many watch.
+widgets-twitch-chat-about = Your own chat or that of another channel, with quick answers.
+widgets-twitch-channel-about = One streamer: live or not, and when the next stream is.
+widgets-twitch-stream-about = Your viewers, new followers, clips and markers.
+widgets-twitch-events-about = New followers, subscribers, bits and raids of your channel.
+widgets-twitch-ask-about = Ask your chat with a poll or a prediction.
+widgets-twitch-ads-about = When your next ad comes. Move it or run it now.
+widgets-twitch-raid-about = Send your viewers to somebody else when you stop.
 
 ## Names
 
@@ -173,6 +181,14 @@ widgets-busiest = Busiest app
 widgets-one-app = One app
 widgets-stuck = Not responding
 widgets-app-icons = App icons
+widgets-twitch-live = Live on Twitch
+widgets-twitch-chat = Twitch chat
+widgets-twitch-channel = Twitch streamer
+widgets-twitch-stream = My Twitch stream
+widgets-twitch-events = What happened on Twitch
+widgets-twitch-ask = Twitch polls
+widgets-twitch-ads = Twitch ads
+widgets-twitch-raid = Twitch raid
 
 ## What each widget asks for
 

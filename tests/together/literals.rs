@@ -5,12 +5,13 @@ use std::{fs, path::Path};
 const SHOWN: &str = "label fitted text button icon_button setting section muted body group title \
      field placeholder help tooltip done failed small big head";
 /// Names that are the same in every language.
-const NAMES: [&str; 8] = [
+const NAMES: [&str; 9] = [
     "Margo",
     "Discord",
     "YouTube Music",
     "YouTube",
     "OBS",
+    "Twitch",
     "Philips Hue",
     "Home Assistant",
     "https://",

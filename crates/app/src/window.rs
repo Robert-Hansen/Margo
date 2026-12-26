@@ -328,6 +328,9 @@ pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> El {
     if s.voice.open {
         return voice::screen(s, w, h);
     }
+    if let Some(page) = twitch::screen(s, w, h) {
+        return page;
+    }
     if s.music.open {
         return music::player(s, w, h);
     }

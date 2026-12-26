@@ -33,6 +33,18 @@ Two extras are in the widget's settings: lower the music while someone talks, an
 
 > Discord only allows this for people its app owner has invited, until Discord has approved the app.
 
+## Twitch
+
+1. Add **Twitch** in **Connections** and choose **Connect**. A code shows up.
+2. Choose **Open Twitch** and sign in on the page of Twitch. Margo never sees your password.
+3. Check that the code is the same, then choose **Authorize**.
+
+One sign-in is enough for all eight [Twitch widgets](widgets.md#twitch). Margo asks for what they do: your chat, clips, markers, polls, predictions, ads, raids, and who follows or subscribes. Polls, predictions and ads need a channel that is an affiliate or partner.
+
+**Remove** signs Margo out at Twitch as well.
+
+> A build of Margo needs a number from Twitch before anybody can sign in. Whoever builds it registers an app at [dev.twitch.tv](https://dev.twitch.tv/console/apps) with the client type **Public**, and puts its **Client ID** into `APP` in `crates/services/twitch/src/lib.rs`. It is not a secret.
+
 ## OBS
 
 1. In OBS 28 or later open **Tools › WebSocket Server Settings**.

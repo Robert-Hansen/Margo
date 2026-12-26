@@ -1,0 +1,153 @@
+### Twitch.
+
+## Watching
+
+twitch-connect-help = Connect Twitch to see who is live, your chat and your stream here.
+twitch-live-now = Live now
+twitch-live-of = { $live } of { $follows }
+twitch-nobody-live = Nobody you follow is live right now.
+twitch-and-more =
+    { $count ->
+        [one] and { $count } more
+       *[other] and { $count } more
+    }
+twitch-watching = { $count } watching
+twitch-watch-word = watching
+twitch-thousands = { $count }K
+twitch-millions = { $count }M
+twitch-offline = Offline
+twitch-next = Next: { $time }
+twitch-choose = Choose a channel in the settings of this widget.
+twitch-no-channel = Twitch has no channel called { $name }.
+
+## Chat
+
+twitch-my-chat = My chat
+twitch-chat-quiet = No messages yet
+twitch-say-gg = GG
+twitch-say-hello = Hello!
+twitch-say-haha = Haha
+twitch-write = Write a message
+twitch-send = Send
+twitch-reply = Reply
+twitch-answer-to = Answer to { $name }
+twitch-time-out = Time out
+twitch-newer =
+    { $count ->
+        [one] { $count } newer message waits below
+       *[other] { $count } newer messages wait below
+    }
+
+## The own stream
+
+twitch-not-live = You are not live
+twitch-not-live-help = Your viewers show here when you stream.
+twitch-plus-followers =
+    { $count ->
+        [one] +{ $count } follower
+       *[other] +{ $count } followers
+    }
+twitch-followers = followers
+twitch-new-subs = new subs
+twitch-peak = peak
+twitch-clip = Clip
+twitch-marker = Marker
+
+## What happened
+
+twitch-happened = What happened
+twitch-nothing-yet = Followers, subscribers, bits and raids show here.
+twitch-new-follower = New follower
+twitch-new-sub = New subscriber
+twitch-gift = Gifts
+twitch-bits = Bits
+twitch-subscribed = Subscribed
+twitch-subscribed-for =
+    { $count ->
+        [one] Subscribed, { $count } month
+       *[other] Subscribed, { $count } months
+    }
+twitch-gave =
+    { $count ->
+        [one] Gave { $count } subscription
+       *[other] Gave { $count } subscriptions
+    }
+twitch-cheered =
+    { $count ->
+        [one] Cheered { $count } bit
+       *[other] Cheered { $count } bits
+    }
+twitch-raid-with = Raid with { $count }
+twitch-raid-brings =
+    { $count ->
+        [one] brings { $count } viewer
+       *[other] brings { $count } viewers
+    }
+
+## Polls and predictions
+
+twitch-poll = Poll
+twitch-prediction = Prediction
+twitch-votes =
+    { $count ->
+        [one] { $count } vote
+       *[other] { $count } votes
+    }
+twitch-points = { $count } points
+twitch-end-now = End now
+twitch-close-now = Close now
+twitch-closed = Closed
+twitch-result = Result
+twitch-who-was-right = Who was right?
+twitch-was-right = { $name } was right.
+twitch-refund = Refund
+twitch-refunded = Everybody got their points back.
+twitch-ask-chat = Ask the chat
+twitch-ask-own = Write your own in the main window.
+twitch-yes = Yes
+twitch-no = No
+twitch-ask-more = One more round?
+twitch-ask-manage = Do I manage this one?
+twitch-partners = Twitch has this only for affiliates and partners.
+
+## Ads
+
+twitch-next-ad = Next ad in
+twitch-no-ad = No ad is planned
+twitch-ad-later = 5 min later
+twitch-ad-run = Run now
+twitch-ads-run = Ads are running
+
+## Raid
+
+twitch-raid = Raid
+twitch-raid-title = Send your viewers on
+twitch-raid-hold =
+    { $count ->
+        [one] Hold to send { $count } viewer
+       *[other] Hold to send { $count } viewers
+    }
+twitch-raid-starts = Your viewers go to { $name } in
+twitch-raid-stay = Stay here
+
+## Settings
+
+twitch-ask-channel = Channel
+twitch-ask-chat-help = A name or address on Twitch. Leave empty for your own chat.
+twitch-question = Question
+twitch-question-help = Up to 45 letters.
+twitch-answers = Answers
+twitch-answers-help = Two to five, with commas between them.
+twitch-kind = What the chat does
+twitch-kind-help = In a poll it votes. In a prediction it places channel points.
+twitch-length = How long it takes
+twitch-new-question = New question
+twitch-add-question = Add question
+twitch-question-check = Check the question. It takes 45 letters, and two to five answers of 25 letters each.
+twitch-questions-full = This widget holds no more questions. Remove one to add another.
+
+## State of the connection
+
+twitch-signed-out = Signed out
+twitch-sign-in-again = Twitch signed you out. Connect again.
+twitch-lost-help = Twitch does not answer. Margo keeps trying.

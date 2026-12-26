@@ -42,6 +42,42 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
     ]
 }
 
+/// What the widgets need of Twitch. None when it should not connect. While it moves, only
+/// what is in view counts, except for chats and events, which would miss something.
+pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
+    if s.access.viewer || !s.links.lock().unwrap().used.on(Service::Twitch) {
+        return None;
+    }
+    let mut wants = twitch::Wants::default();
+    let mut any = false;
+    for (page, widgets) in s.layouts.iter().enumerate() {
+        for r in widgets.iter().filter(|r| kinds::is_twitch(r.kind)) {
+            any = true;
+            let here = page == s.page;
+            let name = || s.work.config(r.id).unwrap_or_default().0;
+            match r.kind {
+                kinds::TWITCH_LIVE => wants.live |= here,
+                kinds::TWITCH_CHAT => wants.chats.push(name()),
+                kinds::TWITCH_CHANNEL if here && !name().is_empty() => wants.ones.push(name()),
+                kinds::TWITCH_STREAM => wants.mine = true,
+                kinds::TWITCH_EVENTS => wants.events = true,
+                kinds::TWITCH_ASK => wants.ask = true,
+                kinds::TWITCH_ADS => wants.ads |= here,
+                kinds::TWITCH_RAID if here => {
+                    wants.live = true;
+                    wants.mine = true
+                }
+                _ => {}
+            }
+        }
+    }
+    for names in [&mut wants.chats, &mut wants.ones] {
+        names.sort();
+        names.dedup()
+    }
+    (any && s.active || open).then_some(wants)
+}
+
 /// The list for somebody who had connections before there was one: what has an address or is
 /// needed by a screen of any profile goes on working.
 pub fn before(s: &Deck, obs: &str) -> Used {
@@ -91,6 +127,7 @@ pub fn watch(s: &Deck, visible: bool) {
         s.links.lock().unwrap().leave()
     }
     let [obs, lights, discord] = needs(s, page && visible);
+    let streams = streams(s, page && visible);
     let mut hub = s.links.lock().unwrap();
     // Only the overlay talks to them.
     let far = matches!(hub.trying(), Some(Service::Discord | Service::Music));
@@ -98,6 +135,7 @@ pub fn watch(s: &Deck, visible: bool) {
         hub.fail(Fault::Overlay)
     }
     hub.voice = discord;
+    hub.streams = streams;
     hub.prepare([obs, lights]);
     hub.tick();
     if !hub.loaded {
@@ -626,5 +664,35 @@ mod tests {
         assert!(!hub.lit());
         hub.receive(&Value::Null);
         assert!(!hub.lights_ready());
+    }
+
+    #[test]
+    fn widgets_say_what_they_need() {
+        let mut s = init();
+        s.links.lock().unwrap().used.add(Service::Twitch);
+        let place = |kind, x| layout::placed(kind, x, 0, 12, 12);
+        s.layouts[0] = vec![
+            place(kinds::TWITCH_LIVE, 0),
+            place(kinds::TWITCH_CHAT, 12),
+            place(kinds::TWITCH_CHANNEL, 24),
+            // Nobody was chosen for this one.
+            place(kinds::TWITCH_CHANNEL, 36),
+        ];
+        s.work.set(s.layouts[0][1].id, "bramble".into(), 0);
+        s.work.set(s.layouts[0][2].id, "nova".into(), 0);
+        s.active = true;
+        let wants = streams(&s, false).unwrap();
+        assert!(wants.live && !wants.mine && !wants.ads);
+        assert_eq!(wants.chats, ["bramble"]);
+        assert_eq!(wants.ones, ["nova"]);
+        // Another screen needs no list, but its chat goes on.
+        s.page = 1;
+        let away = streams(&s, false).unwrap();
+        assert!(!away.live && away.ones.is_empty() && away.chats == ["bramble"]);
+        s.active = false;
+        assert!(streams(&s, false).is_none());
+        s.links.lock().unwrap().used.remove(Service::Twitch);
+        s.active = true;
+        assert!(streams(&s, true).is_none());
     }
 }

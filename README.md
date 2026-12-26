@@ -28,13 +28,32 @@ It is a native program written in Rust. There is no browser inside the dashboard
 
 | | |
 | --- | --- |
-| **Widgets** | Over 90 on a free 48 × 12 grid: sensors, charts, clocks, weather, media, tasks and more |
+| **Widgets** | Over 100 on a free 48 × 12 grid: sensors, charts, clocks, weather, media, tasks and more |
 | **Themes** | Twelve animated looks, one for each screen if you like |
 | **Music** | YouTube Music in the app, with lyrics, an equalizer and crossfade |
 | **Task manager** | Which apps are open, what they use, and a way to close them |
 | **Control** | Volume per app, macro buttons, touchpad, OBS, Philips Hue, Home Assistant |
 | **Discord** | See who talks in your call. Mute, deafen and leave with a tap |
+| **Twitch** | Who is live, chats, and your own stream: polls, ads, clips and raids |
 | **Automatic scenes** | Change the screen, volume and lights when a game or a call starts |
+
+## Twitch on your desk
+
+See who is live and read along, or run your own stream without leaving your game.
+
+<img src="docs/pictures/twitch-stream.png" alt="Your stream with viewers and a graph, your chat, a poll, the next ad and the last raid" width="100%">
+
+<div align="center"><b>When you stream.</b> Viewers, chat, polls, ads and raids, each with buttons for a finger.</div>
+
+<br>
+
+<img src="docs/pictures/twitch.png" alt="The channels that are live, the chat of one of them and two streamers" width="100%">
+
+<div align="center"><b>When you watch.</b> Who is live, their chat, and your favourite streamers.</div>
+
+<br>
+
+Eight widgets: **Live on Twitch**, **Twitch chat**, **Twitch streamer**, **My Twitch stream**, **What happened on Twitch**, **Twitch polls**, **Twitch ads** and **Twitch raid**. [What each one does](docs/widgets.md#twitch) · [How to connect](docs/connections.md#twitch)
 
 ## See it move
 
@@ -211,7 +230,7 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Use cases](docs/use-cases.md) | Screens for gaming, work, streaming and more |
 | [Themes and looks](docs/themes.md) | Themes, motion, colours and the logo |
 | [Music](docs/music.md) | YouTube Music, lyrics, sound |
-| [Connections](docs/connections.md) | Discord, OBS, lights, calendar |
+| [Connections](docs/connections.md) | Discord, Twitch, OBS, lights, calendar |
 | [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
@@ -243,7 +262,7 @@ The app is then in `target/Margo-release`.
 ## Good to know
 
 - YouTube Music has no official way for apps like this. A change on YouTube's side can stop playback until Margo is updated.
-- Margo is not connected to Google, Discord, Philips, OBS or any other company named here.
+- Margo is not connected to Google, Discord, Twitch, Philips, OBS or any other company named here.
 
 ## License
 

@@ -34,6 +34,7 @@ pub mod themes;
 pub mod thresholds;
 pub mod tile;
 pub mod timers;
+pub mod twitch;
 pub mod voice;
 pub mod work;
 pub mod ytm;

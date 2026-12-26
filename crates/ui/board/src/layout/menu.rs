@@ -259,6 +259,9 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
             rows.extend(game::settings(s, k))
         } else if matches!(r.kind, links::OBS | links::LIGHTS | voice::KIND) {
             rows.push(connections::line(s, r.kind, k))
+        } else if kinds::is_twitch(r.kind) {
+            rows.push(connections::line(s, r.kind, k));
+            rows.extend(twitch::settings(s, *r, k))
         } else if work::asks(r.kind) {
             rows.extend(work::settings(s, *r, w, k, layer));
         } else if r.kind == kinds::DICE && r.face == dice::PIPS {

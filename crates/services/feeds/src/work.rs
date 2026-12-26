@@ -25,7 +25,11 @@ pub struct Entry {
 
 /// Widgets that show something from a web address or a line of text.
 pub fn asks(kind: usize) -> bool {
-    fetches(kind) || matches!(kind, kinds::CHECKLIST..=kinds::DEADLINE)
+    fetches(kind)
+        || matches!(
+            kind,
+            kinds::CHECKLIST..=kinds::DEADLINE | kinds::TWITCH_CHAT | kinds::TWITCH_CHANNEL
+        )
 }
 
 pub fn fetches(kind: usize) -> bool {
@@ -78,6 +82,8 @@ pub fn spec(kind: usize) -> (&'static str, &'static str, &'static str) {
             t!("feeds-first-note"),
         ),
         calendar::KIND => (t!("widgets-calendar"), t!("feeds-ask-calendar"), ""),
+        kinds::TWITCH_CHAT => (t!("widgets-twitch-chat"), t!("twitch-ask-channel"), ""),
+        kinds::TWITCH_CHANNEL => (t!("widgets-twitch-channel"), t!("twitch-ask-channel"), ""),
         _ => (t!("widgets-deadline"), t!("feeds-ask-date"), ""),
     }
 }

@@ -44,6 +44,7 @@ pub struct Deck {
     pub lookup: lookup::Lookup,
     pub rolls: dice::Rolls,
     pub work_input: rune::TextEdit,
+    pub question: twitch::Form,
     pub layouts: layout::Layouts,
     /// Whether the display stands upright, and the widgets lie on the tall grid.
     pub tall: bool,
@@ -199,6 +200,7 @@ fn load(profile: u64, used: bool) -> Deck {
         rolls: Default::default(),
         work: work::Work::load(profile, &layouts),
         work_input: rune::TextEdit::new(""),
+        question: Default::default(),
         tools: if profiles::stored() {
             extras::Tools::load(profile, &layouts, used)
         } else {
@@ -336,6 +338,7 @@ pub fn sync(s: &Deck) {
             {
                 d.ytm.dismiss();
                 d.voice.open = false;
+                d.links.lock().unwrap().twitch.typing = None;
                 d.music.open = false;
                 d.folder.close()
             }

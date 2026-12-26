@@ -1,6 +1,6 @@
 //! Made-up moments of the page, for pictures and tests.
 use super::*;
-use Service::{Calendar, Discord, Home, Hue, Music, Obs};
+use Service::{Calendar, Discord, Home, Hue, Music, Obs, Twitch};
 use attempt::Fields;
 
 fn using(s: &mut Deck, services: &[Service]) {
@@ -50,6 +50,19 @@ pub fn refused(s: &mut Deck) {
     let _ = hub.attempt(Obs, Fields::default());
     drop(hub);
     s.link_form.fault = Some(Fault::Password)
+}
+
+/// Twitch, while it waits for the person.
+pub fn code(s: &mut Deck) {
+    using(s, &[]);
+    set_up(s, Twitch);
+    let mut hub = s.links.lock().unwrap();
+    let _ = hub.attempt(Twitch, Fields::default());
+    if let Some(attempt) = &mut hub.attempt {
+        attempt.step = attempt::Step::Authorize
+    }
+    hub.twitch.code = "MKQZPTWH".into();
+    hub.twitch.link = format!("{}activate", setup::TWITCH)
 }
 
 /// Home Assistant while Hue is used.
