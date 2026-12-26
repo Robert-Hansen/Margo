@@ -1,0 +1,19 @@
+name: Labels
+
+# Also for pull requests from forks. It runs nothing of theirs, and only looks at which files change.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  labels:
+    name: Label what it is about
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The rules are in .github/labeler.yml.
+      - uses: actions/labeler@v7

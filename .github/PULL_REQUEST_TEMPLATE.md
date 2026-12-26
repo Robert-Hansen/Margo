@@ -4,7 +4,12 @@
 
 ## How it looks
 
-<!-- A picture or a short video for anything you can see. Leave out names and private data. -->
+<!-- For anything you can see: a picture before and after, at the same screen size. Add a short
+video if it moves. Leave out names and private data. Delete this part if nothing looks different. -->
+
+| Before | After |
+| --- | --- |
+| | |
 
 ## Tested on
 
