@@ -13,7 +13,9 @@ fn refreshing_values_keeps_sensor_search_open() {
     let mut rt = rune::Runtime::new(sample(), view, (1120., 720.), rune::Env::new(true, 1.));
     rt.frame(0.);
     rt.frame(0.016);
-    let (x, y) = rt.find("sensor-field-0").unwrap();
+    // At its top, as the name of the processor below the menu can take several lines.
+    let [left, top, w, _] = rt.presented("sensor-field-0").unwrap().0;
+    let (x, y) = (left + w / 2., top + 14.);
     rt.pointer_down(x, y);
     rt.pointer_up(x, y);
     rt.frame(0.016);

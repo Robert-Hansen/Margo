@@ -58,6 +58,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . \
             ':!*.md' ':!docs' ':!scripts' ':!LICENSE' ':!about.*' ':!deny.toml' \
             ':!.github/FUNDING.yml' ':!.github/dependabot.yml' ':!.github/actions/about' \
+            ':!.github/workflows/again.yml' \
             ':!.github/workflows/deny.yml' ':!.github/workflows/nightly.yml' \
             ':!.github/workflows/release.yml' ':!.github/workflows/title.yml'
           then

@@ -94,6 +94,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | `languages.sh` | Counts what is translated, for [Languages](languages.md) |
 | `title.sh` | Checks the title of a pull request |
 | `notes.sh` | Writes the [release notes](#release-notes) |
+| `again.sh` | Starts a check again when GitHub had no free machine for it. GitHub runs it |
 | `nightly.sh` | Tags the nightly build. GitHub runs it |
 | `showcase.py` | Makes the [pictures](#pictures). It is in Python because it edits images |
 
@@ -157,7 +158,7 @@ Merge `develop` into `master` with **Create a merge commit**. Squashing makes th
 ## Release
 
 1. On `develop`, change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Merge it into `master`.
-2. Push a tag on `master` with the same number, such as `v0.2.0`.
+2. Tag `master` with the same number and push it: `git tag -a v0.2.0 -m v0.2.0 origin/master`, then `git push origin v0.2.0`. Without `-m`, GitHub shows the title of the last commit beside the tag.
 3. GitHub builds all three systems and makes a **draft** release. Keep the `.tar.gz` for macOS beside the `.dmg`: Margo updates itself with it.
 4. Try the files, then publish the draft.
 
