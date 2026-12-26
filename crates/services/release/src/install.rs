@@ -56,7 +56,17 @@ pub fn cancel(settings: &Path) {
     clear(&dir);
 }
 
-pub(crate) fn locked(dir: &Path) -> Option<File> {
+/// Closing the file is not enough on Linux and macOS: a program that starts at that moment
+/// holds a copy of it for an instant, and the lock with it.
+pub(crate) struct Lock(File);
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
+pub(crate) fn locked(dir: &Path) -> Option<Lock> {
     let lock = OpenOptions::new()
         .write(true)
         .create(true)
@@ -64,7 +74,7 @@ pub(crate) fn locked(dir: &Path) -> Option<File> {
         .open(dir.join(LOCK))
         .ok()?;
     lock.try_lock().ok()?;
-    Some(lock)
+    Some(Lock(lock))
 }
 
 fn clear(dir: &Path) {
@@ -429,6 +439,17 @@ mod tests {
         )
         .unwrap();
         (settings, programs.join(program_names(false)[0]))
+    }
+
+    #[test]
+    fn a_copy_of_the_file_does_not_keep_the_lock() {
+        let place = Place::new();
+        let lock = locked(&place.0).unwrap();
+        let copy = lock.0.try_clone().unwrap();
+        assert!(locked(&place.0).is_none());
+        drop(lock);
+        assert!(locked(&place.0).is_some());
+        drop(copy);
     }
 
     #[test]
