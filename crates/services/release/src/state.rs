@@ -564,4 +564,31 @@ mod tests {
         assert!(state.change(Channel::Nightly));
         assert!(matches!(state.step, Step::Idle));
     }
+
+    #[test]
+    fn a_version_that_was_taken_back_stays_rejected_after_a_restart() {
+        let place = crate::tests::Place::new();
+        let root = &place.0;
+        let dir = root.join(install::DIR);
+        std::fs::create_dir(&dir).unwrap();
+        install::note(&dir, "999.0.0", Some(Fault::TakenBack));
+        let offer = Offer {
+            version: "999.0.0".parse().unwrap(),
+            page: String::new(),
+            name: String::new(),
+            url: String::new(),
+            size: 1,
+            sums: String::new(),
+        };
+        margo_platform::profiles::within(root, || {
+            let open = || State::open(root.clone(), root.join("margo"), None);
+            let (state, updated) = open();
+            assert!(updated.is_none());
+            assert!(matches!(state.step, Step::Failed(Fault::TakenBack)));
+            let (mut state, _) = open();
+            assert!(matches!(state.step, Step::Idle), "it is told once");
+            state.measure(Some(offer.clone()));
+            assert!(matches!(state.step, Step::Current));
+        });
+    }
 }

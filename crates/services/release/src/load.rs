@@ -197,4 +197,77 @@ mod tests {
         fs::write(&file, "abd").unwrap();
         assert!(!matches(&format!("{sum}  asset\n"), "asset", &file));
     }
+
+    /// A download that has ended and was not checked yet.
+    fn ended(folder: &Path, size: u64) -> Load {
+        let load = Load {
+            child: None,
+            check: None,
+            offer: Offer {
+                version: margo_version::current(),
+                page: String::new(),
+                name: "asset.zip".into(),
+                url: String::new(),
+                size,
+                sums: String::new(),
+            },
+            part: folder.join("asset.zip.part"),
+            file: folder.join("asset.zip"),
+            done: false,
+        };
+        fs::write(&load.part, "abc").unwrap();
+        load
+    }
+
+    #[test]
+    fn a_download_counts_only_after_its_check() {
+        let folder = crate::tests::Place::new();
+        for good in [false, true] {
+            let mut load = ended(&folder.0, 3);
+            let (part, file) = (load.part.clone(), load.file.clone());
+            let (send, check) = mpsc::channel();
+            load.check = Some(check);
+            assert!(load.poll().is_none(), "the check still runs");
+            assert!(!file.exists());
+            let sum = digest(File::open(&part).unwrap()).unwrap();
+            let (answer, expected) = if good {
+                (Ok(sum), Ok(file.clone()))
+            } else {
+                (Err(Fault::Damaged), Err(Fault::Damaged))
+            };
+            send.send(answer).unwrap();
+            assert_eq!(load.poll(), Some(expected));
+            assert!(load.poll().is_none(), "it is told once");
+            drop(load);
+            assert!(!part.exists());
+            assert_eq!(file.exists(), good);
+            assert_eq!(verified(&file), good);
+        }
+    }
+
+    #[test]
+    fn a_download_that_failed_or_is_too_short_is_refused() {
+        // The program with these tests stands in for the one that downloads.
+        for (arg, size, fault) in [
+            ("--list", 4, Fault::Damaged),
+            ("--no-such-option", 3, Fault::Unreachable),
+        ] {
+            let folder = crate::tests::Place::new();
+            let mut load = ended(&folder.0, size);
+            let child = std::process::Command::new(std::env::current_exe().unwrap())
+                .arg(arg)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn();
+            load.child = Some(child.unwrap());
+            let result = loop {
+                if let Some(result) = load.poll() {
+                    break result;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            };
+            assert_eq!(result, Err(fault), "{arg}");
+            assert!(!load.file.exists());
+        }
+    }
 }
