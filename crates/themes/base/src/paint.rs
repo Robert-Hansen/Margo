@@ -36,6 +36,11 @@ pub fn fitted(t: &str, size: f32, width: f32, c: Color) -> El {
     label(t, size, c).max_w(width).truncate_fade()
 }
 
+/// The size at which all of a line can be read, `size` at most.
+pub fn small_enough(t: &str, size: f32, width: f32) -> f32 {
+    size.min(themes::draw::fit(t, 600., width - 2., f32::MAX))
+}
+
 pub fn button(name: &str, active: bool, u: f32) -> El {
     el().role("button")
         .label(name.to_string())
@@ -122,4 +127,19 @@ pub fn load_names(bytes: &[u8], count: usize) -> Vec<usize> {
             .collect();
     }
     (0..count).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_line_gets_small_enough() {
+        let wide = |t: &str, size| rune_text::measure(t, &[], studio::font(size, 600.), None).0;
+        for text in ["Now some water?", "Så lidt vand?"] {
+            let size = small_enough(text, 20., 118.);
+            assert!(wide(text, size) <= 118., "{text}")
+        }
+        assert_eq!(small_enough("Burp!", 20., 118.), 20.);
+    }
 }

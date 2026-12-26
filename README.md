@@ -61,6 +61,14 @@ It is a native program written in Rust. There is no browser inside the dashboard
     <td align="center"><b>Swipe</b> to the next screen</td>
     <td align="center"><b>Horizon</b> follows the time of day</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/drinks.gif" alt="A finger adds soda and wine until they answer, then a glass of water"></td>
+    <td width="50%"><img src="docs/pictures/game-night.gif" alt="A finger gives a point, flips a coin and rolls two dice"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Drinks</b>: count water, or soda and wine</td>
+    <td align="center"><b>Game night</b> with score, coin and dice</td>
+  </tr>
 </table>
 
 ## A screen for what you do
