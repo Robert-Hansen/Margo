@@ -83,6 +83,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | Script | Does |
 | --- | --- |
 | `bundle.sh` | Builds the app, and the Windows installer |
+| `dmg.sh` | Puts a release build into `Margo.app` and a `.dmg`. Only on macOS |
 | `check.sh` | Runs what GitHub checks |
 | `clean.sh` | Frees the space of old builds |
 | `crates.sh` | Lists our crates by size, and checks their names and lints |
@@ -155,7 +156,7 @@ Merge `develop` into `master` with **Create a merge commit**. Squashing makes th
 
 1. On `develop`, change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Merge it into `master`.
 2. Push a tag on `master` with the same number, such as `v0.2.0`.
-3. GitHub builds all three systems and makes a **draft** release.
+3. GitHub builds all three systems and makes a **draft** release. Keep the `.tar.gz` for macOS beside the `.dmg`: Margo updates itself with it.
 4. Try the files, then publish the draft.
 
 ### Release notes
