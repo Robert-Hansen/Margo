@@ -40,6 +40,64 @@ pub struct Typing {
     pub digits: bool,
 }
 
+/// How many messages of the person a chat widget keeps, and how long one may be.
+pub const KEPT: usize = 30;
+pub const KEPT_LETTERS: usize = 200;
+
+/// The messages of a new widget.
+fn first_messages() -> Vec<String> {
+    let all = [
+        t!("twitch-say-gg"),
+        t!("twitch-say-hello"),
+        t!("twitch-say-haha"),
+        t!("twitch-say-nice"),
+        t!("twitch-say-luck"),
+        t!("twitch-say-thanks"),
+        t!("twitch-say-later"),
+    ];
+    all.map(Into::into).into()
+}
+
+/// What a chat widget keeps: its channel in the first line, then a message in each line.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Kept {
+    pub channel: String,
+    pub messages: Vec<String>,
+}
+
+impl Kept {
+    pub fn read(source: &str) -> Self {
+        let (channel, messages) = match source.split_once('\n') {
+            Some((channel, rest)) => {
+                let lines = rest.lines().filter(|l| !l.is_empty());
+                (channel, lines.map(Into::into).collect())
+            }
+            None => (source, first_messages()),
+        };
+        Self {
+            channel: channel.into(),
+            messages,
+        }
+    }
+
+    pub fn saved(&self) -> String {
+        // Without messages the line ends all the same, so that the first ones do not return.
+        format!("{}\n{}", self.channel, self.messages.join("\n"))
+    }
+
+    /// Adds a message. Says whether there was something to add.
+    pub fn add(&mut self, text: &str) -> bool {
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let good = (1..=KEPT_LETTERS).contains(&text.chars().count())
+            && self.messages.len() < KEPT
+            && !self.messages.contains(&text);
+        if good {
+            self.messages.push(text)
+        }
+        good
+    }
+}
+
 impl Twitch {
     pub(crate) fn hear(&mut self, v: &Value) {
         let Some(channel) = v["channel"].as_str() else {
@@ -98,6 +156,7 @@ impl Twitch {
 
     pub fn write(&mut self, channel: &str, reply: Option<(String, String)>) {
         self.held = None;
+        self.picking = None;
         self.typing = Some(Typing {
             channel: channel.into(),
             reply,
@@ -109,6 +168,23 @@ impl Twitch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chat_keeps_its_channel_and_messages() {
+        // Widgets from before had a channel alone.
+        let mut kept = Kept::read("nova");
+        assert_eq!(kept.channel, "nova");
+        assert_eq!(kept.messages, first_messages());
+        assert!(kept.add("  Drink\nsome water! "));
+        assert_eq!(kept.messages.last().unwrap(), "Drink some water!");
+        let long = "x".repeat(KEPT_LETTERS + 1);
+        for bad in ["Drink some water!", " ", &long] {
+            assert!(!kept.add(bad), "{bad}");
+        }
+        assert_eq!(Kept::read(&kept.saved()), kept);
+        kept.messages.clear();
+        assert!(Kept::read(&kept.saved()).messages.is_empty());
+    }
     use serde_json::json;
 
     fn say(t: &mut Twitch, id: usize) {

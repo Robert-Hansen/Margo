@@ -589,6 +589,7 @@ pub const DISPLAY: &[Scene] = &[
     ("twitch-touched", twitch::touched),
     ("twitch-waiting", twitch::waiting),
     ("twitch-small", twitch::small),
+    ("twitch-picking", twitch::picking),
     ("twitch-writing", twitch::writing),
     ("show", shows::scene),
     ("aurora", |s| themes::dress(s, "aurora")),

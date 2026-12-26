@@ -23,6 +23,9 @@ fn when(at: i64) -> String {
     format!("{day} {}", at.format("%H:%M"))
 }
 
+/// Below this height, widgets put things beside each other.
+const LOW: f32 = 520.;
+
 impl View<'_> {
     pub fn live(&self, p: &mut Pen) {
         let name = t!("twitch-live-now");
@@ -31,64 +34,22 @@ impl View<'_> {
             return p.middle([0., 0., p.w, p.h], t!("common-connecting"), 30., dim());
         };
         let all: Vec<_> = live.all.iter().collect();
-        let Some(first) = all.first() else {
+        if all.is_empty() {
             self.head(p, title(self.item.kind), 0.);
             let area = [4., 60., p.w - 8., p.h - 64.];
             p.lines(area, t!("twitch-nobody-live"), 32., dim(), 3);
             return;
-        };
-        if p.h >= 430. {
-            let more = Self::more(p, all.len());
-            let count = t!(
-                "twitch-live-of",
-                live = all.len(),
-                follows = live.follows.max(all.len() as u64)
-            );
-            let w = width(&count, 28.) + 4.;
-            self.live_head(p, name, w + more + 12.);
-            p.right([p.w - more - w - 4., 0., w, 48.], &count, 28., dim());
-            return self.channels(p, &all, "twitch-live", |s, c| open(&c.login)(s));
         }
-        self.live_head(p, name, 0.);
-        let fits = (p.w / 170.).floor() as usize;
-        if fits > 3 && all.len() > 1 {
-            let n = all.len().min(fits);
-            let (w, top) = (p.w / n as f32, 60.);
-            let d = (p.h - top - 90.).clamp(60., 120.);
-            let y = ((p.h - top - d - 76.) / 2.).max(14.);
-            for (i, c) in all.iter().take(n).enumerate() {
-                let mut cell = Pen::part(p, w, p.h - top);
-                let at = [(w - d) / 2., y];
-                ring(&mut cell, at, d, mark());
-                self.face(&mut cell, at, d, &c.id, &c.name, true);
-                cell.middle([4., y + d + 18., w - 8., 40.], &c.name, 28., ink(1.));
-                let key = format!("twitch-live-{}", c.login);
-                let cell = self.touch(
-                    p,
-                    cell.done().radius(24. * p.u),
-                    &c.name,
-                    &key,
-                    open(&c.login),
-                );
-                p.add(el().absolute(i as f32 * w * p.u, top * p.u).child(cell))
-            }
-            return;
-        }
-        let count = all.len().to_string();
-        let size = (p.h - 90.).clamp(80., 116.);
-        let w = width(&count, size) + 26.;
-        let top = 56. + (p.h - 56. - size) / 2.;
-        p.fit([4., top, w, size], &count, size, ink(1.));
-        let room = p.w - w - 8.;
-        let area = |y, h| [w + 4., top + y, room, h];
-        let middle = size / 2.;
-        if all.len() == 1 {
-            p.fit(area(0., size), &first.name, 32., ink(1.))
+        let follows = live.follows.max(all.len() as u64);
+        let count = if p.w < 520. {
+            all.len().to_string()
         } else {
-            let others = t!("twitch-and-more", count = all.len() - 1);
-            p.fit(area(middle - 44., 44.), &first.name, 32., ink(1.));
-            p.fit(area(middle, 40.), &others, 28., dim())
-        }
+            t!("twitch-live-of", live = all.len(), follows = follows)
+        };
+        let w = width(&count, 28.) + 4.;
+        self.live_head(p, name, w + 12.);
+        p.right([p.w - w - 4., 0., w, 48.], &count, 28., dim());
+        self.channels(p, &all, "twitch-live", |s, c| open(&c.login)(s))
     }
 
     /// The channel that a widget is about. Empty when none was chosen.
@@ -162,37 +123,22 @@ impl View<'_> {
         let watching = self.t.mine.as_ref().map_or(0, |m| m.viewers);
         let others = self.t.others();
         if let Some(raid) = &self.t.raid {
-            self.head(p, t!("twitch-raid"), 0.);
-            let text = t!("twitch-raid-starts", name = raid.name.as_str());
-            let middle = p.h / 2.;
-            p.middle([8., middle - 110., p.w - 16., 48.], &text, 34., dim());
-            p.middle(
-                [8., middle - 60., p.w - 16., 120.],
-                &left(raid.at),
-                104.,
-                ink(1.),
-            );
-            if self.acts() {
-                let stay = Button {
-                    glyph: "",
-                    name: t!("twitch-raid-stay"),
-                    fill: ink(0.32),
-                    key: "twitch-stay".into(),
-                };
-                let area = [0., p.h - 120., p.w, 116.];
-                self.button(p, area, &stay, order(json!({"op":"stay"})))
-            }
-            return;
+            return self.leaving(p, raid);
         }
         let target = self.t.target.as_ref();
         if let Some(c) = target.and_then(|id| others.iter().find(|c| c.id == *id)) {
             return self.send(p, c, watching);
         }
-        let count = t!("twitch-watching", count = short(watching));
-        let more = Self::more(p, others.len());
-        let w = (width(&count, 28.) + 4.).min(p.w * 0.45);
-        self.head(p, t!("twitch-raid-title"), w + more + 12.);
-        p.right([p.w - more - w - 4., 0., w, 48.], &count, 28., dim());
+        // Beside a short title there is room for the number alone.
+        let taken = if p.w < 560. {
+            p.w - viewers(p, p.w - 4., 0., 48., watching)
+        } else {
+            let count = t!("twitch-watching", count = short(watching));
+            let w = width(&count, 28.) + 4.;
+            p.right([p.w - w - 4., 0., w, 48.], &count, 28., dim());
+            w
+        };
+        self.head(p, t!("twitch-raid-title"), taken + 12.);
         if others.is_empty() {
             let area = [4., 80., p.w - 8., 44.];
             p.lines(area, t!("twitch-nobody-live"), 32., dim(), 3);
@@ -203,44 +149,98 @@ impl View<'_> {
         })
     }
 
+    /// The time until the viewers leave.
+    fn leaving(&self, p: &mut Pen, raid: &Raid) {
+        let low = p.h < LOW;
+        let button = if self.acts() {
+            (p.h * 0.22).clamp(84., 116.)
+        } else {
+            0.
+        };
+        let mut top = 0.;
+        if !low {
+            self.head(p, t!("twitch-raid"), 0.);
+            top = HEAD
+        }
+        let room = p.h - top - button - 12.;
+        let size = (room - 60.).clamp(60., 120.);
+        let y = top + (room - size - 48.) / 2.;
+        let text = t!("twitch-raid-starts", name = raid.name.as_str());
+        p.middle([8., y, p.w - 16., 48.], &text, 34., dim());
+        let area = [8., y + 48., p.w - 16., size];
+        p.middle(area, &left(raid.at), size * 0.87, ink(1.));
+        if self.acts() {
+            let stay = Button {
+                glyph: "",
+                name: t!("twitch-raid-stay"),
+                fill: ink(0.32),
+                key: "twitch-stay".into(),
+            };
+            let area = [0., p.h - button, p.w, button];
+            self.button(p, area, &stay, order(json!({"op":"stay"})))
+        }
+    }
+
     /// The last look before the viewers leave.
     fn send(&self, p: &mut Pen, c: &Channel, watching: u64) {
-        self.head(p, t!("twitch-raid"), 0.);
-        let bottom = p.h - 124.;
-        let room = bottom - HEAD;
-        let d = (room - 130.).clamp(80., 168.);
-        let top = HEAD + (room - d - 118.) / 2.;
-        let at = [(p.w - d) / 2., top];
-        ring(p, at, d, mark());
-        self.face(p, at, d, &c.id, &c.name, true);
-        p.middle([8., top + d + 20., p.w - 16., 56.], &c.name, 48., ink(1.));
+        let low = p.h < LOW;
+        let button = (p.h * 0.22).clamp(84., 116.);
+        let bottom = p.h - button;
         let count = t!("twitch-watching", count = short(c.viewers));
-        let about = if c.game.is_empty() {
+        let room = if low { p.w * 0.6 } else { p.w - 16. };
+        let whole = format!("{}, {count}", c.game);
+        let about = if c.game.is_empty() || width(&whole, 22.) > room {
             count
         } else {
-            format!("{}, {count}", c.game)
+            whole
         };
-        p.middle([8., top + d + 76., p.w - 16., 42.], &about, 30., dim());
+        if low {
+            // The picture stands beside the name, because there is no room above it.
+            let room = bottom - 12.;
+            let d = (room - 44.).clamp(68., 130.).min(p.w * 0.3);
+            let at = [16., (room - d) / 2.];
+            ring(p, at, d, mark());
+            self.face(p, at, d, &c.id, &c.name, true);
+            let x = d + 48.;
+            let (y, w) = (room / 2., p.w - x - 8.);
+            let about = self.t.note.as_ref().map_or(&about, |n| &n.1);
+            p.fit([x, y - 52., w, 54.], &c.name, 42., ink(1.));
+            p.fit([x, y + 4., w, 40.], about, 28., dim())
+        } else {
+            self.head(p, t!("twitch-raid"), 0.);
+            let room = bottom - 8. - HEAD;
+            let d = (room - 130.).clamp(80., 168.);
+            let top = HEAD + (room - d - 118.) / 2.;
+            let at = [(p.w - d) / 2., top];
+            ring(p, at, d, mark());
+            self.face(p, at, d, &c.id, &c.name, true);
+            p.middle([8., top + d + 20., p.w - 16., 56.], &c.name, 48., ink(1.));
+            p.middle([8., top + d + 76., p.w - 16., 42.], &about, 30., dim())
+        }
         if !self.acts() {
             return;
         }
+        let side = if p.w < 560. { 84. } else { 200. };
         let back = Button {
-            glyph: "",
+            glyph: if p.w < 560. { "left" } else { "" },
             name: t!("common-back"),
             fill: ink(0.32),
             key: "twitch-back".into(),
         };
-        self.button(p, [0., bottom + 4., 200., 116.], &back, |s| {
+        self.button(p, [0., bottom, side, button], &back, |s| {
             act(s, |hub| hub.twitch.target = None)
         });
-        let name = t!("twitch-raid-hold", count = watching);
+        let mut name = t!("twitch-raid-hold", count = watching);
+        if width(&name, 26.) > p.w - side - 32. {
+            name = t!("twitch-raid-hold-short").into()
+        }
         let go = Button {
             glyph: "",
             name: &name,
             fill: blue(),
             key: String::new(),
         };
-        let button = face(p, [216., bottom + 4., p.w - 216., 116.], &go);
+        let button = face(p, [side + 12., bottom, p.w - side - 12., button], &go);
         if self.still {
             return p.add(button);
         }

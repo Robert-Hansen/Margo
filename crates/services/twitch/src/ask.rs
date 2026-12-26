@@ -91,9 +91,10 @@ impl Question {
     }
 }
 
-/// A question while it is written in the settings.
+/// A question or message while it is written in the settings.
 #[derive(Clone, Default)]
 pub struct Form {
+    pub message: rune::TextEdit,
     pub title: rune::TextEdit,
     /// All of them, with commas between.
     pub answers: rune::TextEdit,

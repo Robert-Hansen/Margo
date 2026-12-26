@@ -6,11 +6,6 @@ twitch-connect-help = Forbind Twitch for at se, hvem der er live, din chat og di
 twitch-live-now = Live nu
 twitch-live-of = { $live } af { $follows }
 twitch-nobody-live = Ingen af dem, du følger, er live lige nu.
-twitch-and-more =
-    { $count ->
-        [one] og { $count } til
-       *[other] og { $count } til
-    }
 twitch-watching = { $count } ser med
 twitch-watch-word = ser med
 twitch-thousands = { $count } t.
@@ -27,6 +22,16 @@ twitch-chat-quiet = Ingen beskeder endnu
 twitch-say-gg = GG
 twitch-say-hello = Hej!
 twitch-say-haha = Haha
+twitch-say-nice = Flot klaret!
+twitch-say-luck = Held og lykke!
+twitch-say-thanks = Tak for streamen!
+twitch-say-later = Vi ses næste gang!
+twitch-say-title = Send en besked
+twitch-messages-none = Her er ingen beskeder endnu. Tilføj dine egne i hovedvinduet.
+twitch-new-message = Ny besked
+twitch-new-message-help = Knappen i chatten viser den, så du kan sende den med et tryk.
+twitch-message-check = Skriv noget nyt på højst { $most } tegn.
+twitch-messages-full = Der er ikke plads til flere beskeder i chatten. Fjern en for at tilføje en ny.
 twitch-write = Skriv en besked
 twitch-send = Send
 twitch-reply = Svar
@@ -127,6 +132,7 @@ twitch-raid-hold =
         [one] Hold for at sende { $count } seer
        *[other] Hold for at sende { $count } seere
     }
+twitch-raid-hold-short = Hold for at sende
 twitch-raid-starts = Dine seere går til { $name } om
 twitch-raid-stay = Bliv her
 

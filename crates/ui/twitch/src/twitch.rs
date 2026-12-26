@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 
 /// The smallest side of something to touch, in pixels of the display.
 const TOUCH: f32 = 68.;
-/// Above the title of a widget starts its list.
+/// Below the title of a widget starts its list.
 const HEAD: f32 = 64.;
 
 /// One widget while it is drawn.
@@ -57,7 +57,7 @@ fn base(kind: usize) -> [f32; 2] {
         kinds::TWITCH_EVENTS => [420., 290.],
         kinds::TWITCH_ASK => [560., 600.],
         kinds::TWITCH_ADS => [480., 300.],
-        _ => [560., 540.],
+        _ => [400., 290.],
     }
 }
 

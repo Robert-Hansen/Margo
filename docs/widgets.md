@@ -86,8 +86,8 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 
 | Widget | Use it to |
 | --- | --- |
-| Live on Twitch | See who of those you follow is live. Tap one to open the stream |
-| Twitch chat | Read a chat and answer with a tap, or write on the display |
+| Live on Twitch | See who of those you follow is live. Swipe up for more, and tap one to open the stream |
+| Twitch chat | Read a chat. Send one of your own messages with a tap, or write on the display |
 | Twitch streamer | Keep an eye on one channel: live or not, and when the next stream is |
 | My Twitch stream | See your viewers over the last hour. Make a clip or a marker |
 | What happened on Twitch | See new followers, subscribers, bits and raids |
@@ -101,9 +101,10 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 
 - Choose the channel of a chat or streamer on the right side of the main window. A chat without one is your own.
 - In your own chat, tap a message to answer it, delete it or give its writer a break of ten minutes. The chat waits meanwhile.
+- The button in the corner of a chat opens your messages. Add your own in the main window. Each chat keeps up to 30.
 - Write your own questions for polls in the main window. Each widget keeps up to eight.
 - Running ads, ending a poll and saying who was right take two taps. A raid takes a long press, and Twitch then counts down before your viewers leave.
-- Small sizes show the most important part, such as how many are live or the newest message.
+- Small sizes show the most important part, such as the newest message.
 
 ## Controls
 

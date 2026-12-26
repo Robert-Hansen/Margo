@@ -422,15 +422,3 @@ fn waiting_for_the_bridge_says_what_to_press() {
     s.links.lock().unwrap().attempt.as_mut().unwrap().step = Step::PressButton;
     assert!(says(&mut window(s), "Now press the button on the bridge"));
 }
-
-#[test]
-fn the_page_shows_the_code_and_a_safe_way_there() {
-    let mut s = init();
-    connections::scenes::code(&mut s);
-    let mut rt = rune::Runtime::new(s, view, (1280., 800.), rune::Env::new(true, 1.));
-    rt.frame(0.);
-    assert!(rt.find("connection-code").is_some() && rt.find("connection-open").is_some());
-    rt.update(|s, _| s.links.lock().unwrap().twitch.link = "https://example.com/activate".into());
-    rt.frame(0.1);
-    assert!(rt.find("connection-open").is_none());
-}

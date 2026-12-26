@@ -66,7 +66,7 @@ pub fn base_limits(kind: usize) -> [i32; 4] {
         kinds::TWITCH_EVENTS => [7, 4, 24, 12],
         kinds::TWITCH_ASK => [9, 9, 24, 12],
         kinds::TWITCH_ADS => [8, 5, 18, 9],
-        kinds::TWITCH_RAID => [9, 8, 32, 12],
+        kinds::TWITCH_RAID => [6, 4, 32, 12],
         _ => [0; 4],
     }
 }

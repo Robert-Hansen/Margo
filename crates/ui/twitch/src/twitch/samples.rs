@@ -72,6 +72,25 @@ pub fn touched(s: &mut Deck) {
     )
 }
 
+/// A chat with the messages to choose from, and a raid in small sizes.
+pub fn picking(s: &mut Deck) {
+    let mut t = Twitch::sample();
+    t.target = Some("kofi_plays".into());
+    with(
+        s,
+        t,
+        &[
+            (kinds::TWITCH_CHAT, [0, 0, 16, 12]),
+            (kinds::TWITCH_CHAT, [16, 0, 9, 6]),
+            (kinds::TWITCH_RAID, [16, 6, 9, 6]),
+            (kinds::TWITCH_RAID, [25, 0, 6, 4]),
+            (kinds::TWITCH_RAID, [25, 4, 23, 8]),
+        ],
+    );
+    let id = s.layouts[0][0].id;
+    s.links.lock().unwrap().twitch.picking = Some(id)
+}
+
 /// Nothing runs, and the ads do.
 pub fn waiting(s: &mut Deck) {
     let mut t = Twitch::sample();

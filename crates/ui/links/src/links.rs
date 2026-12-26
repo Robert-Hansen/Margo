@@ -57,7 +57,7 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
             let name = || s.work.config(r.id).unwrap_or_default().0;
             match r.kind {
                 kinds::TWITCH_LIVE => wants.live |= here,
-                kinds::TWITCH_CHAT => wants.chats.push(name()),
+                kinds::TWITCH_CHAT => wants.chats.push(twitch::Kept::read(&name()).channel),
                 kinds::TWITCH_CHANNEL if here && !name().is_empty() => wants.ones.push(name()),
                 kinds::TWITCH_STREAM => wants.mine = true,
                 kinds::TWITCH_EVENTS => wants.events = true,

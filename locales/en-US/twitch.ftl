@@ -6,11 +6,6 @@ twitch-connect-help = Connect Twitch to see who is live, your chat and your stre
 twitch-live-now = Live now
 twitch-live-of = { $live } of { $follows }
 twitch-nobody-live = Nobody you follow is live right now.
-twitch-and-more =
-    { $count ->
-        [one] and { $count } more
-       *[other] and { $count } more
-    }
 twitch-watching = { $count } watching
 twitch-watch-word = watching
 twitch-thousands = { $count }K
@@ -27,6 +22,16 @@ twitch-chat-quiet = No messages yet
 twitch-say-gg = GG
 twitch-say-hello = Hello!
 twitch-say-haha = Haha
+twitch-say-nice = Nice one!
+twitch-say-luck = Good luck!
+twitch-say-thanks = Thanks for the stream!
+twitch-say-later = See you next time!
+twitch-say-title = Send a message
+twitch-messages-none = There are no messages here yet. Add your own in the main window.
+twitch-new-message = New message
+twitch-new-message-help = The button in the chat shows it, to send with a tap.
+twitch-message-check = Write something new with at most { $most } letters.
+twitch-messages-full = This chat holds no more messages. Remove one to add another.
 twitch-write = Write a message
 twitch-send = Send
 twitch-reply = Reply
@@ -127,6 +132,7 @@ twitch-raid-hold =
         [one] Hold to send { $count } viewer
        *[other] Hold to send { $count } viewers
     }
+twitch-raid-hold-short = Hold to send
 twitch-raid-starts = Your viewers go to { $name } in
 twitch-raid-stay = Stay here
 

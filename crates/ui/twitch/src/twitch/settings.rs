@@ -9,7 +9,11 @@ const MINUTES: [u64; 4] = [1, 2, 5, 10];
 /// What follows the line about the connection.
 pub fn settings(s: &Deck, r: layout::Widget, k: &Kit) -> Vec<El> {
     match r.kind {
-        kinds::TWITCH_CHAT => vec![channel(s, r, k, t!("twitch-ask-chat-help"))],
+        kinds::TWITCH_CHAT => {
+            let mut rows = vec![channel(s, r, k, t!("twitch-ask-chat-help"))];
+            rows.extend(messages(s, r.id, k));
+            rows
+        }
         kinds::TWITCH_CHANNEL => vec![channel(s, r, k, "")],
         kinds::TWITCH_ASK => questions_of(s, r, k),
         _ => Vec::new(),
@@ -24,7 +28,15 @@ fn choose(s: &mut Deck, r: layout::Widget) {
         s.status = notices::check(t!("feeds-check", what = t!("twitch-ask-channel")));
         return;
     }
-    s.work.set(r.id, name.unwrap_or_default(), 0);
+    let name = name.unwrap_or_default();
+    let source = if r.kind == kinds::TWITCH_CHAT {
+        let mut chat = chat_of(s, r.id);
+        chat.channel = name;
+        chat.saved()
+    } else {
+        name
+    };
+    s.work.set(r.id, source, 0);
     s.status.clear();
     save(s)
 }
@@ -52,6 +64,69 @@ fn channel(s: &Deck, r: layout::Widget, k: &Kit, help: &str) -> El {
                     .key("twitch-apply"),
             ),
     )
+}
+
+fn chat_of(s: &Deck, id: u64) -> Kept {
+    Kept::read(&s.work.config(id).unwrap_or_default().0)
+}
+
+fn keep_chat(s: &mut Deck, id: u64, chat: &Kept) {
+    s.work.set(id, chat.saved(), 0);
+    s.status.clear();
+    save(s)
+}
+
+fn add_message(s: &mut Deck, id: u64) {
+    let mut chat = chat_of(s, id);
+    if chat.add(&s.question.message.text) {
+        keep_chat(s, id, &chat);
+        s.question.message = Default::default()
+    } else {
+        s.status = notices::check(t!("twitch-message-check", most = KEPT_LETTERS))
+    }
+}
+
+/// The messages that the button of a chat shows.
+fn messages(s: &Deck, id: u64, k: &Kit) -> Vec<El> {
+    let all = chat_of(s, id).messages;
+    let full = all.len() >= KEPT;
+    let mut rows: Vec<_> = all
+        .into_iter()
+        .map(|text| {
+            let gone = text.clone();
+            let remove = controls::action(k, t!("common-remove"), move |s: &mut Deck| {
+                let mut chat = chat_of(s, id);
+                chat.messages.retain(|m| *m != gone);
+                keep_chat(s, id, &chat)
+            });
+            setting(&text, "", remove.key(format!("twitch-forget-{text}")))
+        })
+        .collect();
+    if full {
+        rows.push(muted(t!("twitch-messages-full")).px(12.).py(12.));
+        return rows;
+    }
+    let title = t!("twitch-new-message");
+    let input = controls::field(title, &s.question.message)
+        .on_edit(|s: &mut Deck| &mut s.question.message)
+        .on_submit(move |s: &mut Deck, _| add_message(s, id))
+        .build(k)
+        .key("twitch-message");
+    let button = controls::button(t!("common-add"))
+        .on_press(move |s: &mut Deck| add_message(s, id))
+        .build(k)
+        .clickable()
+        .key("twitch-message-add");
+    rows.push(setting(
+        title,
+        t!("twitch-new-message-help"),
+        row()
+            .center_y()
+            .gap(8.)
+            .child(el().w(controls::FIELD).child(input))
+            .child(button),
+    ));
+    rows
 }
 
 fn kept(s: &Deck, id: u64) -> Vec<Question> {

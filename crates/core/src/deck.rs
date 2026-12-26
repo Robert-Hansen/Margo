@@ -341,7 +341,11 @@ pub fn sync(s: &Deck) {
             {
                 d.ytm.dismiss();
                 d.voice.open = false;
-                d.links.lock().unwrap().twitch.typing = None;
+                {
+                    let twitch = &mut d.links.lock().unwrap().twitch;
+                    twitch.typing = None;
+                    twitch.picking = None
+                }
                 d.music.open = false;
                 d.folder.close()
             }

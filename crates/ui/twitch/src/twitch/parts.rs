@@ -106,14 +106,7 @@ impl View<'_> {
         p.add(face)
     }
 
-    /// How many rows and columns of channels fit, and how many pages they take.
-    fn grid(p: &Pen, top: f32, count: usize) -> (usize, usize, usize) {
-        let across = (p.w / 700.).floor().clamp(1., 3.) as usize;
-        let down = ((p.h - top + ROW_GAP) / (ROW + ROW_GAP)).floor().max(1.) as usize;
-        (across, down, count.div_ceil(across * down).max(1))
-    }
-
-    /// Live channels to choose from, with a way to the next page beside the title.
+    /// Live channels to choose from, in as many columns as fit. A finger scrolls to the rest.
     pub fn channels(
         &self,
         p: &mut Pen,
@@ -121,63 +114,83 @@ impl View<'_> {
         key: &str,
         choose: impl Fn(&mut Deck, &Channel) + Clone + 'static,
     ) {
-        let (across, down, pages) = Self::grid(p, HEAD, all.len());
-        let id = self.item.id;
-        let page = self.s.work.config(id).map_or(0, |c| usize::from(c.1)) % pages;
-        let fits = across * down;
+        let room = p.h - HEAD;
+        let most = ((p.w + ROW_GAP) / (COLUMN + ROW_GAP)).floor().max(1.) as usize;
+        // No more columns than it takes to show all of them.
+        let rows = |across: usize| all.len().div_ceil(across);
+        let fits = |across: &usize| rows(*across) as f32 * (ROW + ROW_GAP) - ROW_GAP <= room;
+        let across = (1..=most).find(fits).unwrap_or(most);
+        let rows = rows(across);
+        let h = row_height(room, rows);
         let w = (p.w - ROW_GAP * (across - 1) as f32) / across as f32;
-        for (i, c) in all.iter().skip(page * fits).take(fits).enumerate() {
+        let whole = rows as f32 * (h + ROW_GAP) - ROW_GAP;
+        let mut parts = Vec::new();
+        for (i, c) in all.iter().enumerate() {
             let x = (i % across) as f32 * (w + ROW_GAP);
-            let y = HEAD + (i / across) as f32 * (ROW + ROW_GAP);
-            let row = self.channel(p, w, c);
+            let y = (i / across) as f32 * (h + ROW_GAP);
+            let row = self.channel(p, w, h, c);
             let (choose, to) = (choose.clone(), (*c).clone());
             let row = self.touch(p, row, &c.name, &format!("{key}-{}", c.login), move |s| {
                 choose(s, &to)
             });
-            p.add(el().absolute(x * p.u, y * p.u).child(row))
+            parts.push(el().absolute(x * p.u, y * p.u).child(row))
         }
-        if pages > 1 && self.acts() {
-            let more = Button {
-                glyph: "right",
-                name: t!("common-more"),
-                fill: ink(0.32),
-                key: format!("{key}-more"),
-            };
-            let area = [p.w - MORE, -8., MORE, 64.];
-            self.button(p, area, &more, move |s| {
-                s.work.set(id, String::new(), ((page + 1) % pages) as u8)
-            })
-        }
+        self.list(p, key, [HEAD, room], whole, parts)
     }
 
-    /// The room that the button to the next page takes in the title.
-    pub fn more(p: &Pen, count: usize) -> f32 {
-        if Self::grid(p, HEAD, count).2 > 1 {
-            MORE + 12.
+    /// Parts below each other in the place of a widget from `top` on. They scroll where they
+    /// need more than its height.
+    pub fn list(&self, p: &mut Pen, key: &str, [top, high]: [f32; 2], whole: f32, parts: Vec<El>) {
+        let inside = el().size(p.w * p.u, whole * p.u).children(parts);
+        let place = col().size(p.w * p.u, high * p.u);
+        let place = if self.still || whole <= high {
+            place.clip_rounded(28. * p.u)
         } else {
-            0.
-        }
+            place
+                .scroll(rune::ScrollSpec::default())
+                .scroll_edge_fade(40. * p.u)
+        };
+        p.add(
+            el().absolute(0., top * p.u)
+                .key(format!("{key}-list-{}", self.item.id))
+                .child(place.child(inside)),
+        )
     }
 
-    fn channel(&self, p: &Pen, w: f32, c: &Channel) -> El {
-        let mut row = Pen::part(p, w, ROW);
-        row.fill([0., 0., w, ROW], 28., ink(0.235));
-        self.face(&mut row, [18., 16.], 84., &c.id, &c.name, true);
-        let end = viewers(&mut row, w - 26., 0., ROW, c.viewers) - 14.;
-        let area = |y, h| [124., y, end - 124., h];
+    fn channel(&self, p: &Pen, w: f32, h: f32, c: &Channel) -> El {
+        let mut row = Pen::part(p, w, h);
+        row.fill([0., 0., w, h], 28., ink(0.235));
+        let d = (h - 24.).min(84.);
+        self.face(&mut row, [14., (h - d) / 2.], d, &c.id, &c.name, true);
+        let end = viewers(&mut row, w - 20., 0., h, c.viewers) - 14.;
+        let x = d + 32.;
+        let area = |y, h| [x, y, end - x, h];
         if c.game.is_empty() {
-            row.fit(area(0., ROW), &c.name, 32., ink(1.))
+            row.fit(area(0., h), &c.name, 30., ink(1.))
         } else {
-            row.fit(area(16., 44.), &c.name, 32., ink(1.));
-            row.fit(area(60., 38.), &c.game, 28., dim())
+            row.fit(area(h / 2. - 38., 40.), &c.name, 30., ink(1.));
+            row.fit(area(h / 2., 34.), &c.game, 26., dim())
         }
         row.done().radius(28. * p.u)
     }
 }
 
-const ROW: f32 = 116.;
-const ROW_GAP: f32 = 12.;
-const MORE: f32 = 88.;
+/// How high a channel is. When not all fit, the last one is cut in half, which shows that
+/// there are more.
+fn row_height(room: f32, rows: usize) -> f32 {
+    let step = ROW + ROW_GAP;
+    if rows as f32 * step - ROW_GAP <= room {
+        return ((room + ROW_GAP) / rows.max(1) as f32 - ROW_GAP).clamp(ROW, 116.);
+    }
+    let shown = (room / step).floor().max(1.) + 0.5;
+    // The smallest widgets shrink it a little more.
+    (room / shown - ROW_GAP).max(TOUCH / 0.85)
+}
+
+const ROW: f32 = 92.;
+const ROW_GAP: f32 = 10.;
+/// The least width of a channel with its name, game and viewers.
+const COLUMN: f32 = 400.;
 
 /// A button without what it does.
 pub fn face(p: &Pen, [x, y, w, h]: [f32; 4], b: &Button) -> El {

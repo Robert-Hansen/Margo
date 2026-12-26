@@ -5,6 +5,9 @@ use super::*;
 const SIZE: f32 = 32.;
 const LINE: f32 = 42.;
 const BUTTON: f32 = 96.;
+/// The width of a button beside the title, and where the messages start below it.
+const CORNER: f32 = 88.;
+const TOP: f32 = 88.;
 
 /// One message, broken into lines.
 struct Said<'a> {
@@ -40,7 +43,10 @@ impl<'a> Said<'a> {
 
 impl View<'_> {
     pub fn chat(&self, p: &mut Pen) {
-        let mut login = self.login();
+        let Kept {
+            channel: mut login,
+            messages,
+        } = Kept::read(&self.login());
         if self.still && login.is_empty() {
             login = "bramble".into()
         }
@@ -54,10 +60,31 @@ impl View<'_> {
         if p.h < 250. {
             return self.newest(p, &login, &name, channel);
         }
+        let writes = self.acts() && self.t.ready();
+        if writes && self.t.picking == Some(self.item.id) {
+            return self.pick(p, &login, &messages);
+        }
         let d = 60.;
         let id = channel.map_or("", |c| &c.id);
         self.face(p, [4., 0.], d, id, &name, true);
         let mut end = p.w - 4.;
+        if writes {
+            let id = self.item.id;
+            self.corner(
+                p,
+                0,
+                "chat",
+                t!("twitch-say-title"),
+                "twitch-pick",
+                move |s| {
+                    act(s, |hub| {
+                        hub.twitch.held = None;
+                        hub.twitch.picking = Some(id)
+                    })
+                },
+            );
+            end -= CORNER + 20.
+        }
         if let Some(c) = channel.filter(|c| c.since.is_some()) {
             end = viewers(p, end, 6., 48., c.viewers) - 34.;
             dot(p, end, 30.);
@@ -65,13 +92,14 @@ impl View<'_> {
         }
         let title = self.t.note.as_ref().map_or(name.as_str(), |n| &n.1);
         p.fit([d + 24., 6., end - d - 24., 48.], title, 34., ink(1.));
-        let top = 76.;
-        let answers = self.acts() && p.h >= 380. && self.t.ready();
-        let bottom = if answers { p.h - BUTTON - 16. } else { p.h };
+        let top = TOP;
+        let bottom = p.h;
+        // Its buttons need room.
+        let touch = mine && writes && p.h >= 380.;
         // Only the owner of a chat may delete from it.
-        let held = self.t.held(&login).filter(|_| mine && answers);
+        let held = self.t.held(&login).filter(|_| touch);
         if let Some((line, after)) = held {
-            self.held(p, &login, line, after, [top, bottom]);
+            self.held(p, &login, line, after, [top, bottom - BUTTON - 16.]);
             return;
         }
         let lines = self.t.lines(&login);
@@ -79,10 +107,7 @@ impl View<'_> {
             let text = t!("twitch-chat-quiet");
             p.middle([0., top, p.w, bottom - top], text, 30., dim())
         }
-        self.messages(p, &login, lines, [top, bottom], mine && answers);
-        if answers {
-            self.answers(p, &login, bottom + 16.)
-        }
+        self.messages(p, &login, lines, [top, bottom], touch)
     }
 
     /// As many messages as fit, the newest at the bottom.
@@ -121,39 +146,83 @@ impl View<'_> {
         }
     }
 
-    fn answers(&self, p: &mut Pen, login: &str, y: f32) {
-        let pen = 120.;
-        let gap = 16.;
-        let words = [
-            t!("twitch-say-gg"),
-            t!("twitch-say-hello"),
-            t!("twitch-say-haha"),
-        ];
-        let room = p.w - pen;
-        let n = (room / 150.).floor().min(3.) as usize;
-        let w = (room - gap * n as f32) / n as f32;
-        for (i, word) in words.into_iter().take(n).enumerate() {
-            let b = Button {
-                glyph: "",
-                name: word,
-                fill: ink(0.32),
-                key: format!("twitch-say-{i}"),
-            };
-            let area = [i as f32 * (w + gap), y, w, BUTTON];
-            let say = json!({"op":"say","channel":login,"text":word});
-            self.button(p, area, &b, order(say))
-        }
-        let write = Button {
-            glyph: "pen",
-            name: t!("twitch-write"),
-            fill: blue(),
-            key: "twitch-write".into(),
+    /// A button beside the title, counted from the right.
+    fn corner(
+        &self,
+        p: &mut Pen,
+        place: usize,
+        glyph: &str,
+        name: &str,
+        key: &str,
+        f: impl Fn(&mut Deck) + 'static,
+    ) {
+        let b = Button {
+            glyph,
+            name,
+            fill: ink(0.32),
+            key: key.into(),
         };
-        let area = [p.w - pen, y, pen - 1., BUTTON];
-        let login = login.to_owned();
-        self.button(p, area, &write, move |s| {
-            act(s, |hub| hub.twitch.write(&login, None))
-        })
+        let x = p.w - CORNER - place as f32 * (CORNER + 12.);
+        self.button(p, [x, -8., CORNER, 80.], &b, f)
+    }
+
+    /// The person's own messages, to send one with a tap. A finger scrolls to the rest.
+    fn pick(&self, p: &mut Pen, login: &str, messages: &[String]) {
+        let to = login.to_owned();
+        self.corner(
+            p,
+            0,
+            "close",
+            t!("common-close"),
+            "twitch-pick-close",
+            |s| act(s, |hub| hub.twitch.picking = None),
+        );
+        self.corner(p, 1, "pen", t!("twitch-write"), "twitch-write", move |s| {
+            act(s, |hub| hub.twitch.write(&to, None))
+        });
+        let room = p.w - 2. * CORNER - 44.;
+        p.fit([4., 6., room, 48.], t!("twitch-say-title"), 34., ink(1.));
+        let high = p.h - TOP;
+        if messages.is_empty() {
+            let area = [4., TOP, p.w - 8., 40.];
+            p.lines(area, t!("twitch-messages-none"), 30., dim(), 3);
+            return;
+        }
+        let (gap, side, size) = (12., 24., 30.);
+        let across = ((p.w + gap) / (300. + gap)).floor().clamp(1., 4.) as usize;
+        let w = (p.w - gap * (across - 1) as f32) / across as f32;
+        let mut parts = Vec::new();
+        let mut y = 0.;
+        for (r, some) in messages.chunks(across).enumerate() {
+            let broken: Vec<_> = some
+                .iter()
+                .map(|m| flow(m, size, 0., w - 2. * side))
+                .collect();
+            let most = broken.iter().map(Vec::len).max().unwrap_or(1) as f32;
+            let h = (most * 40. + 32.).max(84.);
+            for (i, lines) in broken.iter().enumerate() {
+                let mut part = Pen::part(p, w, h);
+                part.fill([0., 0., w, h], 28., ink(0.32));
+                let top = (h - lines.len() as f32 * 40.) / 2.;
+                for (n, line) in lines.iter().enumerate() {
+                    let area = [side, top + n as f32 * 40., w - side, 40.];
+                    part.text(area, line, size, ink(1.))
+                }
+                let say = json!({"op":"say","channel":login,"text":some[i]});
+                let key = format!("twitch-say-{}", r * across + i);
+                let part = part.done().radius(28. * p.u);
+                let part = self.touch(p, part, &some[i], &key, move |s| {
+                    act(s, |hub| {
+                        hub.twitch.picking = None;
+                        hub.to_twitch(say.clone())
+                    })
+                });
+                let x = i as f32 * (w + gap);
+                parts.push(el().absolute(x * p.u, y * p.u).child(part))
+            }
+            y += h + gap
+        }
+        self.list(p, "twitch-pick-list", [TOP, high], y - gap, parts)
     }
 
     /// The chat stands still while one of its messages is touched.
@@ -182,7 +251,7 @@ impl View<'_> {
         p.add(el().absolute(0., y * p.u).child(part));
         let lines = self.t.lines(login);
         let older = lines.len() - after - 1;
-        // Those before it stay where they were, but cannot be touched now.
+        // Those before it cannot be touched now.
         if y - 8. > top + LINE {
             self.messages(p, login, &lines[..older], [top, y - 8.], false)
         }
