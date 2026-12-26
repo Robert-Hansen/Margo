@@ -1,0 +1,29 @@
+[package]
+name = "margo-ui-connections"
+description = "The page that adds services and sets them up"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-profiles/testing"]
+
+[dependencies]
+margo-connections-base.workspace = true
+margo-connections-calendar.workspace = true
+margo-connections-discord.workspace = true
+margo-connections-home-assistant.workspace = true
+margo-connections-hue.workspace = true
+margo-connections-obs.workspace = true
+margo-connections-youtube-music.workspace = true
+margo-ui-profiles.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+
+[dev-dependencies]
+margo-ui-profiles = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

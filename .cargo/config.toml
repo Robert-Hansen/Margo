@@ -1,0 +1,11 @@
+# rust-lld comes with Rust and links much faster than link.exe. Some dependencies leave out
+# their debug files, and without the flag it would warn about each of them.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"
+rustflags = ["-C", "link-arg=/ignore:4099"]
+
+[alias]
+# Tests of all crates. A word behind it picks some: `cargo t lyrics`.
+# Testing one crate with `-p` turns on fewer features and builds big dependencies again.
+t = "test --workspace"
+lint = "clippy --workspace --all-targets -- -D warnings"

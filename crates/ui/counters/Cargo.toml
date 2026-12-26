@@ -1,0 +1,23 @@
+[package]
+name = "margo-ui-counters"
+description = "World clocks, counters, countdowns and other small widgets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-gauges/testing"]
+
+[dependencies]
+margo-ui-gauges.workspace = true
+chrono.workspace = true
+rune.workspace = true
+sysinfo.workspace = true
+
+[dev-dependencies]
+margo-ui-gauges = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

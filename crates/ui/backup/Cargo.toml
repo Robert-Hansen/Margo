@@ -1,0 +1,23 @@
+[package]
+name = "margo-ui-backup"
+description = "The page that saves screens and profiles to a file and brings them back"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-profiles/testing"]
+
+[dependencies]
+margo-ui-profiles.workspace = true
+margo-ui-release.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+
+[dev-dependencies]
+margo-ui-profiles = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

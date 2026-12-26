@@ -1,0 +1,14 @@
++-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x1, !registered>
+    {
+      "IOUserClientCreator" = "pid 604, WindowServer"
+      "AppUsage" = ({"accumulatedGPUTime"=120,"API"="Metal"},{"accumulatedGPUTime"=30})
+    }
+    +-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x2, !registered>
+    {
+      "AppUsage" = ({"API"="Metal","accumulatedGPUTime"=50})
+      "IOUserClientCreator" = "pid 604, WindowServer"
+    }
+    +-o AGXDeviceUserClient  <class AGXDeviceUserClient, id 0x3, !registered>
+    {
+      "IOUserClientCreator" = "pid 9, Nothing"
+    }

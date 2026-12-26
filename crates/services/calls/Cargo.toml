@@ -1,0 +1,23 @@
+[package]
+name = "margo-services-calls"
+description = "Discord calls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-services-player/testing"]
+
+[dependencies]
+margo-services-player.workspace = true
+rune.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-services-player = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "margo-ui-release"
+description = "The Updates page in Preferences"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+margo-ui-profiles.workspace = true
+margo-version.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+
+[lints]
+workspace = true

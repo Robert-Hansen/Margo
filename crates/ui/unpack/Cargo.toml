@@ -1,0 +1,25 @@
+[package]
+name = "margo-ui-unpack"
+description = "Brings back what was saved to a file, takes it away again, and puts a profile in use"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-board/testing", "margo-ui-theming/testing"]
+
+[dependencies]
+margo-ui-board.workspace = true
+margo-ui-theming.workspace = true
+margo-upgrade.workspace = true
+rune.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-ui-board = { workspace = true, features = ["testing"] }
+margo-ui-theming = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

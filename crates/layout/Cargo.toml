@@ -1,0 +1,28 @@
+[package]
+name = "margo-layout"
+description = "Where widgets lie on a screen, their sizes, and saving them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-music/testing", "margo-sensors-battery/testing", "margo-sensors-game/testing", "margo-sensors-tasks/testing"]
+
+[dependencies]
+margo-music.workspace = true
+margo-sensors-battery.workspace = true
+margo-sensors-game.workspace = true
+margo-sensors-tasks.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+
+[dev-dependencies]
+margo-music = { workspace = true, features = ["testing"] }
+margo-sensors-battery = { workspace = true, features = ["testing"] }
+margo-sensors-game = { workspace = true, features = ["testing"] }
+margo-sensors-tasks = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,28 @@
+[package]
+name = "margo-ui-kit"
+description = "Everything that pages and widgets share: controls, gestures, short motions, messages"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-core/testing"]
+
+[dependencies]
+margo-core.workspace = true
+margo-log.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+margo-core = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

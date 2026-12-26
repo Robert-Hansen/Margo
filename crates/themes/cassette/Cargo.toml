@@ -1,0 +1,13 @@
+[package]
+name = "margo-themes-cassette"
+description = "A tape with warm stripes, and the deck that plays it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-themes-base.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,25 @@
+[package]
+name = "margo-ui-gauges"
+description = "Dials, clocks and the mixer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-instruments/testing"]
+
+[dependencies]
+margo-ui-instruments.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-ui-instruments = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

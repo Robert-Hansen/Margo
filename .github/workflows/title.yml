@@ -1,0 +1,20 @@
+name: Title
+
+# Release notes are made from the titles of pull requests, so a wrong one cannot be merged.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Title for the release notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/title.sh "$TITLE"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}

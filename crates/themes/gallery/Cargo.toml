@@ -1,0 +1,25 @@
+[package]
+name = "margo-themes-gallery"
+description = "The list of all themes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-themes-aurora.workspace = true
+margo-themes-base.workspace = true
+margo-themes-blocks.workspace = true
+margo-themes-cassette.workspace = true
+margo-themes-departures.workspace = true
+margo-themes-earthrise.workspace = true
+margo-themes-horizon.workspace = true
+margo-themes-instrument.workspace = true
+margo-themes-neptune.workspace = true
+margo-themes-night-drive.workspace = true
+margo-themes-night-market.workspace = true
+margo-themes-pixel.workspace = true
+margo-themes-star-chart.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,24 @@
+[package]
+name = "margo-look"
+description = "Icons and short motions"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-themes-base/testing"]
+
+[dependencies]
+margo-themes-base.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+margo-themes-base = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

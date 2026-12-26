@@ -1,0 +1,29 @@
+[package]
+name = "margo-sensors-game"
+description = "Frame rates and which game is running"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-sensors-hardware/testing"]
+
+[dependencies]
+margo-sensors-hardware.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+margo-sensors-hardware = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

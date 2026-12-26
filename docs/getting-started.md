@@ -1,0 +1,78 @@
+# Getting started
+
+## Connect the display
+
+1. Connect the display and choose **Extend** in your system's display settings.
+2. For touch, connect its USB cable too.
+3. Start Margo. It picks a 2560 × 720 display by itself if there is one.
+
+Another monitor works as well. Choose it in **Preferences › Displays**. Widgets keep their place on the grid and adapt to the shape of the screen.
+
+<img src="pictures/monitors.png" alt="The same screen on a touch display, an ultrawide, a 16:9 and a 4:3 monitor" width="100%">
+
+The display can also stand upright. Turn it in the settings of your system, and Margo stacks the widgets from top to bottom. Each direction keeps its own arrangement, so turning it back brings the old one back.
+
+<img src="pictures/upright.png" alt="Four screens on an upright 2560 × 720 display" width="60%">
+
+## The main window
+
+<img src="pictures/window.png" alt="The main window of Margo" width="100%">
+
+| Where | What |
+| --- | --- |
+| Left | Your screens. Drag them to change the swipe order |
+| Middle | The open screen, as it looks on the display |
+| Right | Settings of the selected widget |
+| Bottom left | Preferences, with a [search](settings-and-privacy.md#find-a-setting) |
+
+On a small or strongly scaled screen the window gets smaller as a whole, so nothing is cut off.
+
+## Add and arrange widgets
+
+<img src="pictures/arrange.gif" alt="A widget is dragged to another place" width="100%">
+
+- Choose **Add widget**, pick a size and add it, or drag it onto the preview.
+- Drag a widget to move it. Drop it on another one to swap them.
+- Drag a white corner to resize it. The preview shows the smallest and largest size.
+- Red means it does not fit there.
+- **Undo** and **Redo** go back 40 steps on each screen.
+
+Right-click a widget or a screen for more, such as duplicate, export and remove.
+
+### Edit on the display itself
+
+Hold a widget with your finger, or choose **Edit screen** in the [quick panel](#the-quick-panel). The screen gets smaller and the buttons stand beside it:
+
+- Drag a widget to move it, or the corners of the selected one to resize it.
+- **Replace** puts another widget in its place, and **Remove** takes it away.
+- **Add widget** opens the list of widgets that still fit.
+- **Undo** goes one step back. **Cancel** leaves the screen as it was, **Done** keeps the changes.
+
+## Use it with your finger
+
+| Do this | To |
+| --- | --- |
+| Swipe sideways | Change the screen |
+| Pull down from the top edge | Open the quick panel |
+| Drag a slider | Change volume or light |
+| Tap a speaker or microphone | Mute it |
+| Tap the arrows of the mixer | Switch the sound device |
+
+### The quick panel
+
+It lies over any screen and has your screens, the speakers and microphone, the lights, and buttons to edit the screen, dim the display or go back to the desktop. Push it up or tap beside it to close it.
+
+To get the normal desktop back from the main window, turn off the switch at the top, or press `Ctrl + O`.
+
+## Next
+
+- Look at [screens for different uses](use-cases.md).
+- Give the screen a [theme](themes.md).
+- Let Margo [change screens by itself](automation.md).
+
+## Update Margo
+
+Open **Preferences › Updates** and choose **When I quit** or **Update and restart** when a
+version is offered. If the computer shuts down before the update goes in, Margo installs it at
+the next start. **Release channel** lets you choose Stable or Nightly. Nightly contains the
+latest changes and may break. Margo keeps a settings copy before switching to Nightly.

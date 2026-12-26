@@ -1,0 +1,23 @@
+[package]
+name = "margo-ui-feeds"
+description = "News, pull requests and stocks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-calendar/testing"]
+
+[dependencies]
+margo-ui-calendar.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+
+[dev-dependencies]
+margo-ui-calendar = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

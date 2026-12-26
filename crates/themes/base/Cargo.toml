@@ -1,0 +1,28 @@
+[package]
+name = "margo-themes-base"
+description = "What every theme shares: colours, fonts, motion, and what a theme can decide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-platform/testing"]
+
+[dependencies]
+margo-platform.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+margo-platform = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

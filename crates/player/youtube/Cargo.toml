@@ -1,0 +1,22 @@
+[package]
+name = "margo-player-youtube"
+description = "YouTube Music: sign-in, pages, songs and the queue it goes on with"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-player-discord.workspace = true
+margo-player-engine.workspace = true
+margo-player-transport.workspace = true
+base64.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+tao = "0.37"
+tokio.workspace = true
+wry = "0.57"
+ytmusic-api = "=0.2.1"
+
+[lints]
+workspace = true

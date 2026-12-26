@@ -1,0 +1,15 @@
+[package]
+name = "margo-log"
+description = "The newest log lines of Margo, in memory and in a small file, without private things"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono.workspace = true
+regex.workspace = true
+
+[lints]
+workspace = true

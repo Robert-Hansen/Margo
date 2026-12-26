@@ -1,0 +1,45 @@
+[package]
+name = "margo-ui-board"
+description = "Draws a whole screen and lets the user arrange it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-tasks/testing", "margo-ui-now-playing/testing", "margo-ui-links/testing", "margo-ui-battery/testing", "margo-ui-clipboard/testing", "margo-ui-dice/testing", "margo-ui-counters/testing", "margo-ui-feeds/testing", "margo-ui-folder/testing", "margo-ui-game/testing", "margo-ui-music/testing"]
+
+[dependencies]
+margo-ui-battery.workspace = true
+margo-ui-clipboard.workspace = true
+margo-ui-counters.workspace = true
+margo-ui-dice.workspace = true
+margo-ui-feeds.workspace = true
+margo-ui-folder.workspace = true
+margo-ui-game.workspace = true
+margo-ui-links.workspace = true
+margo-ui-music.workspace = true
+margo-ui-now-playing.workspace = true
+margo-ui-tasks.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+
+[dev-dependencies]
+margo-ui-battery = { workspace = true, features = ["testing"] }
+margo-ui-clipboard = { workspace = true, features = ["testing"] }
+margo-ui-counters = { workspace = true, features = ["testing"] }
+margo-ui-dice = { workspace = true, features = ["testing"] }
+margo-ui-feeds = { workspace = true, features = ["testing"] }
+margo-ui-folder = { workspace = true, features = ["testing"] }
+margo-ui-game = { workspace = true, features = ["testing"] }
+margo-ui-links = { workspace = true, features = ["testing"] }
+margo-ui-music = { workspace = true, features = ["testing"] }
+margo-ui-now-playing = { workspace = true, features = ["testing"] }
+margo-ui-tasks = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

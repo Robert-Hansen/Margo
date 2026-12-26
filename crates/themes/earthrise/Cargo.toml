@@ -1,0 +1,13 @@
+[package]
+name = "margo-themes-earthrise"
+description = "The Earth over the ground of the Moon."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-themes-base.workspace = true
+
+[lints]
+workspace = true

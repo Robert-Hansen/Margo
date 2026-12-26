@@ -1,0 +1,27 @@
+[package]
+name = "margo-ui-timers"
+description = "Timers, alarms and the focus timer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-kit/testing"]
+
+[dependencies]
+margo-ui-kit.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+margo-ui-kit = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

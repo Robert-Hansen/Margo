@@ -1,0 +1,18 @@
+[package]
+name = "margo-player-links"
+description = "OBS and lights in the home"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-player-engine.workspace = true
+base64.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+[lints]
+workspace = true

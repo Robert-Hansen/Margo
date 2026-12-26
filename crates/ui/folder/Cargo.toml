@@ -1,0 +1,26 @@
+[package]
+name = "margo-ui-folder"
+description = "Folders, launchers and macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-timers/testing"]
+
+[dependencies]
+margo-ui-timers.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+margo-ui-timers = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

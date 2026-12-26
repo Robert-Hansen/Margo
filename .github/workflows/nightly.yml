@@ -1,0 +1,31 @@
+name: Nightly
+
+# Builds main every night as a pre-release. scripts/nightly.sh makes a tag such as
+# v0.2.0-nightly.202612240223 and starts release.yml for it. Days without commits are skipped,
+# and the newest seven builds stay.
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    name: Tag and start the build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: bash scripts/nightly.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

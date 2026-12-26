@@ -1,0 +1,26 @@
+[package]
+name = "margo-ui-support"
+description = "The pages of Preferences that help when something is wrong"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-profiles/testing"]
+
+[dependencies]
+chrono.workspace = true
+margo-log.workspace = true
+margo-ui-profiles.workspace = true
+margo-version.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+
+[dev-dependencies]
+margo-ui-profiles = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,32 @@
+# Build output
+/target/
+/crates/*/target/
+*.pdb
+*.log
+# scripts/notices.sh writes it for each release.
+/THIRD_PARTY_NOTICES.txt
+
+# Settings of a running Margo. They hold personal data and never belong here.
+/profiles/
+/music-login/
+/login-*/
+/*.json
+/*.jsonl
+/layout.bin
+tips.bin
+/widget-font.txt
+
+# Editors and systems
+.vs/
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Left by tools that look into databases
+/*.db
+
+# Python, from scripts/showcase.py
+__pycache__/

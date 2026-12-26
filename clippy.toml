@@ -1,0 +1,3 @@
+# Tests may stop at the first surprise, and the speed test prints its times.
+allow-print-in-tests = true
+allow-panic-in-tests = true

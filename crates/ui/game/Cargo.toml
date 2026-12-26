@@ -1,0 +1,26 @@
+[package]
+name = "margo-ui-game"
+description = "Frame rates and past games"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-gauges/testing", "margo-ui-timers/testing"]
+
+[dependencies]
+margo-ui-gauges.workspace = true
+margo-ui-timers.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-ui-gauges = { workspace = true, features = ["testing"] }
+margo-ui-timers = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

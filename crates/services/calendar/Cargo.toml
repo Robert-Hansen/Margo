@@ -1,0 +1,21 @@
+[package]
+name = "margo-services-calendar"
+description = "Reads calendar files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-platform/testing"]
+
+[dependencies]
+margo-platform.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+margo-platform = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

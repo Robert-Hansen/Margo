@@ -1,0 +1,61 @@
+[package]
+name = "margo-core"
+description = "The state of the app, its layouts, and saving and loading them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["dep:margo-themes-gallery", "margo-content/testing", "margo-layout/testing", "margo-look/testing", "margo-profiles/testing", "margo-sensors-hardware/testing", "margo-sensors-battery/testing", "margo-sensors-game/testing", "margo-sensors-tasks/testing", "margo-services-calendar/testing", "margo-services-feeds/testing", "margo-services-links/testing", "margo-services-timers/testing", "margo-services-playback/testing", "margo-music/testing"]
+
+[dependencies]
+margo-content.workspace = true
+margo-layout.workspace = true
+margo-look.workspace = true
+margo-profiles.workspace = true
+margo-music.workspace = true
+margo-sensors-hardware.workspace = true
+margo-sensors-battery.workspace = true
+margo-sensors-game.workspace = true
+margo-sensors-tasks.workspace = true
+margo-services-calendar.workspace = true
+margo-services-feeds.workspace = true
+margo-services-links.workspace = true
+margo-services-support.workspace = true
+margo-services-timers.workspace = true
+margo-services-playback.workspace = true
+margo-themes-gallery = { workspace = true, optional = true }
+margo-log.workspace = true
+margo-version.workspace = true
+margo-services-release.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[dev-dependencies]
+margo-themes-gallery.workspace = true
+margo-content = { workspace = true, features = ["testing"] }
+margo-layout = { workspace = true, features = ["testing"] }
+margo-look = { workspace = true, features = ["testing"] }
+margo-profiles = { workspace = true, features = ["testing"] }
+margo-music = { workspace = true, features = ["testing"] }
+margo-sensors-hardware = { workspace = true, features = ["testing"] }
+margo-sensors-battery = { workspace = true, features = ["testing"] }
+margo-sensors-game = { workspace = true, features = ["testing"] }
+margo-sensors-tasks = { workspace = true, features = ["testing"] }
+margo-services-calendar = { workspace = true, features = ["testing"] }
+margo-services-feeds = { workspace = true, features = ["testing"] }
+margo-services-links = { workspace = true, features = ["testing"] }
+margo-services-timers = { workspace = true, features = ["testing"] }
+margo-services-playback = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

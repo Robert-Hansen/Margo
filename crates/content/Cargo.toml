@@ -1,0 +1,27 @@
+[package]
+name = "margo-content"
+description = "What widgets hold: pictures, videos, and what they fetch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-layout/testing", "margo-services-feeds/testing", "margo-services-playback/testing"]
+
+[dependencies]
+margo-layout.workspace = true
+margo-services-feeds.workspace = true
+margo-services-playback.workspace = true
+chrono.workspace = true
+rune.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-layout = { workspace = true, features = ["testing"] }
+margo-services-feeds = { workspace = true, features = ["testing"] }
+margo-services-playback = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

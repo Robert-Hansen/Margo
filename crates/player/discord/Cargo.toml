@@ -1,0 +1,19 @@
+[package]
+name = "margo-player-discord"
+description = "What Discord shows about the music, and calls in its app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-player-engine.workspace = true
+base64.workspace = true
+getrandom = "0.4"
+reqwest.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+tokio.workspace = true
+
+[lints]
+workspace = true

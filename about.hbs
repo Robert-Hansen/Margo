@@ -1,0 +1,28 @@
+Margo contains the work of other projects. Thank you!
+
+These are their licenses, with the address of the source code. Margo itself is under the
+GPL 3.0, see LICENSE. The Rust standard library is under MIT or Apache-2.0, Copyright (c) The
+Rust Project Contributors, https://github.com/rust-lang/rust.
+
+These projects do not name their authors in the package. For them, the MIT License below
+stands with these lines:
+
+* rune: Copyright (c) 2026 Anomaly
+* procwatch: Copyright (c) 2026 Anomaly (a part of Rune)
+* block2: Copyright 2026 Mads Marquart
+* objc2: Copyright 2026 Mads Marquart
+* dlopen2: Copyright (c) 2017 Szymon Wieloch, 2019 Ahmed Masud, 2022 OpenByte
+* webview2-com: Copyright (c) 2021 Bill Avery
+* ytmusic-api: Copyright (c) 2026 WakaTaira
+{{#each licenses}}
+
+================================================================================
+{{{name}}}
+
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}}, {{{crate.repository}}}{{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+
+{{{text}}}
+{{/each}}

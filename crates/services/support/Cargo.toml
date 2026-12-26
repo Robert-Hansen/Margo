@@ -1,0 +1,18 @@
+[package]
+name = "margo-services-support"
+description = "Which lines of the log are shown, and the search in them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+margo-language.workspace = true
+margo-log.workspace = true
+regex.workspace = true
+rune.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

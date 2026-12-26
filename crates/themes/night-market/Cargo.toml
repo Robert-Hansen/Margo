@@ -1,0 +1,13 @@
+[package]
+name = "margo-themes-night-market"
+description = "Yellow plates with cut corners, and a signal that slips."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-themes-base.workspace = true
+
+[lints]
+workspace = true

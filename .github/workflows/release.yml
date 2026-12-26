@@ -1,0 +1,137 @@
+name: Release
+
+# A tag such as v0.2.0 builds every system and makes a draft release. nightly.yml starts this
+# for its own tags, which become pre-releases right away. Started by hand on a branch, it only
+# builds the files.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    # margo-version reads these: what this build is.
+    env:
+      MARGO_RELEASE: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      MARGO_COMMIT: ${{ github.sha }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x86_64, os: windows-2025 }
+          # The older Ubuntu makes a file that runs on more systems.
+          - { name: linux-x86_64, os: ubuntu-22.04 }
+          - { name: macos-aarch64, os: macos-15 }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag fits the version
+        if: github.ref_type == 'tag' && !contains(github.ref_name, '-nightly.')
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Cargo.toml says $version"
+            exit 1
+          fi
+
+      - uses: ./.github/actions/prepare
+
+      - uses: ./.github/actions/about
+
+      - name: Build with the installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: bash scripts/bundle.sh --setup
+
+      - name: Build
+        if: runner.os != 'Windows'
+        run: bash scripts/bundle.sh --release
+
+      - name: The app stays small
+        shell: bash
+        run: |
+          for file in target/Margo-release/*; do
+            size=$(( $(wc -c < "$file") / 1048576 ))
+            echo "- $(basename "$file"): $size MB" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$size" -gt 80 ]; then
+              echo "::error::$file has $size MB"
+              exit 1
+            fi
+          done
+
+      - name: Pack
+        shell: bash
+        run: |
+          mkdir -p out
+          cd target/Margo-release
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp ../Margo-Setup.exe ../../out/
+            7z a ../../out/margo-${{ matrix.name }}.zip margo.exe margo-player.exe LICENSE THIRD_PARTY_NOTICES.txt
+          else
+            tar -czf ../../out/margo-${{ matrix.name }}.tar.gz margo margo-player LICENSE THIRD_PARTY_NOTICES.txt
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: margo-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLIFF: 2.14.2
+      CLIFF_SHA256: 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        working-directory: out
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Sign where the files were built
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: out/*
+      - name: Notes from the commits
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          curl --proto '=https' --retry 5 -sSLf -o "$RUNNER_TEMP/cliff.tgz" \
+            "https://github.com/orhun/git-cliff/releases/download/v$CLIFF/git-cliff-$CLIFF-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$CLIFF_SHA256  $RUNNER_TEMP/cliff.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/cliff.tgz" -C "$RUNNER_TEMP"
+          which=--latest
+          case "$GITHUB_REF_NAME" in *-nightly.*) which=--unreleased ;; esac
+          "$RUNNER_TEMP/git-cliff-$CLIFF/git-cliff" "$which" \
+            --github-repo "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/notes.md"
+      - name: Make the release
+        run: |
+          kind=--draft
+          case "$GITHUB_REF_NAME" in *-nightly.*) kind="--prerelease --latest=false" ;; esac
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Margo ${GITHUB_REF_NAME#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" $kind

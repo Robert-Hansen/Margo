@@ -1,0 +1,22 @@
+[package]
+name = "margo-ui-tasks"
+description = "The task manager widgets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-kit/testing"]
+
+[dependencies]
+margo-ui-kit.workspace = true
+rune.workspace = true
+rune-text.workspace = true
+
+[dev-dependencies]
+margo-ui-kit = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

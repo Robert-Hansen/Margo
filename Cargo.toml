@@ -1,0 +1,268 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/app",
+    "crates/connections/*",
+    "crates/content",
+    "crates/core",
+    "crates/installer",
+    "crates/language",
+    "crates/layout",
+    "crates/log",
+    "crates/look",
+    "crates/music",
+    "crates/platform",
+    "crates/player/*",
+    "crates/profiles",
+    "crates/savers",
+    "crates/sensors/*",
+    "crates/services/*",
+    "crates/themes/*",
+    "crates/ui/*",
+    "crates/upgrade",
+    "crates/kinds",
+    "crates/version",
+    "tests",
+]
+# `cargo run`, `cargo build` and `cargo test` without more words mean the app.
+default-members = ["crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+# The address of the project on GitHub. Updates, the guide and reports use it.
+repository = "https://github.com/Robert-Hansen/Margo"
+
+[workspace.dependencies]
+# A package is called after its folder: `crates/ui/dice` is `margo-ui-dice`.
+margo-content = { path = "crates/content" }
+margo-core = { path = "crates/core" }
+margo-language = { path = "crates/language" }
+margo-layout = { path = "crates/layout" }
+margo-log = { path = "crates/log" }
+margo-look = { path = "crates/look" }
+margo-music = { path = "crates/music" }
+margo-platform = { path = "crates/platform" }
+margo-player-discord = { path = "crates/player/discord" }
+margo-player-engine = { path = "crates/player/engine" }
+margo-player-links = { path = "crates/player/links" }
+margo-player-transport = { path = "crates/player/transport" }
+margo-player-youtube = { path = "crates/player/youtube" }
+margo-profiles = { path = "crates/profiles" }
+margo-savers = { path = "crates/savers" }
+margo-sensors-battery = { path = "crates/sensors/battery" }
+margo-sensors-game = { path = "crates/sensors/game" }
+margo-sensors-hardware = { path = "crates/sensors/hardware" }
+margo-sensors-tasks = { path = "crates/sensors/tasks" }
+margo-services-calendar = { path = "crates/services/calendar" }
+margo-services-calls = { path = "crates/services/calls" }
+margo-services-release = { path = "crates/services/release" }
+margo-services-feeds = { path = "crates/services/feeds" }
+margo-services-links = { path = "crates/services/links" }
+margo-services-playback = { path = "crates/services/playback" }
+margo-services-player = { path = "crates/services/player" }
+margo-services-support = { path = "crates/services/support" }
+margo-services-timers = { path = "crates/services/timers" }
+margo-themes-aurora = { path = "crates/themes/aurora" }
+margo-themes-base = { path = "crates/themes/base" }
+margo-themes-blocks = { path = "crates/themes/blocks" }
+margo-themes-cassette = { path = "crates/themes/cassette" }
+margo-themes-departures = { path = "crates/themes/departures" }
+margo-themes-earthrise = { path = "crates/themes/earthrise" }
+margo-themes-gallery = { path = "crates/themes/gallery" }
+margo-themes-horizon = { path = "crates/themes/horizon" }
+margo-themes-instrument = { path = "crates/themes/instrument" }
+margo-themes-neptune = { path = "crates/themes/neptune" }
+margo-themes-night-drive = { path = "crates/themes/night-drive" }
+margo-themes-night-market = { path = "crates/themes/night-market" }
+margo-themes-pixel = { path = "crates/themes/pixel" }
+margo-themes-star-chart = { path = "crates/themes/star-chart" }
+margo-ui-backup = { path = "crates/ui/backup" }
+margo-ui-battery = { path = "crates/ui/battery" }
+margo-ui-board = { path = "crates/ui/board" }
+margo-ui-calendar = { path = "crates/ui/calendar" }
+margo-ui-calls = { path = "crates/ui/calls" }
+margo-ui-charts = { path = "crates/ui/charts" }
+margo-ui-clipboard = { path = "crates/ui/clipboard" }
+margo-ui-counters = { path = "crates/ui/counters" }
+margo-ui-dice = { path = "crates/ui/dice" }
+margo-ui-feeds = { path = "crates/ui/feeds" }
+margo-ui-folder = { path = "crates/ui/folder" }
+margo-ui-game = { path = "crates/ui/game" }
+margo-ui-gauges = { path = "crates/ui/gauges" }
+margo-ui-instruments = { path = "crates/ui/instruments" }
+margo-ui-kit = { path = "crates/ui/kit" }
+margo-ui-links = { path = "crates/ui/links" }
+margo-ui-media = { path = "crates/ui/media" }
+margo-ui-music = { path = "crates/ui/music" }
+margo-ui-now-playing = { path = "crates/ui/now-playing" }
+margo-ui-profiles = { path = "crates/ui/profiles" }
+margo-ui-unpack = { path = "crates/ui/unpack" }
+margo-ui-settings = { path = "crates/ui/settings" }
+margo-connections-base = { path = "crates/connections/base" }
+margo-connections-calendar = { path = "crates/connections/calendar" }
+margo-connections-discord = { path = "crates/connections/discord" }
+margo-connections-home-assistant = { path = "crates/connections/home-assistant" }
+margo-connections-hue = { path = "crates/connections/hue" }
+margo-connections-obs = { path = "crates/connections/obs" }
+margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
+margo-ui-connections = { path = "crates/ui/connections" }
+margo-ui-quick = { path = "crates/ui/quick" }
+margo-ui-release = { path = "crates/ui/release" }
+margo-ui-support = { path = "crates/ui/support" }
+margo-ui-tasks = { path = "crates/ui/tasks" }
+margo-ui-theming = { path = "crates/ui/theming" }
+margo-ui-timers = { path = "crates/ui/timers" }
+margo-upgrade = { path = "crates/upgrade" }
+margo-kinds = { path = "crates/kinds" }
+margo-version = { path = "crates/version" }
+
+# All parts of Rune come from the same commit.
+rune = { git = "https://github.com/anomalyco/rune", rev = "65a875c8df9648d1e96f3b8a8ffec46e1df9a9bf" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "65a875c8df9648d1e96f3b8a8ffec46e1df9a9bf" }
+rune-text = { git = "https://github.com/anomalyco/rune", rev = "65a875c8df9648d1e96f3b8a8ffec46e1df9a9bf" }
+
+base64 = "0.23"
+chrono = { version = "0.4", features = ["serde"] }
+fluent-bundle = "0.16"
+fluent-syntax = "0.12"
+libc = "0.2"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls"] }
+rodio = { version = "0.21.1", default-features = false, features = ["playback", "symphonia-all"] }
+regex = "1"
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.37"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "macros", "sync"] }
+windows = { version = "0.62.2", features = [
+    "Foundation",
+    "Media_Control",
+    "Wdk_Graphics_Direct3D",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Display",
+    "Win32_Devices_FunctionDiscovery",
+    "Win32_Devices_Properties",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
+    "Win32_System_Diagnostics_Etw",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Performance",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Time",
+    "Win32_System_Variant",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Input_XboxController",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-core = "0.62.2"
+x11rb = { version = "0.14", features = ["dri3", "present", "randr", "res"] }
+
+# The interface draws many times a second, so everyday builds are optimized too.
+# Line numbers are enough for a stack trace and keep the build folder small.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# The crates become one program again: 9 MB smaller, for a build that takes longer.
+[profile.release]
+codegen-units = 1
+lto = "thin"
+
+# The installer is mostly the two programs inside it.
+[profile.release.package.margo-installer]
+opt-level = "s"
+
+# docs/rust.md says why each rule is here, and which were left out.
+[workspace.lints.rust]
+trivial_numeric_casts = "warn"
+unused_lifetimes = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Suppressions say why, and `expect` reports itself once it is no longer needed.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Every unsafe block says why it is allowed.
+undocumented_unsafe_blocks = "warn"
+# Left behind by accident.
+dbg_macro = "warn"
+print_stdout = "warn"
+todo = "warn"
+unimplemented = "warn"
+# Work or memory for nothing.
+large_stack_arrays = "warn"
+let_underscore_future = "warn"
+mem_forget = "warn"
+redundant_clone = "warn"
+
+# Drawing is arithmetic between pixels, counts and colours.
+cast_lossless = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+float_cmp = "allow"
+many_single_char_names = "allow"
+similar_names = "allow"
+unreadable_literal = "allow"
+# Drawing functions take the place, size and colours of what they draw, and are long lists.
+needless_range_loop = "allow"
+struct_excessive_bools = "allow"
+too_many_arguments = "allow"
+too_many_lines = "allow"
+type_complexity = "allow"
+# Modules go on in a higher crate, which needs `*`.
+wildcard_imports = "allow"
+# Rules for libraries that strangers use. These crates are only for Margo.
+implicit_hasher = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+new_without_default = "allow"
+result_unit_err = "allow"
+return_self_not_must_use = "allow"
+should_implement_trait = "allow"
+# Taste, and used everywhere the other way.
+assert_is_empty = "allow"
+assigning_clones = "allow"
+borrow_as_ptr = "allow"
+default_trait_access = "allow"
+doc_markdown = "allow"
+field_reassign_with_default = "allow"
+format_push_string = "allow"
+ignored_unit_patterns = "allow"
+items_after_statements = "allow"
+map_unwrap_or = "allow"
+match_same_arms = "allow"
+needless_continue = "allow"
+needless_for_each = "allow"
+needless_pass_by_value = "allow"
+option_option = "allow"
+pub_underscore_fields = "allow"
+redundant_closure_for_method_calls = "allow"
+semicolon_if_nothing_returned = "allow"
+trivially_copy_pass_by_ref = "allow"
+used_underscore_binding = "allow"
+verbose_bit_mask = "allow"
+# Scenes for pictures stand below the tests they share data with.
+items_after_test_module = "allow"

@@ -1,0 +1,55 @@
+name: Dependencies
+
+# Security problems, licenses and sources of every dependency, by the rules in deny.toml.
+# New security problems turn up without a change here, so it also runs every Monday.
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/deny.yml]
+  pull_request:
+    paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/deny.yml]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deny-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: 0.22.3
+  SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+
+jobs:
+  deny:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Security, checks: advisories }
+          - { name: Licenses and sources, checks: bans licenses sources }
+    # A problem that became known today is not the fault of a pull request.
+    continue-on-error: ${{ github.event_name == 'pull_request' && matrix.checks == 'advisories' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - name: Get cargo-deny
+        run: |
+          name="cargo-deny-$VERSION-x86_64-unknown-linux-musl"
+          curl --proto '=https' --retry 5 -sSLf -o "$RUNNER_TEMP/deny.tgz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/deny.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/deny.tgz" -C "$RUNNER_TEMP"
+          install "$RUNNER_TEMP/$name/cargo-deny" ~/.cargo/bin/
+      - name: Check
+        env:
+          CHECKS: ${{ matrix.checks }}
+        run: cargo deny --locked check $CHECKS

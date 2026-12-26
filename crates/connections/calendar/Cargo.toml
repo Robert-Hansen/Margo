@@ -1,0 +1,20 @@
+[package]
+name = "margo-connections-calendar"
+description = "Appointments from any calendar with a link"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-connections-base/testing"]
+
+[dependencies]
+margo-connections-base.workspace = true
+
+[dev-dependencies]
+margo-connections-base = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

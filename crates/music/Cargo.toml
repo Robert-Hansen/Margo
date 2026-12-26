@@ -1,0 +1,39 @@
+[package]
+name = "margo-music"
+description = "The queue, library and settings of YouTube Music, without any drawing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-services-player/testing", "margo-services-calendar/testing", "margo-services-feeds/testing", "margo-services-calls/testing", "margo-services-links/testing", "margo-services-timers/testing", "margo-services-playback/testing", "margo-look/testing"]
+
+[dependencies]
+margo-look.workspace = true
+margo-services-player.workspace = true
+margo-services-calendar.workspace = true
+margo-services-feeds.workspace = true
+margo-services-calls.workspace = true
+margo-services-links.workspace = true
+margo-services-timers.workspace = true
+margo-services-playback.workspace = true
+margo-log.workspace = true
+chrono.workspace = true
+rune.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-look = { workspace = true, features = ["testing"] }
+margo-services-player = { workspace = true, features = ["testing"] }
+margo-services-calendar = { workspace = true, features = ["testing"] }
+margo-services-feeds = { workspace = true, features = ["testing"] }
+margo-services-calls = { workspace = true, features = ["testing"] }
+margo-services-links = { workspace = true, features = ["testing"] }
+margo-services-timers = { workspace = true, features = ["testing"] }
+margo-services-playback = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

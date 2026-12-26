@@ -1,0 +1,11 @@
+[package]
+name = "margo-version"
+description = "Which build of Margo this is, and where the project lives"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true

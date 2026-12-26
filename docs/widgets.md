@@ -1,0 +1,140 @@
+# Widgets
+
+Choose **Add widget** and search, or pick a category. Every widget has a few sizes, and most have settings on the right side of the main window.
+
+<img src="pictures/library.png" alt="The widget library" width="100%">
+
+- [System and sensors](#system-and-sensors)
+- [Task manager](#task-manager)
+- [Charts](#charts)
+- [Audio and media](#audio-and-media)
+- [Controls](#controls)
+- [Time and productivity](#time-and-productivity)
+- [Weather and air](#weather-and-air)
+- [Online data](#online-data)
+- [Games and fitness](#games-and-fitness)
+
+## System and sensors
+
+| Widget | Shows |
+| --- | --- |
+| Processor, Memory, Resources, Activity | Load now and over the last minute |
+| Sensors, Sensor list | One to four values you choose, as gauges or numbers |
+| CPU threads, Top threads | Load of each thread |
+| Drive space, Drive comparison | Free and used space |
+| Network speed, Network traffic | Download and upload |
+| Battery, Device batteries | This computer, and Bluetooth devices or controllers |
+| Uptime, System | How long the computer has been on |
+
+You can give every sensor a name of your own, for example "Graphics card" in place of "Temperature".
+
+Which sensors exist depends on your hardware. [Platforms](platforms.md#sensors) explains it.
+
+## Task manager
+
+<img src="pictures/tasks.gif" alt="A finger opens an app in the list of open apps, goes back and sorts the list" width="100%">
+
+| Widget | Use it to |
+| --- | --- |
+| Open apps | See every open app. Touch a column to sort, an app for more |
+| App details | Follow one app, bring it to the front, slow it down or close it |
+| Who uses what | See how apps share the processor, graphics card, memory and disk |
+| Memory blocks | Compare apps by size. Warmer means more processor |
+| Busiest app | See what is using the most right now |
+| One app | Keep an eye on a single app |
+| Not responding | Hear about an app that hangs, then wait or close it |
+| App icons | Bring an app to the front |
+
+**Good to know**
+
+- Apps show their own icon, the same one as in your taskbar.
+- Hold the button to close an app. Margo asks the app to close first. It only ends apps that do not respond or have no window.
+- Margo looks every two seconds, and only while one of these widgets is on the open screen.
+- Network use is for the whole computer, not for each app.
+- The ready-made **Task manager** screen has five of these widgets on it.
+
+## Charts
+
+Resource trends, Load timeline, Load range, Load histogram, Load correlation, Thread spread, Memory split, Traffic split, Speed peaks, Thermal ranking, GPU heat and Mixer levels.
+
+**Custom chart** takes the sensors you choose and shows them as lines, bars, a heatmap and more.
+
+## Audio and media
+
+| Widget | Use it to |
+| --- | --- |
+| Audio mixer | Set the volume of speakers, microphone and every app |
+| Volume, Mute, Switch audio | Do one of these with a tap |
+| YouTube Music | Browse and play, see [Music](music.md) |
+| Lyrics | Read the line that is sung now |
+| Now Playing, Transport | Control any player on the computer |
+| Image / Video, Slideshow | Show your own files |
+| Discord call | See and control a call, see [Connections](connections.md#discord) |
+
+### Video
+
+- **Fit** shows the whole picture, **Fill** fills the frame. Use **Reposition** to choose the part you see.
+- Pause and drag the timeline, then choose **Set start** and **Set end** to play only a part.
+- **Recent** opens files you used before. Clearing it leaves the files on your disk.
+
+## Controls
+
+| Widget | Use it to |
+| --- | --- |
+| Macro button | Do up to twelve things with one tap, see [Automation](automation.md#macro-buttons) |
+| Folder | Group up to 24 apps, shortcuts and actions |
+| Launch, Screen jump | Open an app or another screen |
+| Touchpad, Keyboard | Move the pointer and type with the display |
+| Notifications | Open the notifications of your system |
+| OBS control, Smart lights | See [Connections](connections.md) |
+
+## Time and productivity
+
+- **Clocks:** Clock, Clock face, World clock, Binary clock, Daylight
+- **Dates:** Calendar, Calendar events, Week strip, Countdown, Deadline, Progress
+- **Timers:** Focus timer, Timers & alarms, Chronograph
+- **Notes:** Checklist, Quick note, Clipboard history
+
+**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running.
+
+**Clipboard history** is off until you turn it on. It keeps the last 20 texts in memory only and skips what password managers mark as private.
+
+## Weather and air
+
+Weather, Temperature, Wind, Air quality and Daylight. Set your place in the settings of any of them.
+
+## Online data
+
+| Widget | Source |
+| --- | --- |
+| Stock | Yahoo Finance, may be delayed |
+| Crypto | Coinbase |
+| Exchange rate | Frankfurter, once a day |
+| RSS reader | Any RSS or Atom feed |
+| Repository, CI status, Releases, Pull requests | Public projects on GitHub |
+| npm downloads | npm |
+
+## Games and fitness
+
+<img src="pictures/touch.gif" alt="A finger checks a task, rolls a dice, counts and turns on a light" width="100%">
+
+Game stats, Rest timer, Water tracker, Tap tempo, Counter, Scoreboard, Dice and Decision coin.
+
+Dice, the coin and the water tracker have four styles each, in the menu of the widget:
+
+| Widget | Styles |
+| --- | --- |
+| Dice | Engraved numbers, pips, glass, or a pair with its total. All but pips roll from D4 to D20 |
+| Decision coin | Sun and moon, two metals, the last ten flips, or the whole tile turns over |
+| Water tracker | A glass for each, a drop, the whole tile fills up, or one large glass |
+
+The water tracker can count soda or wine instead. Soda fizzes, and wine comes in its own glass. **Color** in its menu gives any drink another colour.
+
+They move as in real life: dice bounce and lose their spin, a coin rattles until it lies flat, and drinks splash and swing. **Static** turns this off.
+
+**Game stats** shows frames per second and the slowest one percent of the game in front.
+
+- It uses reports from Windows, or from the X server on Linux. Nothing is added to the game. macOS has no such reports, so it shows load and heat only.
+- On Windows, games that use only Vulkan, OpenGL or DirectX 9 may show no value.
+- On Windows your account needs administrator rights or the group **Performance Log Users**.
+- After a full screen game you can look back at the last 40 sessions.

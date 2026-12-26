@@ -1,0 +1,630 @@
+//! The OBS and smart light widgets. The engine does the talking; the state here is
+//! shared by the settings window and the touch display.
+pub use margo_ui_calls::links::*;
+
+use attempt::Fault;
+
+use super::*;
+use serde_json::json;
+use used::{Service, Used};
+
+const TOUCH: f32 = 68.;
+
+/// Which of the two something on the screens needs.
+fn wanted(s: &Deck) -> [bool; 2] {
+    let mut need = [false, scenes::uses_lights(s)];
+    for r in s.layouts.iter().flatten() {
+        need[0] |= r.kind == OBS || folder::mentions(s, r, "\"Obs");
+        need[1] |= r.kind == LIGHTS || folder::mentions(s, r, "\"Lights");
+    }
+    need
+}
+
+/// Who should connect now: OBS, the lights and Discord. Only what the person added may, and
+/// only while something needs it, or while its page is `open` to show how it does.
+pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
+    if s.access.viewer {
+        return [false; 3];
+    }
+    let [obs, lights] = wanted(s);
+    let discord = voice::wanted(s);
+    let hub = s.links.lock().unwrap();
+    let tried = hub.trying();
+    // Discord has to be there to be forgotten.
+    let leaves = hub.forget_discord
+        || hub.leaves(|s| s == Service::Discord) && !hub.used.has(Service::Discord);
+    [
+        hub.used.on(Service::Obs) && (obs || open) || tried == Some(Service::Obs),
+        hub.used.lights_on() && (lights || open) || tried.is_some_and(Service::lights),
+        hub.used.on(Service::Discord) && (discord || open)
+            || tried == Some(Service::Discord)
+            || leaves,
+    ]
+}
+
+/// The list for somebody who had connections before there was one: what has an address or is
+/// needed by a screen of any profile goes on working.
+pub fn before(s: &Deck, obs: &str) -> Used {
+    let others: Vec<Deck> = s
+        .profiles
+        .ids()
+        .filter(|id| *id != s.profile && profiles::file(*id, "layout.bin").exists())
+        .map(init_profile)
+        .collect();
+    let any = |f: fn(&Deck) -> bool| f(s) || others.iter().any(f);
+    let mut found = Vec::new();
+    if any(voice::wanted) {
+        found.push(Service::Discord)
+    }
+    if !obs.is_empty() {
+        found.push(Service::Obs)
+    }
+    if !s.work.calendar().is_empty() {
+        found.push(Service::Calendar)
+    }
+    Used::first(&found, any(|s| wanted(s)[1]))
+}
+
+fn load(s: &Deck) {
+    let obs = saved("obs").unwrap_or_default();
+    let used = Used::load().unwrap_or_else(|| {
+        let used = before(s, &obs);
+        if !s.access.viewer {
+            used.save();
+        }
+        used
+    });
+    let mut hub = s.links.lock().unwrap();
+    hub.calendar = saved("calendar").unwrap_or_default();
+    hub.host = obs;
+    hub.used = used;
+    hub.loaded = true
+}
+
+/// Runs once a second on the controller. `visible` is whether its window is on screen.
+pub fn watch(s: &Deck, visible: bool) {
+    if !voice::preview() && !s.links.lock().unwrap().loaded {
+        load(s)
+    }
+    let page = s.panel == CONNECTIONS;
+    if !page {
+        s.links.lock().unwrap().leave()
+    }
+    let [obs, lights, discord] = needs(s, page && visible);
+    let mut hub = s.links.lock().unwrap();
+    // Only the overlay talks to them.
+    let far = matches!(hub.trying(), Some(Service::Discord | Service::Music));
+    if far && !s.active {
+        hub.fail(Fault::Overlay)
+    }
+    hub.voice = discord;
+    hub.prepare([obs, lights]);
+    hub.tick();
+    if !hub.loaded {
+        return;
+    }
+    let address = if hub.used.on(Service::Calendar) {
+        hub.calendar.clone()
+    } else {
+        String::new()
+    };
+    drop(hub);
+    if s.work.calendar() != address {
+        s.work.set_calendar(&address);
+        s.work.tick(&s.layouts)
+    }
+}
+
+/// How soon the display should look again after a button was pressed.
+pub fn frame_delay(s: &Deck) -> u8 {
+    let hub = s.links.lock().unwrap();
+    let busy = hub
+        .busy
+        .is_some_and(|at| at.elapsed() < Duration::from_secs(4));
+    if hub.engine.is_some() && busy { 100 } else { 0 }
+}
+
+fn red() -> Color {
+    oklcha(0.52, 0.19, 25., 1.)
+}
+
+fn act(s: &Deck, f: impl Fn(&mut Hub)) {
+    f(&mut s.links.lock().unwrap())
+}
+
+fn button(
+    glyph: &str,
+    name: &str,
+    w: f32,
+    u: f32,
+    fill: Color,
+    f: impl Fn(&mut Hub) + 'static,
+) -> El {
+    // Beside the symbol only where the name has room.
+    let wide = rune_text::measure(name, &[], studio::font(20. * u, 600.), None).0;
+    let narrow = !glyph.is_empty() && (w <= 124. * u || wide > w - 57. * u);
+    let mut face = if narrow {
+        col().gap(3. * u)
+    } else {
+        row().gap(9. * u)
+    }
+    .size(w, TOUCH * u)
+    .center()
+    .radius(16. * u)
+    .fill(fill)
+    .label(name.to_string());
+    if !glyph.is_empty() {
+        face = face.child(icons::symbol(glyph, 27. * u, themes::over(fill)))
+    }
+    let (size, taken) = match (narrow, glyph.is_empty()) {
+        (true, _) => (16., 8.),
+        (_, true) => (20., 20.),
+        _ => (20., 56.),
+    };
+    face = face.child(fitted(name, size * u, w - taken * u, themes::over(fill)));
+    gesture(face, u, move |s| act(s, &f))
+}
+
+pub fn time(ms: f64) -> String {
+    let s = (ms / 1000.) as u64;
+    if s >= 3600 {
+        format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+    } else {
+        format!("{:02}:{:02}", s / 60, s % 60)
+    }
+}
+
+pub fn draw(s: &Deck, kind: usize, w: f32, h: f32, preview: bool) -> El {
+    if !preview && let Some(rest) = connections::rest(s, kind) {
+        let (glyph, name, help) = if kind == OBS {
+            ("record", "OBS", t!("obs-connect-help"))
+        } else {
+            ("sun", t!("lights-title"), t!("lights-connect-help"))
+        };
+        return connections::asleep(s, rest, [glyph, name, help], kind, w, h);
+    }
+    let hub = s.links.lock().unwrap();
+    let sample;
+    let state = if kind == OBS {
+        &hub.studio.state
+    } else {
+        &hub.lamps.state
+    };
+    let hub = if preview && state != "ready" {
+        sample = Hub::sample();
+        &sample
+    } else {
+        &*hub
+    };
+    if kind == OBS {
+        obs(s, hub, w, h)
+    } else {
+        lights(s, hub, w, h)
+    }
+}
+
+fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
+    let u = (w / 320.).min(h / 240.);
+    let m = &hub.studio;
+    if m.state == "stopped" {
+        return connections::stopped(s, "record", "OBS", OBS, w, h);
+    }
+    let text = match m.state.as_str() {
+        "ready" => "",
+        "setup" => t!("obs-connect-help"),
+        "password" => t!("obs-enter-password"),
+        "closed" => t!("obs-open-help"),
+        _ => t!("common-connecting"),
+    };
+    if !text.is_empty() {
+        let known = m.state.is_empty();
+        return connections::notice(s, "record", "OBS", text, (!known).then_some(OBS), w, h);
+    }
+    let (inner, gap) = (w - 28. * u, 8. * u);
+    let tall = h - 18. * u;
+    let state = |name: &str, o: &Output| {
+        o.on.then(|| {
+            let what = if o.paused { t!("common-paused") } else { name };
+            format!("{what} {}", time(o.ms))
+        })
+    };
+    let busy: Vec<_> = [
+        state(t!("obs-recording"), &m.record),
+        state(t!("screens-live"), &m.stream),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let lost = if m.stream.on && m.stream.frames > 0. {
+        m.stream.dropped / m.stream.frames * 100.
+    } else {
+        0.
+    };
+    let sub = match &hub.note {
+        Some(n) => n.1.clone(),
+        None if lost >= 1. => t!("obs-frames-lost", lost = decimal(lost, 0)),
+        None => m.scene.clone().unwrap_or_default(),
+    };
+    let room = inner - 40. * u;
+    let head = row()
+        .size(inner, 46. * u)
+        .center_y()
+        .gap(12. * u)
+        .child(
+            el().size(20. * u, 20. * u)
+                .radius(10. * u)
+                .fill(if busy.is_empty() { ink(0.45) } else { red() }),
+        )
+        .child(
+            col()
+                .child(
+                    label(
+                        if busy.is_empty() {
+                            t!("obs-ready").into()
+                        } else {
+                            busy.join("  ·  ")
+                        },
+                        22. * u,
+                        ink(1.),
+                    )
+                    .max_w(room)
+                    .truncate_fade(),
+                )
+                .child(label(sub, 16. * u, ink(0.78)).max_w(room).truncate_fade()),
+        );
+    let pause = m.record.on && inner >= 380. * u;
+    let count = 2 + usize::from(pause) + usize::from(m.mic.is_some());
+    let bw = (inner - gap * (count - 1) as f32) / count as f32;
+    let fill = |on| if on { red() } else { ink(0.32) };
+    let mut buttons = row().gap(gap).child(
+        button(
+            if m.record.on { "maximize" } else { "record" },
+            if m.record.on {
+                t!("common-stop")
+            } else {
+                t!("obs-record")
+            },
+            bw,
+            u,
+            fill(m.record.on),
+            |hub| {
+                let _ = hub.order(Order::Record);
+            },
+        )
+        .key("obs-record"),
+    );
+    if pause {
+        buttons = buttons.child(
+            button(
+                if m.record.paused { "play" } else { "pause" },
+                if m.record.paused {
+                    t!("common-resume")
+                } else {
+                    t!("common-pause")
+                },
+                bw,
+                u,
+                ink(0.32),
+                |hub| hub.send(json!({"to":"obs","op":"pause"})),
+            )
+            .key("obs-pause"),
+        )
+    }
+    let name = match (hub.sure.is_some(), m.stream.on) {
+        (true, _) => t!("common-tap-again"),
+        (_, true) => t!("obs-end"),
+        _ => t!("obs-stream"),
+    };
+    buttons = buttons.child(
+        button(
+            "radio",
+            name,
+            bw,
+            u,
+            if hub.sure.is_some() {
+                blue()
+            } else {
+                fill(m.stream.on)
+            },
+            Hub::stream,
+        )
+        .key("obs-stream"),
+    );
+    if let Some(muted) = m.mic {
+        buttons = buttons.child(
+            button(
+                if muted { "mic-off" } else { "mic" },
+                if muted {
+                    t!("mixer-unmute")
+                } else {
+                    t!("mixer-mute")
+                },
+                bw,
+                u,
+                fill(muted),
+                |hub| {
+                    let _ = hub.order(Order::Mic);
+                },
+            )
+            .key("obs-mic"),
+        )
+    }
+    let space = tall - (46. + TOUCH) * u - gap;
+    let across = ((inner + gap) / (150. * u)).floor().clamp(1., 6.) as usize;
+    let down = ((space + 1.) / (TOUCH * u + gap)).floor().max(0.) as usize;
+    let wide = (inner - gap * (across - 1) as f32) / across as f32;
+    let mut list = col().gap(gap);
+    // The scene on air stays visible when not all of them fit.
+    let fits = across * down;
+    let here = m
+        .scenes
+        .iter()
+        .position(|n| Some(n) == m.scene.as_ref())
+        .unwrap_or(0);
+    let first = (here + 1).saturating_sub(fits);
+    let shown = &m.scenes[first..m.scenes.len().min(first + fits)];
+    for line in shown.chunks(across) {
+        let mut r = row().gap(gap);
+        for name in line {
+            let on = Some(name) == m.scene.as_ref();
+            let to = name.clone();
+            r = r.child(
+                button(
+                    "",
+                    name,
+                    wide,
+                    u,
+                    if on { blue() } else { ink(0.27) },
+                    move |hub| {
+                        let _ = hub.order(Order::Scene(&to));
+                    },
+                )
+                .key(format!("obs-scene-{name}")),
+            )
+        }
+        list = list.child(r)
+    }
+    col().size(w, h).center().child(
+        col()
+            .size(inner, tall)
+            .gap(gap)
+            .child(head)
+            .child(buttons)
+            .child(list),
+    )
+}
+
+fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
+    let u = (w / 320.).min(h / 240.);
+    let m = &hub.lamps;
+    if m.state == "stopped" {
+        return connections::stopped(s, "sun", t!("lights-title"), LIGHTS, w, h);
+    }
+    let text = match m.state.as_str() {
+        "ready" if m.rows.is_empty() => t!("lights-none"),
+        "ready" => "",
+        "setup" => t!("lights-connect-help"),
+        "press" | "search" | "lost" => &m.note,
+        _ => t!("common-connecting"),
+    };
+    if !text.is_empty() {
+        let ask = matches!(m.state.as_str(), "setup" | "lost");
+        return connections::notice(
+            s,
+            "sun",
+            t!("lights-title"),
+            text,
+            ask.then_some(LIGHTS),
+            w,
+            h,
+        );
+    }
+    let (inner, gap) = (w - 28. * u, 8. * u);
+    let tall = h - 18. * u;
+    let across = ((inner + gap) / (290. * u)).floor().clamp(1., 4.) as usize;
+    let down = ((tall - 60. * u + 1.) / (TOUCH * u + gap)).floor().max(1.) as usize;
+    let fits = across * down;
+    let pages = m.rows.len().div_ceil(fits);
+    let page = hub.page % pages;
+    let lit = m.rows.iter().filter(|l| l.on && !l.room).count();
+    let status = match &hub.note {
+        Some(n) => n.1.clone(),
+        None if lit == 0 && !hub.lit() => t!("lights-all-off").into(),
+        None if lit == 0 => t!("common-on").into(),
+        None => t!("lights-lit", lit = lit),
+    };
+    let small = 60. * u;
+    let mut head = row().size(inner, 52. * u).center_y().gap(gap).child(
+        col()
+            .grow(1.)
+            .min_w(0.)
+            .child(label(t!("lights-title"), 22. * u, ink(1.)))
+            .child(
+                label(status, 16. * u, ink(0.78))
+                    .max_w(inner - 230. * u)
+                    .truncate_fade(),
+            ),
+    );
+    let on = hub.lit();
+    head = head.child(
+        button(
+            "",
+            if on {
+                t!("lights-all-off")
+            } else {
+                t!("lights-all-on")
+            },
+            104. * u,
+            u,
+            ink(0.32),
+            move |hub| {
+                let _ = hub.all(!on, None);
+            },
+        )
+        .h(52. * u)
+        .key("lights-all"),
+    );
+    if pages > 1 {
+        head = head.child(
+            button("right", t!("common-more"), small, u, ink(0.32), |hub| {
+                hub.page += 1
+            })
+            .h(52. * u)
+            .key("lights-more"),
+        )
+    }
+    let wide = (inner - gap * (across - 1) as f32) / across as f32;
+    let mut list = col().gap(gap);
+    for line in m.rows[page * fits..m.rows.len().min((page + 1) * fits)].chunks(across) {
+        let mut r = row().gap(gap);
+        for lamp in line {
+            r = r.child(slider(hub, lamp, wide, u))
+        }
+        list = list.child(r)
+    }
+    col()
+        .size(w, h)
+        .center()
+        .child(col().size(inner, tall).gap(gap).child(head).child(list))
+}
+
+/// A tap switches the light, a drag sets its brightness.
+fn slider(hub: &Hub, lamp: &Lamp, w: f32, u: f32) -> El {
+    let h = TOUCH * u;
+    let held = hub.drag.as_ref().filter(|d| d.0 == lamp.id).map(|d| d.1);
+    let on = lamp.on || held.is_some();
+    let level = held.or(lamp.level);
+    let part = if on { level.unwrap_or(100.) / 100. } else { 0. };
+    let value = match level {
+        _ if !on => t!("common-off").into(),
+        Some(l) => format!("{l:.0}%"),
+        None => t!("common-on").into(),
+    };
+    let (id, was, dims) = (lamp.id.clone(), lamp.on, lamp.level.is_some());
+    let name = format!("{}, {value}", lamp.name);
+    let bubble = held.map(|l| {
+        let key = format!("light-{}", lamp.id);
+        flair::bubble(&key, w * l / 100., w, format!("{l:.0}%"), u * 0.8)
+    });
+    let face = el()
+        .size(w, h)
+        .clip_rounded(16. * u)
+        .fill(ink(0.27))
+        .child(
+            el().absolute(0., 0.)
+                .size(w * part, h)
+                .fill(oklcha(0.6, 0.12, 75., 1.)),
+        )
+        .child(
+            row()
+                .absolute(0., 0.)
+                .size(w, h)
+                .px(18. * u)
+                .center_y()
+                .gap(12. * u)
+                .child(icons::symbol(
+                    if lamp.room { "home" } else { "sun" },
+                    26. * u,
+                    ink(1.),
+                ))
+                .child(
+                    label(&lamp.name, 20. * u, ink(1.))
+                        .max_w(w - 146. * u)
+                        .truncate_fade(),
+                )
+                .child(el().grow(1.))
+                .child(label(value, 18. * u, ink(0.94))),
+        );
+    el().key(format!("light-{}", lamp.id))
+        .size(w, h)
+        .radius(16. * u)
+        .role("button")
+        .label(name)
+        .child(face)
+        .children(bubble)
+        .cursor(rune::Cursor::Pointer)
+        .feedback()
+        .on_drag(move |s: &mut Deck, d, tx| {
+            tx.instant();
+            let up = matches!(d.phase, rune::Phase::Up);
+            act(s, |hub| {
+                if d.cancelled || d.escaped {
+                    hub.drag = None;
+                } else if hub.drag.is_none() && d.dx.abs() < 10. * u {
+                    if up {
+                        hub.lamp(&id, !was, None)
+                    }
+                } else if dims {
+                    flair::drag(&format!("light-{id}"), d.velocity[0], w);
+                    hub.dragged(&id, d.x / w * 100., up)
+                }
+            })
+        })
+        .touch_drag_axis(true)
+}
+
+pub fn scene(s: &mut Deck) {
+    *s.links.lock().unwrap() = Hub::sample();
+    s.layouts[0] = [
+        (OBS, 0, 0, 8, 5),
+        (OBS, 8, 0, 14, 7),
+        (OBS, 0, 7, 6, 4),
+        (LIGHTS, 24, 0, 8, 5),
+        (LIGHTS, 32, 0, 14, 7),
+        (LIGHTS, 24, 7, 6, 4),
+        (battery::KIND, 32, 7, 10, 5),
+        (battery::KIND, 42, 7, 6, 4),
+    ]
+    .map(|(kind, x, y, w, h)| layout::placed(kind, x, y, w, h))
+    .into();
+}
+
+pub fn setup_scene(s: &mut Deck, kind: usize) {
+    s.layouts[0] = vec![layout::placed(kind, 0, 0, 10, 6)];
+    s.panel = 2;
+    s.page = 0;
+    unset(s);
+    layout::select(s, 0)
+}
+
+/// Nothing is connected yet.
+pub fn unset(s: &Deck) {
+    let mut hub = s.links.lock().unwrap();
+    hub.studio.state = "setup".into();
+    hub.lamps.state = "setup".into()
+}
+
+pub fn unset_scene(s: &mut Deck) {
+    scene(s);
+    *s.links.lock().unwrap() = Hub::default();
+    unset(s);
+    s.layouts[0].truncate(6);
+    s.layouts[0].push(layout::placed(calendar::KIND, 32, 7, 10, 5));
+    s.layouts[0].push(layout::placed(calendar::KIND, 42, 7, 6, 4))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::Value;
+
+    #[test]
+    fn follows_the_engine() {
+        let mut hub = Hub::default();
+        assert!(hub.order(Order::Record).is_err() && hub.all(true, None).is_err());
+        hub.receive(&json!({"obs":{"state":"ready","scenes":["A"],"scene":"A","record":{},"stream":{"on":true,"ms":61000},"mic":true}}));
+        // Something unexpected keeps what was known.
+        hub.receive(&json!({"obs":{"state":"ready","stream":{"ms":null}}}));
+        assert!(hub.studio.stream.on && hub.order(Order::Mic).is_ok());
+        assert_eq!(time(hub.studio.stream.ms), "01:01");
+        hub.receive(&json!({"lights":{"state":"ready","rows":[{"id":"l1","name":"Desk","room":false,"on":true,"level":50.0}]}}));
+        hub.receive(&json!({"lights":{"state":"lost","note":"Cannot reach your lights"}}));
+        assert!(hub.lights_ready() && hub.note.is_some());
+        hub.dragged("l1", 30.4, true);
+        assert_eq!(hub.lamps.rows[0].level, Some(30.));
+        hub.all(false, None).unwrap();
+        assert!(!hub.lit());
+        hub.receive(&Value::Null);
+        assert!(!hub.lights_ready());
+    }
+}

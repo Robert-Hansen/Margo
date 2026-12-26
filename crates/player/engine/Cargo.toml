@@ -1,0 +1,17 @@
+[package]
+name = "margo-player-engine"
+description = "Plays sound: decoding, equalizer, levels, local files, and the safe place for sign-ins"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-language.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+keyring = { version = "3.6.3", features = ["windows-native", "apple-native", "sync-secret-service", "crypto-rust"] }
+rodio.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

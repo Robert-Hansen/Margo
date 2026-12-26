@@ -1,0 +1,27 @@
+name: cargo-about
+description: Gets cargo-about, which scripts/notices.sh needs
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION: 0.9.3
+      run: |
+        case $RUNNER_OS in
+          Windows)
+            system=x86_64-pc-windows-msvc
+            sum=9e2942533ef1c592c4a70bdb384cae1550a3f5fc9ae40379b6662e3d2f16fe02 ;;
+          Linux)
+            system=x86_64-unknown-linux-musl
+            sum=3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4 ;;
+          macOS)
+            system=aarch64-apple-darwin
+            sum=45520df8680978a6e7c4023ace0e3f311c73efc208cd68e5a7f4ed4822fa0349 ;;
+        esac
+        name=cargo-about-$VERSION-$system
+        cd "$(mktemp -d)"
+        curl --proto '=https' --retry 5 -sSLf -o about.tgz \
+          "https://github.com/EmbarkStudios/cargo-about/releases/download/$VERSION/$name.tar.gz"
+        echo "$sum  about.tgz" | shasum -a 256 -c
+        tar -xzf about.tgz
+        cp "$name"/cargo-about* ~/.cargo/bin/

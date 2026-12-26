@@ -1,0 +1,234 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-1024.png">
+  <img src="assets/logo-light-1024.png" alt="Margo logo" width="112">
+</picture>
+
+# Margo
+
+**Widgets, music and controls for the small touch display on your desk.**
+
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-333?style=flat-square)
+![Built with Rust](https://img.shields.io/badge/built%20with-Rust-f0643c?style=flat-square)
+[![License](https://img.shields.io/badge/license-GPL--3.0-333?style=flat-square)](LICENSE)
+
+[Install](#install) · [First steps](#first-steps) · [Documentation](docs/README.md) · [Contribute](CONTRIBUTING.md)
+
+<img src="docs/pictures/tour.gif" alt="A finger swipes through five Margo screens, each with its own theme and widgets" width="100%">
+
+</div>
+
+Margo fills a second screen with things you want to see and touch: system load, an audio mixer, music, timers, smart lights, a Discord call. It is made for wide touch displays of 2560 × 720 and works on any monitor.
+
+It is a native program written in Rust. There is no browser inside the dashboard, and nothing is drawn while nothing changes.
+
+## What it does
+
+| | |
+| --- | --- |
+| **Widgets** | Over 90 on a free 48 × 12 grid: sensors, charts, clocks, weather, media, tasks and more |
+| **Themes** | Twelve animated looks, one for each screen if you like |
+| **Music** | YouTube Music in the app, with lyrics, an equalizer and crossfade |
+| **Task manager** | Which apps are open, what they use, and a way to close them |
+| **Control** | Volume per app, macro buttons, touchpad, OBS, Philips Hue, Home Assistant |
+| **Discord** | See who talks in your call. Mute, deafen and leave with a tap |
+| **Automatic scenes** | Change the screen, volume and lights when a game or a call starts |
+
+## See it move
+
+<img src="docs/pictures/tasks.gif" alt="A finger opens an app in the list of open apps, goes back and sorts the list" width="100%">
+
+<div align="center"><b>Task manager.</b> Every open app with its own icon. Tap one to see more, slow it down or close it.</div>
+
+<br>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/pictures/music-widget.gif" alt="The music widget goes to the next song, the lyrics follow"></td>
+    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a dice, counts and turns on a light"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Music</b> with lyrics that move along</td>
+    <td align="center"><b>Touch</b> everything, and it answers</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/screens.gif" alt="A finger swipes between three screens"></td>
+    <td width="50%"><img src="docs/pictures/day.gif" alt="The Horizon theme from morning to night"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Swipe</b> to the next screen</td>
+    <td align="center"><b>Horizon</b> follows the time of day</td>
+  </tr>
+</table>
+
+## A screen for what you do
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/pictures/case-gaming.gif" alt="A screen for gaming"></td>
+    <td width="50%"><img src="docs/pictures/case-work.gif" alt="A screen for work"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Gaming</b><br>FPS, Discord call, load, batteries</td>
+    <td align="center"><b>Work</b><br>Calendar, tasks, timers, weather</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/case-streaming.gif" alt="A screen for streaming"></td>
+    <td width="50%"><img src="docs/pictures/case-rendering.gif" alt="A screen for rendering"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Streaming</b><br>OBS, call, macro button, lights</td>
+    <td align="center"><b>Rendering</b><br>One app in detail, heat, memory</td>
+  </tr>
+</table>
+
+[All eight, with the widgets they use](docs/use-cases.md): also music, coding, home and racing.
+
+## Fits your display
+
+Made for 2560 × 720, lying or upright. Turn the display, and the widgets stack from top to bottom.
+
+<img src="docs/pictures/upright.png" alt="Four screens on an upright 2560 × 720 display: sensors, work, gaming and home" width="60%">
+
+Any other monitor works too. The same screen on a touch display, an ultrawide, a 16:9 and a 4:3 monitor:
+
+<img src="docs/pictures/monitors.png" alt="One screen on four displays of different shapes" width="100%">
+
+## Themes
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/pictures/night-drive.gif" alt="The Night drive theme"></td>
+    <td width="50%"><img src="docs/pictures/aurora.gif" alt="The Aurora theme"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Night drive</b></td>
+    <td align="center"><b>Aurora</b></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/blocks.gif" alt="The Blocks theme"></td>
+    <td width="50%"><img src="docs/pictures/cassette.gif" alt="The Cassette theme"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Blocks</b></td>
+    <td align="center"><b>Cassette</b></td>
+  </tr>
+</table>
+
+[All twelve themes](docs/themes.md)
+
+<details>
+<summary><b>The main window</b></summary>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/pictures/arrange.gif" alt="A widget is dragged to another place"></td>
+    <td width="50%"><img src="docs/pictures/light-dark.gif" alt="The window changes between light and dark"></td>
+  </tr>
+  <tr>
+    <td align="center">Drag widgets where you want them</td>
+    <td align="center">Light, dark or like your system</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/theme-change.gif" alt="Another theme is chosen and applied"></td>
+    <td width="50%"><img src="docs/pictures/profiles.gif" alt="The window changes between three profiles"></td>
+  </tr>
+  <tr>
+    <td align="center">Choose a theme for each screen</td>
+    <td align="center">Profiles for games, work and music</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/music.gif" alt="A song is chosen and its lyrics open"></td>
+    <td width="50%"><img src="docs/pictures/library.png" alt="The widget library"></td>
+  </tr>
+  <tr>
+    <td align="center">The music player</td>
+    <td align="center">The widget library</td>
+  </tr>
+</table>
+
+</details>
+
+## Install
+
+Get the newest version from [Releases](../../releases).
+
+| System | File | How |
+| --- | --- | --- |
+| **Windows** 10 or 11 | `Margo-Setup.exe` | Run it. No administrator rights needed |
+| **macOS** on Apple silicon | `margo-macos-aarch64.tar.gz` | Unpack and start `margo` |
+| **Linux** | `margo-linux-x86_64.tar.gz` | Unpack and start `margo` |
+
+<details>
+<summary>Windows says it does not know the app</summary>
+
+The files are not signed yet. Choose **More info**, then **Run anyway**.
+
+</details>
+
+<details>
+<summary>macOS refuses to open it</summary>
+
+The files are not signed yet. Run this once in the unpacked folder:
+
+```sh
+xattr -dr com.apple.quarantine .
+```
+
+</details>
+
+<details>
+<summary>What Linux needs</summary>
+
+A graphics card with Vulkan, and for some features a few small programs. [Platforms](docs/platforms.md#linux) has the list.
+
+</details>
+
+## First steps
+
+1. Connect the display and use it as an extended desktop.
+2. Start Margo. It asks for the display, a look and a first screen.
+3. Choose **Add widget**, and drag what you like onto the preview.
+4. Turn on **Show widgets on the display**.
+
+Swipe sideways on the display to change screens. [Getting started](docs/getting-started.md) shows the rest.
+
+## Documentation
+
+| Read this | For |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Displays, screens, widgets and touch |
+| [Widgets](docs/widgets.md) | Everything in the library |
+| [Use cases](docs/use-cases.md) | Screens for gaming, work, streaming and more |
+| [Themes and looks](docs/themes.md) | Themes, motion, colours and the logo |
+| [Music](docs/music.md) | YouTube Music, lyrics, sound |
+| [Connections](docs/connections.md) | Discord, OBS, lights, calendar |
+| [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
+| [Platforms](docs/platforms.md) | What works on which system and hardware |
+| [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
+| [Troubleshooting](docs/troubleshooting.md) | When something does not work |
+| [Development](docs/development.md) | Build, test and release |
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs), and on Windows [Git](https://git-scm.com), which brings Bash.
+
+```sh
+cargo install --locked --features cli cargo-about
+bash scripts/bundle.sh --release
+```
+
+The first line is needed once. It collects the licenses of the projects inside Margo.
+
+The app is then in `target/Margo-release`. Linux needs some packages first, see [Development](docs/development.md#linux-packages).
+
+## Good to know
+
+- YouTube Music has no official way for apps like this. A change on YouTube's side can stop playback until Margo is updated.
+- Margo is not connected to Google, Discord, Philips, OBS or any other company named here.
+
+## License
+
+Margo is free software under the [GNU General Public License v3.0](LICENSE). It is built with [Rune](https://github.com/anomalyco/rune) (MIT). [Credits](docs/credits.md) lists the services and projects it relies on.

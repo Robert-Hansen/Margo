@@ -1,0 +1,51 @@
+name: Something does not work
+description: Tell us about a problem
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: You write this. What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we make it happen?
+      description: You write this. List the steps that led to the problem.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where is it?
+      description: You choose. Which part of Margo?
+      options: [Video and pictures, Music, Displays and touch, Sensors, Themes, Something else]
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often?
+      description: You choose. A guess is fine.
+      options: [Every time, Sometimes, Only once]
+  - type: textarea
+    id: computer
+    attributes:
+      label: Your computer and Margo
+      description: Filled in by Margo. You can also copy this from Preferences → About.
+  - type: textarea
+    id: errors
+    attributes:
+      label: Last errors
+      description: Filled in by Margo. These are the most recent errors.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: You paste this. Copy the log from Preferences → Log and read it before sharing.
+      render: text
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures or a video
+      description: Optional. Check for private details before attaching anything.

@@ -1,0 +1,27 @@
+[package]
+name = "margo-tests"
+description = "Tests that need several crates at once"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+autotests = false
+
+[[test]]
+name = "together"
+path = "main.rs"
+
+[dev-dependencies]
+margo = { path = "../crates/app", features = ["testing"] }
+margo-log.workspace = true
+margo-upgrade.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+sysinfo.workspace = true
+
+[lints]
+workspace = true

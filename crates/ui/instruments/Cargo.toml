@@ -1,0 +1,24 @@
+[package]
+name = "margo-ui-instruments"
+description = "Sensors, histories and thresholds"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-charts/testing"]
+
+[dependencies]
+margo-ui-charts.workspace = true
+chrono.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-ui-charts = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true
