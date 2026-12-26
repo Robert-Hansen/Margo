@@ -109,3 +109,40 @@ fn reads_real_frames() {
     println!("denied {denied}, programs {seen}");
     assert!(!denied && seen > 0);
 }
+
+#[test]
+fn old_games_survive_a_file_that_cannot_be_read() {
+    let file = std::env::temp_dir().join(format!("margo-games-{}", std::process::id()));
+    let broken = std::env::temp_dir().join(format!("margo-games-{}.broken", std::process::id()));
+    let game = |name: &str| Game {
+        name: name.into(),
+        at: 1,
+        seconds: 90,
+        average: 60.,
+        low: 40.,
+        line: vec![],
+    };
+    let names = |c: &Counter| -> Vec<String> {
+        let list = c.history.iter().flatten();
+        list.map(|g| g.name.clone()).collect()
+    };
+    // A folder in its place cannot be read, like a file that is locked.
+    std::fs::create_dir(&file).unwrap();
+    let mut c = Counter::default();
+    c.note(game("lost"), &file);
+    assert!(c.history.is_none());
+    std::fs::remove_dir(&file).unwrap();
+    profiles::replace(&file, &serde_json::to_vec(&[game("old")]).unwrap()).unwrap();
+    c.note(game("new"), &file);
+    let mut again = Counter::default();
+    again.load(&file);
+    assert_eq!(names(&again), ["new", "old"]);
+    // Half a file is put aside.
+    std::fs::write(&file, b"[{\"name\"").unwrap();
+    let mut c = Counter::default();
+    c.note(game("next"), &file);
+    assert_eq!(names(&c), ["next"]);
+    assert_eq!(std::fs::read(&broken).unwrap(), b"[{\"name\"");
+    std::fs::remove_file(&file).unwrap();
+    std::fs::remove_file(&broken).unwrap();
+}

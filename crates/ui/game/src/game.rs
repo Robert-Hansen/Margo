@@ -16,11 +16,7 @@ pub fn watch(s: &Deck) {
     }
     {
         let mut c = COUNTER.lock().unwrap();
-        if c.history.is_none() {
-            let saved = fs::read(FILE).ok();
-            let saved = saved.and_then(|b| serde_json::from_slice(&b).ok());
-            c.history = Some(saved.unwrap_or_default())
-        }
+        c.load(Path::new(FILE));
         if c.on != on {
             c.on = on;
             c.denied = false;
@@ -366,7 +362,7 @@ pub fn settings(s: &Deck, k: &Kit) -> Vec<El> {
                     c.history = Some(Vec::new());
                     c.look = None;
                     if !voice::preview() {
-                        let _ = fs::write(FILE, "[]");
+                        let _ = profiles::replace(Path::new(FILE), b"[]");
                     }
                 })
             },

@@ -57,26 +57,18 @@ fn keep_inner(
         let _ = fs::remove_dir_all(folder);
         return Err(e);
     }
-    prune(settings, keep);
+    prune(settings, &copy, keep);
     Ok(copy)
 }
 
-fn prune(settings: &Path, keep: Option<&str>) {
-    let all = copies(settings);
-    let saved = all
-        .iter()
-        .filter(|c| !c.nightly)
-        .skip(1)
-        .any(|c| keep == Some(&c.name));
-    for old in all
-        .into_iter()
-        .filter(|c| !c.nightly && keep != Some(&c.name))
-        .skip(if saved { 1 } else { 2 })
-    {
-        let _ = fs::remove_dir_all(settings.join("backups").join(old.name));
-    }
-    for old in copies(settings).into_iter().filter(|c| c.nightly).skip(1) {
-        let _ = fs::remove_dir_all(settings.join("backups").join(old.name));
+fn prune(settings: &Path, new: &Copy, keep: Option<&str>) {
+    let (nightly, usual) = copies(settings).into_iter().partition(|c| c.nightly);
+    for (mut list, most) in [(usual, 2), (nightly, 1)] as [(Vec<Copy>, usize); 2] {
+        // Older copies look newer when the clock was ahead, so these two go first by name.
+        list.sort_by_key(|c| c.name != new.name && keep != Some(&c.name));
+        for old in list.into_iter().skip(most) {
+            let _ = fs::remove_dir_all(settings.join("backups").join(old.name));
+        }
     }
 }
 
@@ -177,5 +169,23 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["0.4.0", "0.3.0", "0.1.0"]
         );
+    }
+
+    #[test]
+    fn a_new_copy_stays_when_the_clock_was_ahead_before() {
+        let place = Place::new();
+        for nightly in [false, true] {
+            for v in ["0.1.0", "0.2.0"] {
+                let mut copy = keep(&place.0, v, nightly).unwrap();
+                copy.time += 86_400;
+                let file = place.0.join("backups").join(&copy.name).join("copy.json");
+                fs::write(file, serde_json::to_vec(&copy).unwrap()).unwrap();
+            }
+            let new = keep(&place.0, "0.3.0", nightly).unwrap();
+            let left = copies(&place.0);
+            assert!(left.iter().any(|c| c.name == new.name), "{nightly}");
+            let most = if nightly { 1 } else { 2 };
+            assert_eq!(left.iter().filter(|c| c.nightly == nightly).count(), most);
+        }
     }
 }
