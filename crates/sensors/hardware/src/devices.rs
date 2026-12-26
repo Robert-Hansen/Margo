@@ -169,33 +169,67 @@ pub fn temperatures(mut all: Vec<(String, f32)>) -> Vec<Sensor> {
     list
 }
 
+/// Asks Libre Hardware Monitor. Newer versions have a small web server on this PC, older ones
+/// tell Windows, which only PowerShell can read.
 #[cfg(windows)]
 pub fn monitor() -> Vec<Sensor> {
+    static SHELL: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
     let script = include_str!("monitors.ps1");
-    let Some(json) = telemetry::run(
-        r"WindowsPowerShell\v1.0\powershell.exe",
-        &["-NoProfile", "-NonInteractive", "-Command", script],
-    ) else {
-        return vec![];
+    let shell = || {
+        telemetry::run(
+            r"WindowsPowerShell\v1.0\powershell.exe",
+            &["-NoProfile", "-NonInteractive", "-Command", script],
+        )
+        .map_or_default(|json| monitor_rows(&json))
     };
-    let list = monitor_rows(&json);
-    if !list.is_empty() {
-        return list;
+    let web = || web(8085).map_or_default(|json| web_rows(&json));
+    either(&mut SHELL.lock().unwrap(), web, shell)
+}
+
+/// Starting PowerShell takes long, so it only goes first where it had the answer last time.
+#[cfg(any(windows, test))]
+fn either(
+    first: &mut bool,
+    web: impl Fn() -> Vec<Sensor>,
+    shell: impl Fn() -> Vec<Sensor>,
+) -> Vec<Sensor> {
+    for way in [*first, !*first] {
+        let list = if way { shell() } else { web() };
+        if !list.is_empty() {
+            *first = way;
+            return list;
+        }
     }
-    // Newer versions share their sensors through a small web server on this PC.
-    telemetry::run(
-        "curl.exe",
-        &[
-            "-q",
-            "-fsS",
-            "--noproxy",
-            "*",
-            "--max-time",
-            "2",
-            "http://127.0.0.1:8085/data.json",
-        ],
-    )
-    .map_or_default(|json| web_rows(&json))
+    vec![]
+}
+
+/// What the web server of Libre Hardware Monitor answers.
+#[cfg(windows)]
+fn web(port: u16) -> Option<String> {
+    use std::{
+        net::{Ipv4Addr, TcpStream},
+        time::Duration,
+    };
+
+    let address = (Ipv4Addr::LOCALHOST, port).into();
+    let stream = TcpStream::connect_timeout(&address, Duration::from_secs(1)).ok()?;
+    stream.set_read_timeout(Some(Duration::from_secs(2))).ok()?;
+    ask(stream, port)
+}
+
+/// Asks for the page with all sensors.
+#[cfg(any(windows, test))]
+fn ask(mut stream: impl std::io::Read + std::io::Write, port: u16) -> Option<String> {
+    use std::io::Read;
+
+    // With this old version, the answer comes in one piece and then ends.
+    let request = format!("GET /data.json HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\n\r\n");
+    stream.write_all(request.as_bytes()).ok()?;
+    let mut answer = Vec::new();
+    stream.take(1 << 24).read_to_end(&mut answer).ok()?;
+    let answer = String::from_utf8_lossy(&answer);
+    let (head, body) = answer.split_once("\r\n\r\n")?;
+    (head.split(' ').nth(1) == Some("200")).then(|| body.to_owned())
 }
 
 /// The tree of devices and sensors that Libre Hardware Monitor offers.
@@ -289,6 +323,74 @@ mod tests {
         );
         assert_eq!(list[0].name, "AMD Ryzen · CPU package (Temperature)");
         assert_eq!(list[0].unit, "°C")
+    }
+
+    #[test]
+    fn powershell_rests_while_the_web_server_answers() {
+        use std::cell::Cell;
+
+        let some = || {
+            super::monitor_rows(
+                r#"[{"key":"/cpu","kind":"Load","value":4,"device":"CPU","name":"Total"}]"#,
+            )
+        };
+        let (webs, shells) = (Cell::new(0), Cell::new(0));
+        let mut first = false;
+        let mut ask = |web: bool, shell: bool| {
+            let list = super::either(
+                &mut first,
+                || {
+                    webs.set(webs.get() + 1);
+                    if web { some() } else { vec![] }
+                },
+                || {
+                    shells.set(shells.get() + 1);
+                    if shell { some() } else { vec![] }
+                },
+            );
+            (list.len(), webs.take(), shells.take())
+        };
+        assert_eq!(ask(true, false), (1, 1, 0));
+        assert_eq!(ask(true, false), (1, 1, 0));
+        // An older version is found once, and then asked at once.
+        assert_eq!(ask(false, true), (1, 1, 1));
+        assert_eq!(ask(false, true), (1, 0, 1));
+        assert_eq!(ask(false, false), (0, 1, 1));
+    }
+
+    #[test]
+    fn the_web_server_answers_without_another_program() {
+        use std::io::{Cursor, Read, Result, Write};
+
+        /// A connection without a network, which could fail for its own reasons.
+        struct Line(Vec<u8>, Cursor<String>);
+
+        impl Write for &mut Line {
+            fn write(&mut self, data: &[u8]) -> Result<usize> {
+                self.0.write(data)
+            }
+
+            fn flush(&mut self) -> Result<()> {
+                Ok(())
+            }
+        }
+
+        impl Read for &mut Line {
+            fn read(&mut self, data: &mut [u8]) -> Result<usize> {
+                self.1.read(data)
+            }
+        }
+
+        let ask = |status: &str| {
+            let answer = format!("HTTP/1.1 {status}\r\nServer: x\r\n\r\n61 °C");
+            let mut line = Line(Vec::new(), Cursor::new(answer));
+            let body = super::ask(&mut line, 8085);
+            assert!(line.0.starts_with(b"GET /data.json HTTP/1.0\r\n"));
+            assert!(line.0.ends_with(b"\r\n\r\n"));
+            body
+        };
+        assert_eq!(ask("200 OK").as_deref(), Some("61 °C"));
+        assert_eq!(ask("401 Unauthorized"), None);
     }
 
     #[test]

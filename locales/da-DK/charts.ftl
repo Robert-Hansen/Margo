@@ -12,8 +12,8 @@ charts-total = { $count } i alt
 charts-no-load = Ingen målinger af belastning
 charts-thread-count = Antal tråde
 charts-samples-of = Målinger af { $name }
-charts-bands = Trin på { $percent }%
-charts-full-load = 100% belastning
+charts-bands = Trin på { $percent } %
+charts-full-load = 100 % belastning
 charts-load-of = { $name }-belastning
 charts-averages = Gennemsnit over 5 s
 charts-minute-ago = For 1 min siden
@@ -109,7 +109,7 @@ charts-waiting-both = Venter på begge sensorer
 
 ## Load, drives and network
 
-charts-peak-percent = Top { $peak }%
+charts-peak-percent = Top { $peak } %
 
 ## Thresholds
 

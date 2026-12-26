@@ -136,6 +136,8 @@ impl Source {
                 .filter(|p| p.parent().is_none_or(|up| !members.contains(&up)))
                 .map(|p| (p.pid().as_u32(), p.start_time() as i64))
                 .collect();
+            // An app that started again has new processes, with full power.
+            let less = ids.iter().any(|id| gentle.contains(id));
             let colors = &mut self.colors;
             let color = if let Some(c) = colors.get(key) {
                 *c
@@ -189,7 +191,7 @@ impl Source {
                 ids,
                 windows,
                 mine: members.iter().any(|id| id.as_u32() == mine),
-                gentle: gentle.iter().any(|g| g == key),
+                gentle: less,
             });
         }
         look.finish();
@@ -381,9 +383,9 @@ pub fn gentle(app: &App, on: bool) -> bool {
     };
     if done {
         let mut all = GENTLE.lock().unwrap();
-        all.retain(|k| *k != app.key);
+        all.retain(|id| !app.ids.contains(id));
         if on {
-            all.push(app.key.clone())
+            all.extend(&app.ids)
         }
     }
     done

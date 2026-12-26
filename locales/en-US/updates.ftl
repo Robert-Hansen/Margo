@@ -29,6 +29,7 @@ updates-damaged = The download is damaged
 updates-not-installed = The update could not be installed
 updates-damaged-help = Nothing was changed. You still have { $current }.
 updates-readonly = Margo cannot replace itself in this folder
+updates-readonly-get = Get the new version from GitHub.
 updates-readonly-help = Margo cannot replace itself in this folder. Get the new version from GitHub.
 updates-taken-back = The update was taken back
 updates-taken-back-help = Margo { $version } did not work. Margo is running { $current } with your previous settings.

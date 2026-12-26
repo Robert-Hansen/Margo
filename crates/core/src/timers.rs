@@ -1,5 +1,5 @@
 //! Several named timers and daily alarms in one widget. They keep running on other
-//! screens and after a restart, and ring until someone taps them.
+//! screens and after a restart, and ring until someone taps them, or for two minutes.
 pub use margo_services_timers::timers::*;
 
 use super::*;

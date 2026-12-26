@@ -8,13 +8,13 @@ game-none-mac = macOS holder FPS for sig selv
 
 game-today = I dag { $time }
 # Shown after a number: the frames per second that 1% of the time was below.
-game-low = laveste 1%
+game-low = laveste 1 %
 
 ## On the widget
 
 game-game = Spil
 game-fps = FPS
-game-low-of = { $name }  ·  Laveste 1%: { $low }
+game-low-of = { $name }  ·  Laveste 1 %: { $low }
 game-no-fps = Ingen FPS her
 game-no-fps-help = Kræver et skrivebord med X11 eller XWayland
 game-no-permission = FPS kræver en tilladelse
@@ -27,7 +27,7 @@ game-gpu-load = GPU-brug
 
 ## Settings
 
-game-help-mac = macOS oplyser ikke billederne i andre programmer. Spil bliver stadig opdaget.
+game-help-mac = macOS oplyser ikke, hvor ofte andre programmer tegner. Spil bliver stadig opdaget.
 game-help-no-x11 = Tæller spil, der bruger X11, også inde i Wayland. Der er ingen X-server her.
 game-help-permission = Føj din konto til gruppen Performance Log Users i Windows, og log så ind igen.
 game-help-windows = Tæller spil, der bruger DirectX 10 eller nyere. Der føjes intet til spillet.

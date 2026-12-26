@@ -35,7 +35,7 @@ style-weight-medium = Medium
 style-weight-semibold = Halvfed
 style-weight-bold = Fed
 style-weight-extra-bold = Ekstra fed
-style-weight-black = Sort
+style-weight-black = Black
 
 ## Appearance
 

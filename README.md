@@ -47,7 +47,7 @@ It is a native program written in Rust. There is no browser inside the dashboard
 <table>
   <tr>
     <td width="50%"><img src="docs/pictures/music-widget.gif" alt="The music widget goes to the next song, the lyrics follow"></td>
-    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a dice, counts and turns on a light"></td>
+    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a die, counts and turns on a light"></td>
   </tr>
   <tr>
     <td align="center"><b>Music</b> with lyrics that move along</td>
@@ -166,8 +166,21 @@ Get the newest version from [Releases](../../releases).
 | System | File | How |
 | --- | --- | --- |
 | **Windows** 10 or 11 | `Margo-Setup.exe` | Run it. No administrator rights needed |
+| **Windows** on ARM, such as Snapdragon | `Margo-Setup-aarch64.exe` | The same |
 | **macOS** on Apple silicon | `margo-macos-aarch64.dmg` | Open it and drag Margo to Applications |
-| **Linux** | `margo-linux-x86_64.tar.gz` | Unpack and start `margo` |
+| **macOS** on Intel | `margo-macos-x86_64.dmg` | The same |
+| **Ubuntu**, **Debian** | `margo-linux-x86_64.deb` | `sudo apt install ./margo-linux-x86_64.deb` |
+| **Fedora** | `margo-linux-x86_64.rpm` | `sudo dnf install ./margo-linux-x86_64.rpm` |
+| **openSUSE** | `margo-linux-x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./margo-linux-x86_64.rpm` |
+| **Arch** | `margo-linux-x86_64.pkg.tar.zst` | `sudo pacman -U ./margo-linux-x86_64.pkg.tar.zst` |
+| Other **Linux** | `margo-linux-x86_64.AppImage` | Make it executable and start it |
+
+<details>
+<summary>Without installing</summary>
+
+The `.zip` and `.tar.gz` files are portable: unpack one anywhere, and start `margo`. It keeps its settings in the folder `data` beside it. Delete `portable.txt` to use the settings of your user account instead.
+
+</details>
 
 <details>
 <summary>Windows says it does not know the app</summary>
@@ -196,8 +209,8 @@ A graphics card with Vulkan, and for some features a few small programs. [Platfo
 ## First steps
 
 1. Connect the display and use it as an extended desktop.
-2. Start Margo. It asks for the display, a look and a first screen.
-3. Choose **Add widget**, and drag what you like onto the preview.
+2. Start Margo. It asks for the display and a first screen.
+3. Drag what you like from **Add a widget**, under the screen, onto the screen.
 4. Turn on **Show widgets on the display**.
 
 Swipe sideways on the display to change screens. [Getting started](docs/getting-started.md) shows the rest.

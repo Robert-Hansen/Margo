@@ -8,7 +8,7 @@
 | macOS | `~/Library/Application Support/Margo` |
 | Linux | `~/.config/margo` |
 
-**Preferences** has a button that opens it. Set the environment variable `MARGO_SETTINGS` to use another folder.
+**Preferences** has a button that opens it. A portable copy, with `portable.txt` beside it, uses the folder `data` there. Set the environment variable `MARGO_SETTINGS` to use another folder.
 
 Margo was called Edge Deck before. If you used it then, your settings stay in the `Edge Deck` folder.
 

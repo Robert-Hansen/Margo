@@ -203,6 +203,8 @@ pub struct State {
     pub library_failed: bool,
     pub epoch: u64,
     pub timed: Vec<(u64, String)>,
+    /// The line that the lyrics widget showed last.
+    pub sung: Option<usize>,
     pub ms: u64,
     pub anchor: Option<Instant>,
     pub transition: Option<(Instant, f32)>,
@@ -375,9 +377,12 @@ impl State {
         }
     }
 
-    pub fn tick(&mut self) {
+    /// Says whether there was news from the player.
+    pub fn tick(&mut self) -> bool {
+        let mut news = false;
         while let Some(v) = self.engine.as_ref().and_then(|e| e.events.try_recv().ok()) {
-            self.receive(v)
+            self.receive(v);
+            news = true
         }
         self.load_recent();
         self.follow_typing();
@@ -391,6 +396,7 @@ impl State {
         self.stats.save(false);
         self.sync_presence(false);
         self.sync_spectrum();
+        news
     }
 
     /// Note `at` milliseconds of the current song as listened to.

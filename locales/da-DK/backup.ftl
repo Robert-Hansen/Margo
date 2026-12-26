@@ -20,7 +20,7 @@ backup-about-profiles =
         [one] Din profil med dens skærme og regler, dine indstillinger og genveje.
        *[other] Alle { $count } profiler med deres skærme og regler, dine indstillinger og genveje.
     }
-backup-about-one = Alle skærme samt dine indstillinger, udseende og genveje.
+backup-about-one = Alle skærme samt indstillinger, udseende og genveje.
 backup-no-passwords = Adgangskoder og logins er aldrig i filen.
 backup-chosen = { $chosen } af { $count } skærme valgt
 backup-part = { $chosen } af { $count }
@@ -78,7 +78,7 @@ backup-replaces =
     } { $count ->
         [one] med den ene i filen,
        *[other] med de { $count } i filen,
-    } også skærme, regler, indstillinger og genveje. Margo genstarter, og dine widgets er skjult, indtil du viser dem igen. Gendan kun sikkerhedskopier, du stoler på.
+    } herunder skærme, regler, indstillinger og genveje. Margo genstarter, og dine widgets er skjult, indtil du viser dem igen. Gendan kun sikkerhedskopier, du stoler på.
 backup-replaces-one = Denne ældre fil rummer én profil. Den erstatter skærmene og udseendet i { $name }, som er profilen i brug nu. Dine andre profiler bliver. Margo genstarter, og dine widgets er skjult, indtil du viser dem igen. Gendan kun sikkerhedskopier, du stoler på.
 backup-keeps-copy = Margo gemmer først en kopi af det, du har nu, under Automatiske kopier, så du kan gå tilbage.
 backup-missing =
@@ -114,7 +114,7 @@ backup-go-updates = Gå til Opdateringer
 ## What happened
 
 backup-not-saved = Sikkerhedskopien blev ikke gemt
-backup-not-saved-help = Margo kan ikke skrive i den mappe, eller disken er fuld. Dine skærme har det fint.
+backup-not-saved-help = Margo kan ikke skrive i den mappe, eller disken er fuld. Der er ikke sket noget med dine skærme.
 backup-another-place = Vælg et andet sted
 backup-damaged-profile = { $name } kan ikke læses
 backup-damaged-profile-help = Intet blev gemt, fordi den profil ville mangle. Du kan stadig gemme skærme fra de andre eller gendanne en automatisk kopi.

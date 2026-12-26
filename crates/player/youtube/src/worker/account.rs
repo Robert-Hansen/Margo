@@ -19,6 +19,8 @@ pub struct Access {
     /// A sign-in window is open, or a login is about to be used.
     pub signing: bool,
     renewing: bool,
+    /// The person knows that the renewed login could not be saved.
+    unsaved: bool,
     /// Set when only the user can sign in again.
     pub expired: bool,
     /// After a renewal without an answer, wait before the next one.
@@ -34,6 +36,7 @@ impl Access {
             epoch: 0,
             signing: false,
             renewing: false,
+            unsaved: false,
             expired: false,
             rest: None,
             tries: 0,
@@ -164,10 +167,11 @@ impl Worker {
             // Not signed in yet.
             match result {
                 Ok(mut user) if !self.access.signing => {
-                    let _ = self.vault.save(&user.session.write());
                     user.save = false;
                     self.access.signing = true;
+                    let login = user.session.write();
                     let _ = self.queue.send(Message::Verified(user));
+                    self.keep(&login)?
                 }
                 Err(Unverified::Offline) => self.retry(),
                 Err(Unverified::Refused) if !self.access.signing => {
@@ -181,11 +185,12 @@ impl Worker {
         match result {
             Ok(user) if user.owner() == now.owner() => {
                 self.access.rest = None;
-                let _ = self.vault.save(&user.session.write());
+                let text = user.session.write();
                 now.session = user.session.clone();
                 if let Some(login) = login {
                     login.settle(Some((user.client, user.session)))
                 }
+                self.keep(&text)?
             }
             Err(Unverified::Offline) => {
                 self.access.rest = Some(Instant::now() + Duration::from_secs(60));
@@ -201,6 +206,17 @@ impl Worker {
                 self.notice(language::text(EXPIRED))?;
             }
         }
+        Ok(())
+    }
+
+    /// Saves a renewed login. If that fails, music plays on, but the next start may need a new
+    /// sign-in. Saying so once is enough.
+    fn keep(&mut self, login: &str) -> io::Result<()> {
+        let failed = self.vault.save(login).is_err();
+        if failed && !std::mem::replace(&mut self.access.unsaved, failed) {
+            self.notice(t!("player-not-remembered"))?
+        }
+        self.access.unsaved = failed;
         Ok(())
     }
 

@@ -31,7 +31,7 @@ On a small or strongly scaled screen the window gets smaller as a whole, so noth
 
 <img src="pictures/arrange.gif" alt="A widget is dragged to another place" width="100%">
 
-- Choose **Add widget**, pick a size and add it, or drag it onto the preview.
+- Under the screen is **Add a widget**. Drag one onto the screen, or press it to put it in the free space.
 - Drag a widget to move it. Drop it on another one to swap them.
 - Drag a white corner to resize it. The preview shows the smallest and largest size.
 - Red means it does not fit there.

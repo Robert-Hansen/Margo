@@ -5,7 +5,7 @@
 player-local-music = Lokal musik
 player-unsupported = Der er ingen direkte AAC-lyd til dette nummer.
 player-needs-sign-in = YouTube vil have, at du logger ind for at høre denne sang, f.eks. for at kontrollere din alder.
-player-paused = YouTube leder efter robotter, hvilket ofte skyldes en VPN. Undtag Margo fra VPN'en og genstart den, eller prøv igen senere.
+player-paused = YouTube leder efter robotter, hvilket ofte skyldes en VPN. Undtag Margo fra VPN’en, og genstart Margo, eller prøv igen senere.
 player-unavailable = YouTube har markeret nummeret som utilgængeligt.
 player-error = YouTube meldte en fejl i afspilleren.
 player-forbidden = YouTube tillod ikke afspilning denne gang.
@@ -27,21 +27,21 @@ player-obs-no-microphone = OBS har ingen mikrofon valgt
 
 ## Lights
 
-player-lights-address = Skriv adressen på broen, f.eks. 192.168.1.20
+player-lights-address = Skriv adressen på din bridge, f.eks. 192.168.1.20
 player-lights-address-start = Begynd adressen med http:// eller https://
 player-lights-address-check = Kontrollér adressen
 player-lights-address-secure = Brug https:// til en adresse uden for dit hjem
-player-lights-unreachable = Kan ikke få forbindelse til dine lys
+player-lights-unreachable = Kan ikke få forbindelse til dine lamper
 player-lights-unreadable = Svaret kan ikke læses
 player-lights-press = Tryk på den runde knap på din Hue Bridge
-player-lights-bridge-unreachable = Der er ingen bro på denne adresse
+player-lights-bridge-unreachable = Der er ingen bridge på denne adresse
 player-lights-too-late = Der blev ikke trykket på knappen i tide. Prøv igen.
 player-lights-looking = Leder efter din Hue Bridge
-player-lights-no-bridge = Ingen bro fundet. Skriv dens adresse.
+player-lights-no-bridge = Ingen bridge fundet. Skriv dens adresse.
 player-lights-enter-token = Indtast adgangstokenet
 player-lights-locked = Dit systems adgangskodelager kan ikke åbnes
 player-lights-token-refused = Adgangstokenet blev afvist
-player-lights-unchanged = Kunne ikke ændre dette lys
+player-lights-unchanged = Kunne ikke ændre denne lampe
 player-lights-removed = Margo blev fjernet. Forbind igen.
 
 ## Discord calls

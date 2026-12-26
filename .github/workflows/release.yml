@@ -28,10 +28,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: windows-x86_64, os: windows-2025 }
+          - { name: windows-x86_64, os: windows-2025, setup: Margo-Setup.exe }
+          - { name: windows-aarch64, os: windows-11-arm, setup: Margo-Setup-aarch64.exe }
           # The older Ubuntu makes a file that runs on more systems.
           - { name: linux-x86_64, os: ubuntu-22.04 }
           - { name: macos-aarch64, os: macos-15 }
+          - { name: macos-x86_64, os: macos-15-intel }
     steps:
       - uses: actions/checkout@v7
 
@@ -64,6 +66,12 @@ jobs:
           bash scripts/dmg.sh
           bash scripts/dmg.sh --check
 
+      - name: Make the Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          bash scripts/linux.sh
+          bash scripts/linux.sh --check
+
       - name: The app stays small
         shell: bash
         run: |
@@ -80,15 +88,22 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
+          cp assets/portable.txt target/Margo-release/
           cd target/Margo-release
+          files="LICENSE THIRD_PARTY_NOTICES.txt portable.txt"
           if [ "$RUNNER_OS" = Windows ]; then
-            cp ../Margo-Setup.exe ../../out/
-            7z a ../../out/margo-${{ matrix.name }}.zip margo.exe margo-player.exe LICENSE THIRD_PARTY_NOTICES.txt
+            cp ../Margo-Setup.exe ../../out/${{ matrix.setup }}
+            7z a ../../out/margo-${{ matrix.name }}.zip margo.exe margo-player.exe $files
           else
-            tar -czf ../../out/margo-${{ matrix.name }}.tar.gz margo margo-player LICENSE THIRD_PARTY_NOTICES.txt
+            tar -czf ../../out/margo-${{ matrix.name }}.tar.gz margo margo-player $files
           fi
           if [ "$RUNNER_OS" = macOS ]; then
             cp ../Margo.dmg ../../out/margo-${{ matrix.name }}.dmg
+          fi
+          if [ "$RUNNER_OS" = Linux ]; then
+            for file in ../packages/margo.*; do
+              cp "$file" "../../out/margo-${{ matrix.name }}.${file#*/margo.}"
+            done
           fi
 
       - uses: actions/upload-artifact@v7

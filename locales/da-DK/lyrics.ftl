@@ -12,7 +12,7 @@ lyrics-seek = Spol til linjen
 
 lyrics-follow = Følg den aktuelle linje
 lyrics-files = Læg en .lrc-fil med samme navn ved siden af hver sang.
-lyrics-source = Sangens titel og kunstner slås op hos LRCLIB.
+lyrics-source = Margo slår sangens titel og kunstner op hos LRCLIB.
 lyrics-timing = Sangtekstens timing
 lyrics-later = Senere
 lyrics-milliseconds = { $offset } ms
