@@ -60,6 +60,7 @@ jobs:
             ':!.github/FUNDING.yml' ':!.github/dependabot.yml' ':!.github/actions/about' \
             ':!.github/labeler.yml' ':!.github/PULL_REQUEST_TEMPLATE.md' ':!assets/linux' \
             ':!.github/workflows/again.yml' ':!.github/workflows/labels.yml' \
+            ':!.github/workflows/codeql.yml' ':!.github/codeql' \
             ':!.github/workflows/deny.yml' ':!.github/workflows/nightly.yml' \
             ':!.github/workflows/release.yml' ':!.github/workflows/title.yml'
           then

@@ -66,6 +66,8 @@ This runs everything that GitHub checks. [Rust guidelines](rust.md) explain the 
 
 GitHub runs these for pull requests, lint and tests on Windows, Linux and macOS. It keeps the dependencies it has built on `develop` and `master` for the next time. Releases are always built from the start.
 
+**CodeQL.** GitHub also looks for security problems with `.github/workflows/codeql.yml`. `.github/codeql/config.yml` leaves the tests out. For this to count, turn the default setup of CodeQL off once in the settings of the repository, under **Advanced Security**.
+
 **Empty lines.** Rust's formatter has no rule for the space between functions. `tests/together/spacing.rs` names the places where one is missing.
 
 **Screen sizes.** `tests/together/sizes.rs` draws the app on screens from 720p to 4K with every usual scaling. It fails when something sticks out or covers something else.
