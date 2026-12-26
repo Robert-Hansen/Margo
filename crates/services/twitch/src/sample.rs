@@ -64,6 +64,7 @@ impl Twitch {
                 id: i.to_string(),
                 user: (*name).into(),
                 name: (*name).into(),
+                login: name.to_lowercase(),
                 color: (*color).into(),
                 text: (*text).into(),
             })

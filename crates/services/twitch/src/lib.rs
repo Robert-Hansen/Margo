@@ -167,6 +167,11 @@ pub struct Twitch {
     pub typing: Option<Typing>,
     /// The widget that shows the messages to choose from.
     pub picking: Option<u64>,
+    pub back: Option<Back>,
+    /// Counts how often a button took a chat back to its newest message.
+    pub turn: u64,
+    /// The chats that the person cannot take part in.
+    pub bars: HashMap<String, Bar>,
     /// The channel that the raid page shows.
     pub target: Option<String>,
 }
@@ -215,6 +220,7 @@ impl Twitch {
                 "ads" => read(v, &mut self.ads),
                 "raid" => read(v, &mut self.raid),
                 "chat" => self.hear(v),
+                "barred" => self.bar(v),
                 "note" => self.say(v.as_str().unwrap_or_default()),
                 "face" => {
                     if let (Some(id), Some(art)) = (v["id"].as_str(), decode_art(v, FACE)) {

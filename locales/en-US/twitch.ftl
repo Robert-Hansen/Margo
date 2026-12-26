@@ -37,6 +37,16 @@ twitch-send = Send
 twitch-reply = Reply
 twitch-answer-to = Answer to { $name }
 twitch-time-out = Time out
+twitch-open-page = Open on Twitch
+twitch-timed-out = You are in a timeout here. Twitch does not say for how long.
+twitch-banned = You are banned from this chat
+twitch-chat-closed = Twitch does not show you this chat
+twitch-newest =
+    { $count ->
+        [0] Newest
+        [one] { $count } new message
+       *[other] { $count } new messages
+    }
 twitch-newer =
     { $count ->
         [one] { $count } newer message waits below

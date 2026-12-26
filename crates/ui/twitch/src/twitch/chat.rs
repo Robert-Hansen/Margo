@@ -57,12 +57,23 @@ impl View<'_> {
             Some(c) => c.name.clone(),
             None => login.clone(),
         };
+        let bar = self.t.barred(&login);
+        let shut = match bar {
+            Some(Bar::Banned) => Some(t!("twitch-banned")),
+            Some(Bar::Closed) => Some(t!("twitch-chat-closed")),
+            _ => None,
+        };
         if p.h < 250. {
-            return self.newest(p, &login, &name, channel);
+            return self.newest(p, &login, &name, channel, shut);
         }
-        let writes = self.acts() && self.t.ready();
+        let writes = self.acts() && self.t.ready() && shut.is_none();
         if writes && self.t.picking == Some(self.item.id) {
             return self.pick(p, &login, &messages);
+        }
+        // Its buttons need room.
+        let touch = writes && p.h >= 380.;
+        if let Some((line, after)) = self.t.held(&login).filter(|_| touch) {
+            return self.held(p, &login, line, after, mine);
         }
         let d = 60.;
         let id = channel.map_or("", |c| &c.id);
@@ -92,58 +103,135 @@ impl View<'_> {
         }
         let title = self.t.note.as_ref().map_or(name.as_str(), |n| &n.1);
         p.fit([d + 24., 6., end - d - 24., 48.], title, 34., ink(1.));
-        let top = TOP;
-        let bottom = p.h;
-        // Its buttons need room.
-        let touch = mine && writes && p.h >= 380.;
-        // Only the owner of a chat may delete from it.
-        let held = self.t.held(&login).filter(|_| touch);
-        if let Some((line, after)) = held {
-            self.held(p, &login, line, after, [top, bottom - BUTTON - 16.]);
+        if let Some(text) = shut {
+            let y = f32::midpoint(TOP, p.h) - 70.;
+            p.symbol([(p.w - 56.) / 2., y], 56., "caution", dim());
+            for (i, line) in flow(text, 30., 0., p.w - 16.).iter().enumerate() {
+                let y = y + 76. + i as f32 * 40.;
+                p.middle([8., y, p.w - 16., 40.], line, 30., ink(1.))
+            }
             return;
+        }
+        let mut area = [TOP, p.h];
+        if bar.is_some() {
+            area[1] -= self.timeout(p, &login)
         }
         let lines = self.t.lines(&login);
         if lines.is_empty() {
             let text = t!("twitch-chat-quiet");
-            p.middle([0., top, p.w, bottom - top], text, 30., dim())
+            p.middle([0., TOP, p.w, area[1] - TOP], text, 30., dim())
+        } else if self.still {
+            let lines: Vec<_> = lines.iter().collect();
+            self.messages(p, &login, &lines, area, touch)
+        } else {
+            self.log(p, &login, lines, area, touch)
         }
-        self.messages(p, &login, lines, [top, bottom], touch)
+    }
+
+    /// One message, and how high it is.
+    fn line(&self, p: &Pen, login: &str, line: &Line, touch: bool, most: f32) -> (El, f32) {
+        let w = p.w - 16.;
+        let said = Said::new(line, SIZE, w);
+        let high = if touch {
+            said.high().max(TOUCH - 12.) + 12.
+        } else {
+            said.high() + 16.
+        };
+        let mut part = Pen::part(p, p.w, high.min(most));
+        let start = ((high - said.high()) / 2.).max(0.);
+        said.draw(&mut part, 8., start, w);
+        let part = part.done().clip_rounded(20. * p.u);
+        if !touch {
+            return (part, high);
+        }
+        let (login, id) = (login.to_owned(), line.id.clone());
+        let key = format!("twitch-line-{}", line.id);
+        let part = self.touch(p, part, &line.text, &key, move |s| {
+            act(s, |hub| hub.twitch.hold(&login, &id))
+        });
+        (part, high)
     }
 
     /// As many messages as fit, the newest at the bottom.
-    fn messages(&self, p: &mut Pen, login: &str, lines: &[Line], area: [f32; 2], touch: bool) {
+    fn messages(&self, p: &mut Pen, login: &str, lines: &[&Line], area: [f32; 2], touch: bool) {
         let [top, mut y] = area;
-        let w = p.w - 16.;
         for (i, line) in lines.iter().rev().enumerate() {
-            let said = Said::new(line, SIZE, w);
-            let high = if touch {
-                said.high().max(TOUCH - 12.) + 12.
-            } else {
-                said.high() + 16.
-            };
+            let (part, high) = self.line(p, login, line, touch, y - top);
             // The newest one shows its start, even where there is no room for all of it.
             if y - high < top && i > 0 {
                 return;
             }
-            let mut part = Pen::part(p, p.w, high.min(y - top));
-            let start = ((high - said.high()) / 2.).max(0.);
-            said.draw(&mut part, 8., start, w);
             y -= high;
-            let part = part.done().clip_rounded(20. * p.u);
-            let part = if touch {
-                let (login, id) = (login.to_owned(), line.id.clone());
-                let key = format!("twitch-line-{}", line.id);
-                self.touch(p, part, &line.text, &key, move |s| {
-                    act(s, |hub| hub.twitch.hold(&login, &id))
-                })
-            } else {
-                part
-            };
             p.add(el().absolute(0., y.max(top) * p.u).child(part));
             if y < top {
                 return;
             }
         }
+    }
+
+    /// All messages. The newest stays in sight until a finger scrolls to older ones.
+    fn log(&self, p: &mut Pen, login: &str, lines: &[Line], [top, bottom]: [f32; 2], touch: bool) {
+        let room = bottom - top;
+        let all: Vec<_> = lines
+            .iter()
+            .map(|l| self.line(p, login, l, touch, f32::INFINITY))
+            .collect();
+        let whole: f32 = all.iter().map(|l| l.1).sum();
+        let mut y = (room - whole).max(0.);
+        let mut inside = el().size(p.w * p.u, whole.max(room) * p.u);
+        for (part, high) in all {
+            inside = inside.child(el().absolute(0., y * p.u).child(part));
+            y += high
+        }
+        let (id, channel) = (self.item.id, login.to_owned());
+        let list = col()
+            .size(p.w * p.u, room * p.u)
+            .scroll(rune::ScrollSpec::stick_bottom())
+            .scroll_edge_fade(40. * p.u)
+            .on_scroll_tail_gap_if(LINE * p.u, move |s: &mut Deck, away| {
+                let mut hub = s.links.lock().unwrap();
+                hub.twitch.scrolled(id, &channel, away)
+            })
+            .key(format!("twitch-chat-{id}-{}", self.t.turn))
+            .child(inside);
+        p.add(el().absolute(0., top * p.u).child(list));
+        let Some(newer) = self.t.newer(id, login) else {
+            return;
+        };
+        let name = t!("twitch-newest", count = newer);
+        let b = Button {
+            glyph: "disclosure",
+            name: &name,
+            fill: blue(),
+            key: "twitch-newest".into(),
+        };
+        let w = (width(&name, 30.) + 130.).min(p.w);
+        let area = [(p.w - w) / 2., bottom - 88., w, 80.];
+        self.button(p, area, &b, |s| act(s, |hub| hub.twitch.catch_up()))
+    }
+
+    /// Says that there is a timeout, until a tap or a message of the person. Returns how
+    /// much room it takes.
+    fn timeout(&self, p: &mut Pen, login: &str) -> f32 {
+        let text = t!("twitch-timed-out");
+        let lines = flow(text, 28., 0., p.w - 148.);
+        let h = (lines.len() as f32 * 38. + 24.).max(TOUCH);
+        let mut part = Pen::part(p, p.w, h);
+        part.fill([0., 0., p.w, h], 24., ink(0.32));
+        part.symbol([22., (h - 36.) / 2.], 36., "time", ink(0.95));
+        part.symbol([p.w - 52., (h - 30.) / 2.], 30., "close", dim());
+        let top = (h - lines.len() as f32 * 38.) / 2.;
+        for (i, line) in lines.iter().enumerate() {
+            let area = [76., top + i as f32 * 38., p.w - 140., 38.];
+            part.text(area, line, 28., ink(1.))
+        }
+        let login = login.to_owned();
+        let part = part.done().radius(24. * p.u);
+        let part = self.touch(p, part, text, "twitch-timed-out", move |s| {
+            act(s, |hub| hub.twitch.unbar(&login))
+        });
+        p.add(el().absolute(0., (p.h - h) * p.u).child(part));
+        h + 12.
     }
 
     /// A button beside the title, counted from the right.
@@ -225,8 +313,21 @@ impl View<'_> {
         self.list(p, "twitch-pick-list", [TOP, high], y - gap, parts)
     }
 
-    /// The chat stands still while one of its messages is touched.
-    fn held(&self, p: &mut Pen, login: &str, line: &Line, after: usize, [top, bottom]: [f32; 2]) {
+    /// A message that was touched, below what the same person wrote before. The chat waits.
+    fn held(&self, p: &mut Pen, login: &str, line: &Line, after: usize, mine: bool) {
+        let (top, bottom) = (TOP, p.h - BUTTON - 16.);
+        let close = t!("common-close");
+        self.corner(p, 0, "close", close, "twitch-held-close", |s| {
+            act(s, |hub| hub.twitch.held = None)
+        });
+        let mut room = p.w - CORNER - 32.;
+        if !line.login.is_empty() {
+            let page = t!("twitch-open-page");
+            let f = watch::open(&line.login);
+            self.corner(p, 1, "out", page, "twitch-person", f);
+            room -= CORNER + 12.
+        }
+        p.fit([4., 6., room, 48.], &line.name, 34., name_color(line));
         let w = p.w - 32.;
         let said = Said::new(line, SIZE, w);
         let mut y = bottom;
@@ -250,16 +351,21 @@ impl View<'_> {
         );
         p.add(el().absolute(0., y * p.u).child(part));
         let lines = self.t.lines(login);
-        let older = lines.len() - after - 1;
-        // Those before it cannot be touched now.
+        let older = &lines[..lines.len() - after - 1];
+        let older: Vec<_> = older.iter().filter(|l| l.user == line.user).collect();
         if y - 8. > top + LINE {
-            self.messages(p, login, &lines[..older], [top, y - 8.], false)
+            self.messages(p, login, &older, [top, y - 8.], false)
         }
+        // Only the owner of a chat may delete from it.
         let own = line.user == self.t.me.id;
         let user = json!({"op":"timeout","user":line.user});
         let gone = json!({"op":"delete","message":line.id});
         let (channel, to) = (login.to_owned(), (line.id.clone(), line.name.clone()));
-        let n = if own { 2. } else { 3. };
+        let n = match (mine, own) {
+            (false, _) => 1.,
+            (true, true) => 2.,
+            (true, false) => 3.,
+        };
         let w = (p.w - 16. * (n - 1.)) / n;
         let y = bottom + 16.;
         let button = |glyph, name, fill, key: &str| Button {
@@ -272,6 +378,9 @@ impl View<'_> {
         self.button(p, [0., y, w, BUTTON], &reply, move |s| {
             act(s, |hub| hub.twitch.write(&channel, Some(to.clone())))
         });
+        if !mine {
+            return;
+        }
         let send = |v: Value| {
             move |s: &mut Deck| {
                 act(s, |hub| {
@@ -289,7 +398,14 @@ impl View<'_> {
     }
 
     /// Only the last message, for a low widget.
-    fn newest(&self, p: &mut Pen, login: &str, name: &str, channel: Option<&Channel>) {
+    fn newest(
+        &self,
+        p: &mut Pen,
+        login: &str,
+        name: &str,
+        channel: Option<&Channel>,
+        shut: Option<&str>,
+    ) {
         let d = 88_f32.min(p.h - 24.);
         let id = channel.map_or("", |c| &c.id);
         self.face(p, [8., (p.h - d) / 2.], d, id, name, true);
@@ -299,6 +415,9 @@ impl View<'_> {
         }
         let x = d + 40.;
         let w = end - x;
+        if let Some(text) = shut {
+            return p.fit([x, 0., w, p.h], text, 32., dim());
+        }
         let Some(line) = self.t.lines(login).last() else {
             return p.fit([x, 0., w, p.h], t!("twitch-chat-quiet"), 32., dim());
         };

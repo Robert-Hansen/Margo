@@ -189,8 +189,14 @@ fn a_message_can_be_answered_and_taken_away() {
 #[test]
 fn only_the_own_chat_can_be_tidied() {
     let mut rt = run(watching);
-    let line = key(&rt, 1, "twitch-line-7");
-    assert!(rt.find(&line).is_none());
+    tap(&mut rt, 1, "twitch-line-7");
+    for own in ["twitch-delete", "twitch-timeout"] {
+        assert!(rt.find(&key(&rt, 1, own)).is_none())
+    }
+    for all in ["twitch-reply", "twitch-person"] {
+        assert!(rt.find(&key(&rt, 1, all)).is_some())
+    }
+    tap(&mut rt, 1, "twitch-held-close");
     tap(&mut rt, 1, "twitch-pick");
     tap(&mut rt, 1, "twitch-say-0");
     let last = orders(&rt).pop().unwrap();
@@ -300,6 +306,96 @@ fn a_raid_can_go_to_the_last_channel() {
     testing::reach(&mut rt, &last);
     let target = rt.state.links.lock().unwrap().twitch.target.clone();
     assert_eq!(target.as_deref(), Some("c29"));
+}
+
+/// A chat with more messages than fit.
+fn long_chat() -> Twitch {
+    let mut t = Twitch::sample();
+    let lines = t.chats.get_mut("bramble").unwrap();
+    let first = lines[0].clone();
+    let line = |i| Line {
+        id: format!("m{i}"),
+        ..first.clone()
+    };
+    *lines = (0..80).map(line).collect();
+    t
+}
+
+fn frames(rt: &mut rune::Runtime<Deck>) {
+    for _ in 0..40 {
+        rt.frame(0.016);
+    }
+}
+
+/// A message comes in from Twitch.
+fn say(rt: &mut rune::Runtime<Deck>, id: &str, user: &str) {
+    let line = json!({"id":id,"user":user,"name":"pip","text":"hi"});
+    let v = json!({"chat":{"channel":"bramble","line":line}});
+    rt.update(move |s, _| s.links.lock().unwrap().twitch.receive(&v));
+    frames(rt)
+}
+
+#[test]
+fn a_chat_scrolls_and_goes_back_to_the_newest() {
+    let s = alone(kinds::TWITCH_CHAT, 16, 12, long_chat());
+    let id = s.layouts[0][0].id;
+    s.work.set(id, "bramble".into(), 0);
+    let mut rt = show(s);
+    frames(&mut rt);
+    let line = |id: &str| format!("twitch-line-{id}");
+    let shown = |rt: &rune::Runtime<Deck>, id: &str| {
+        let at = rt.find(&key(rt, 0, &line(id)));
+        at.is_some_and(|(_, y)| (100. ..720.).contains(&y))
+    };
+    let newer = |rt: &rune::Runtime<Deck>| {
+        let hub = rt.state.links.lock().unwrap();
+        hub.twitch.newer(id, "bramble")
+    };
+    assert!(shown(&rt, "m79") && !shown(&rt, "m20"));
+    say(&mut rt, "n0", "7");
+    assert!(shown(&rt, "n0"), "it follows");
+    assert_eq!(newer(&rt), None);
+    let old = key(&rt, 0, &line("m20"));
+    rt.update(move |_, tx| tx.scroll_into_view(old));
+    frames(&mut rt);
+    assert_eq!(newer(&rt), Some(0));
+    say(&mut rt, "n1", "7");
+    assert!(shown(&rt, "m20") && !shown(&rt, "n1"), "it waits");
+    assert_eq!(newer(&rt), Some(1));
+    tap(&mut rt, 0, "twitch-newest");
+    frames(&mut rt);
+    assert!(shown(&rt, "n1"));
+    assert_eq!(newer(&rt), None);
+}
+
+#[test]
+fn a_chat_shows_a_timeout_and_a_ban() {
+    let s = alone(kinds::TWITCH_CHAT, 16, 12, long_chat());
+    let id = s.layouts[0][0].id;
+    s.work.set(id, "bramble".into(), 0);
+    let me = s.links.lock().unwrap().twitch.me.id.clone();
+    let mut rt = show(s);
+    let bar = |rt: &mut rune::Runtime<Deck>, how: &str| {
+        let v = json!({"barred":{"channel":"bramble","how":how}});
+        rt.update(move |s, _| s.links.lock().unwrap().twitch.receive(&v));
+        frames(rt)
+    };
+    let has = |rt: &rune::Runtime<Deck>, name: &str| rt.find(&key(rt, 0, name)).is_some();
+    bar(&mut rt, "timeout");
+    assert!(has(&rt, "twitch-timed-out") && has(&rt, "twitch-pick"));
+    // A new connection does not end it, a message of the person does.
+    bar(&mut rt, "open");
+    assert!(has(&rt, "twitch-timed-out"));
+    say(&mut rt, "n0", &me);
+    assert!(!has(&rt, "twitch-timed-out"));
+    bar(&mut rt, "timeout");
+    tap(&mut rt, 0, "twitch-timed-out");
+    assert!(!has(&rt, "twitch-timed-out"));
+    bar(&mut rt, "banned");
+    bar(&mut rt, "timeout");
+    assert!(!has(&rt, "twitch-pick") && !has(&rt, "twitch-timed-out"));
+    bar(&mut rt, "open");
+    assert!(has(&rt, "twitch-pick"));
 }
 
 #[test]

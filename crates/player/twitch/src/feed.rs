@@ -243,7 +243,7 @@ pub fn chat(kind: &str, e: &Value) -> Option<Value> {
     let mut v = match kind {
         "channel.chat.message" => json!({"line":{
             "id":e["message_id"], "user":e["chatter_user_id"], "name":e["chatter_user_name"],
-            "color":text(&e["color"]), "text":e["message"]["text"],
+            "login":e["chatter_user_login"], "color":text(&e["color"]), "text":e["message"]["text"],
         }}),
         "channel.chat.message_delete" => json!({"gone":e["message_id"]}),
         "channel.chat.clear_user_messages" => json!({"silenced":e["target_user_id"]}),
@@ -374,9 +374,9 @@ mod tests {
         let said = chat(
             "channel.chat.message",
             &json!({"broadcaster_user_login":"kim","message_id":"m","chatter_user_id":"7",
-                "chatter_user_name":"Pip","color":"","message":{"text":"hi"}}),
+                "chatter_user_name":"Pip","chatter_user_login":"pip","color":"","message":{"text":"hi"}}),
         );
-        let line = json!({"id":"m","user":"7","name":"Pip","color":"","text":"hi"});
+        let line = json!({"id":"m","user":"7","name":"Pip","login":"pip","color":"","text":"hi"});
         assert_eq!(said, Some(json!({"channel":"kim","line":line})));
         assert!(chat("channel.follow", &json!({})).is_none());
     }

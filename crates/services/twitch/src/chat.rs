@@ -3,7 +3,8 @@ use super::*;
 
 /// How many messages of a chat are kept.
 const LINES: usize = 80;
-/// While one is touched, the ones after it wait. Not without end, though.
+/// While one is touched or somebody reads older ones, the new ones wait. Not without end,
+/// though.
 const WAITING: usize = 400;
 /// The longest message that Twitch takes.
 pub const LETTERS: usize = 500;
@@ -15,6 +16,8 @@ pub struct Line {
     /// The id of who wrote it.
     pub user: String,
     pub name: String,
+    /// The name in addresses.
+    pub login: String,
     /// The colour of the name, such as `#1D5FA8`. Many people have none.
     pub color: String,
     pub text: String,
@@ -26,6 +29,25 @@ pub struct Held {
     pub channel: String,
     pub id: String,
     pub at: Instant,
+}
+
+/// A chat that was scrolled away from its newest message.
+#[derive(Clone)]
+pub struct Back {
+    /// The widget.
+    pub widget: u64,
+    /// The newest message when the scrolling began.
+    pub last: String,
+}
+
+/// Why the person cannot take part in a chat.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Bar {
+    /// It can be read. Twitch does not say how long a timeout lasts.
+    Timeout,
+    Banned,
+    /// Twitch does not show it, and gives no reason.
+    Closed,
 }
 
 /// A message that is being written on the display.
@@ -108,6 +130,10 @@ impl Twitch {
             && let Ok(line) = serde_json::from_value::<Line>(v["line"].clone())
             && !lines.iter().any(|l| l.id == line.id)
         {
+            // Who can write again is not barred any more.
+            if line.user == self.me.id {
+                self.bars.remove(channel);
+            }
             lines.push(line)
         }
         if let Some(id) = v["gone"].as_str() {
@@ -120,7 +146,8 @@ impl Twitch {
             lines.clear()
         }
         let held = self.held.as_ref().filter(|h| h.channel == channel);
-        let most = if held.is_some() { WAITING } else { LINES };
+        let waits = held.is_some() || self.back.is_some();
+        let most = if waits { WAITING } else { LINES };
         lines.drain(..lines.len().saturating_sub(most));
         if held.is_some_and(|h| !lines.iter().any(|l| l.id == h.id)) {
             self.held = None
@@ -152,6 +179,62 @@ impl Twitch {
         let lines = self.lines(login);
         let at = lines.iter().position(|l| l.id == held.id)?;
         Some((&lines[at], lines.len() - at - 1))
+    }
+
+    pub(crate) fn bar(&mut self, v: &Value) {
+        let channel = v["channel"].as_str().unwrap_or_default();
+        let known = self.bars.get(channel).copied();
+        let bar = match v["how"].as_str() {
+            // A ban counts more.
+            Some("timeout") if known != Some(Bar::Banned) => Bar::Timeout,
+            Some("banned") => Bar::Banned,
+            Some("closed") if known != Some(Bar::Banned) => Bar::Closed,
+            Some("open") if known != Some(Bar::Timeout) => {
+                self.bars.remove(channel);
+                return;
+            }
+            _ => return,
+        };
+        self.bars.insert(channel.into(), bar);
+    }
+
+    /// Why the person cannot take part in a chat.
+    pub fn barred(&self, login: &str) -> Option<Bar> {
+        self.bars.get(self.login(login)).copied()
+    }
+
+    /// The person has seen that there is a timeout.
+    pub fn unbar(&mut self, login: &str) {
+        let login = self.login(login).to_owned();
+        self.bars.remove(&login);
+    }
+
+    /// A chat was scrolled away from its newest message, or is there again. Returns whether
+    /// that is news.
+    pub fn scrolled(&mut self, widget: u64, login: &str, away: bool) -> bool {
+        let known = self.back.as_ref().is_some_and(|b| b.widget == widget);
+        if away == known {
+            return false;
+        }
+        let last = self.lines(login).last();
+        self.back = last.filter(|_| away).map(|l| Back {
+            widget,
+            last: l.id.clone(),
+        });
+        true
+    }
+
+    /// How many messages came since a chat was scrolled away. None when it was not.
+    pub fn newer(&self, widget: u64, login: &str) -> Option<usize> {
+        let back = self.back.as_ref().filter(|b| b.widget == widget)?;
+        let lines = self.lines(login).iter().rev();
+        Some(lines.take_while(|l| l.id != back.last).count())
+    }
+
+    /// Shows the newest message again.
+    pub fn catch_up(&mut self) {
+        self.back = None;
+        self.turn += 1
     }
 
     pub fn write(&mut self, channel: &str, reply: Option<(String, String)>) {

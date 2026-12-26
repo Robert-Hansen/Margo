@@ -12,6 +12,8 @@ const CHAT: [&str; 4] = [
     "channel.chat.clear_user_messages",
     "channel.chat.clear",
 ];
+/// The topic that shows whether the person may read a chat.
+const MESSAGES: &str = CHAT[0];
 const EVENTS: [&str; 5] = [
     "channel.subscribe",
     "channel.subscription.message",
@@ -136,6 +138,7 @@ impl Worker {
                 }
             }
         }
+        let mut bars = Vec::new();
         for topic in wanted {
             if self.line.made.contains_key(&topic) || self.line.refused.contains(&topic) {
                 continue;
@@ -147,15 +150,54 @@ impl Worker {
             match api.call(&Method::POST, "eventsub/subscriptions", &[], Some(&body)) {
                 Ok(v) => {
                     let id = v["data"][0]["id"].as_str().unwrap_or_default();
+                    if topic.kind == MESSAGES {
+                        bars.push((topic.channel.clone(), "open"))
+                    }
                     self.line.made.insert(topic, id.into());
                 }
-                Err(Why::Refused(..)) => {
+                Err(Why::Refused(status, _)) => {
+                    if topic.kind == MESSAGES && status == 403 {
+                        bars.push((topic.channel.clone(), "closed"))
+                    }
                     self.line.refused.insert(topic);
                 }
                 Err(why) => return Err(why),
             }
         }
+        for (channel, how) in bars {
+            self.bar_id(&channel, how)
+        }
         Ok(())
+    }
+
+    /// Tells the app whether the person may take part in a chat.
+    pub(crate) fn bar(&self, login: &str, how: &str) {
+        self.say("barred", json!({"channel":login,"how":how}))
+    }
+
+    fn bar_id(&self, id: &str, how: &str) {
+        if let Some((login, _)) = self.known.iter().find(|(_, u)| u["id"] == id) {
+            self.bar(login, how)
+        }
+    }
+
+    /// Twitch ended a topic. After a ban, asking again would not help.
+    fn revoked(&mut self, v: &Value) {
+        let id = v["id"].as_str().unwrap_or_default();
+        let over: Vec<_> = self
+            .line
+            .made
+            .extract_if(.., |_, made| made == id)
+            .collect();
+        if v["status"] != "chat_user_banned" {
+            return;
+        }
+        for (topic, _) in over {
+            if topic.kind == MESSAGES {
+                self.bar_id(&topic.channel, "banned")
+            }
+            self.line.refused.insert(topic);
+        }
     }
 
     fn open(&mut self, url: &str, moves: bool) -> Result<(), Why> {
@@ -209,10 +251,7 @@ impl Worker {
                 }
             }
             Some("notification") => self.notice(&m),
-            Some("revocation") => {
-                let id = m["payload"]["subscription"]["id"].as_str();
-                self.line.made.retain(|_, made| Some(made.as_str()) != id)
-            }
+            Some("revocation") => self.revoked(&m["payload"]["subscription"]),
             _ => {}
         }
     }
@@ -230,6 +269,12 @@ impl Worker {
             .as_str()
             .unwrap_or_default();
         let event = &m["payload"]["event"];
+        // Twitch says the same for a timeout and a ban. After a ban it also ends the topics.
+        let mine = |me: &Me| event["target_user_id"] == me.id.as_str();
+        if kind == "channel.chat.clear_user_messages" && self.me.as_ref().is_some_and(mine) {
+            let login = event["broadcaster_user_login"].as_str();
+            self.bar(login.unwrap_or_default(), "timeout")
+        }
         if let Some(chat) = feed::chat(kind, event) {
             self.say("chat", chat)
         } else if self.feed.receive(kind, event) {

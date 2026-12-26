@@ -4,7 +4,7 @@ use super::*;
 use chrono::{Local, TimeZone};
 use language::dates::Written;
 
-fn open(login: &str) -> impl Fn(&mut Deck) + 'static {
+pub fn open(login: &str) -> impl Fn(&mut Deck) + 'static {
     let url = format!("https://www.twitch.tv/{login}");
     move |_| platform::open_link(&url)
 }

@@ -100,7 +100,9 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 **Good to know**
 
 - Choose the channel of a chat or streamer on the right side of the main window. A chat without one is your own.
-- In your own chat, tap a message to answer it, delete it or give its writer a break of ten minutes. The chat waits meanwhile.
+- Scroll a chat with a finger to read older messages. A button takes you back to the newest.
+- Tap a message to see what else its writer said, answer it or open their page on Twitch. In your own chat you can also delete it or give the writer a break of ten minutes. The chat waits meanwhile.
+- A chat says so when you are in a timeout there, or banned from it.
 - The button in the corner of a chat opens your messages. Add your own in the main window. Each chat keeps up to 30.
 - Write your own questions for polls in the main window. Each widget keeps up to eight.
 - Running ads, ending a poll and saying who was right take two taps. A raid takes a long press, and Twitch then counts down before your viewers leave.

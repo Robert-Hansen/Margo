@@ -250,6 +250,10 @@ fn a_chat_is_followed_even_when_the_line_moves() {
             says(&mut second, &said)
         }
         wait.recv().unwrap();
+        let mut over = message("revocation", &Value::Null);
+        over["payload"]["subscription"] = json!({"id":"s","status":"chat_user_banned"});
+        says(&mut second, &over);
+        wait.recv().unwrap();
     });
     let (orders, told) = work(places(&web, &socket), KNOWN);
     orders.send(json!({"op":"open","app":"x","wants":{"chats":["nova"]}}));
@@ -273,6 +277,9 @@ fn a_chat_is_followed_even_when_the_line_moves() {
     );
     orders.send(json!({"op":"marker"}));
     assert_eq!(hear(&told, "note"), "Works only while you are live");
+    go.send(()).unwrap();
+    let banned = json!({"channel":"nova","how":"banned"});
+    assert_eq!(hear(&told, "barred"), banned);
     go.send(()).unwrap();
     server.join().unwrap();
 }

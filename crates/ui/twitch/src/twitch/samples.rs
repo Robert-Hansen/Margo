@@ -91,6 +91,19 @@ pub fn picking(s: &mut Deck) {
     s.links.lock().unwrap().twitch.picking = Some(id)
 }
 
+/// Chats: a usual one, a timeout, a ban and somebody who was touched.
+pub fn chats(s: &mut Deck) {
+    let mut t = Twitch::sample();
+    t.bars.insert("nova".into(), Bar::Timeout);
+    t.bars.insert("pixelfern".into(), Bar::Banned);
+    t.hold("bramble", "6");
+    let place = |i: i32| (kinds::TWITCH_CHAT, [i * 12, 0, 12, 12]);
+    with(s, t, &[0, 1, 2, 3].map(place));
+    for (i, login) in ["otto", "nova", "pixelfern", "bramble"].iter().enumerate() {
+        choose(s, i, login)
+    }
+}
+
 /// The settings of a chat and of the questions, beside the display.
 pub fn chat_settings(s: &mut Deck) {
     streaming(s);

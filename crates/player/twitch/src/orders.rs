@@ -159,8 +159,15 @@ impl Worker {
         let v = self.do_it(Method::POST, "chat/messages", &[], Some(&body))?;
         let sent = &v["data"][0];
         if sent["is_sent"] == false {
-            let why = sent["drop_reason"]["message"].as_str();
-            self.note(why.unwrap_or(t!("player-twitch-not-sent")))
+            let why = &sent["drop_reason"];
+            match why["code"].as_str() {
+                Some("user_timed_out") => self.bar(login, "timeout"),
+                Some("user_banned") => self.bar(login, "banned"),
+                _ => {
+                    let text = why["message"].as_str();
+                    self.note(text.unwrap_or(t!("player-twitch-not-sent")))
+                }
+            }
         }
         Ok(())
     }

@@ -37,6 +37,16 @@ twitch-send = Send
 twitch-reply = Svar
 twitch-answer-to = Svar til { $name }
 twitch-time-out = Udeluk 10 min
+twitch-open-page = Åbn på Twitch
+twitch-timed-out = Du har fået en timeout her. Twitch siger ikke, hvor længe den varer.
+twitch-banned = Du er udelukket fra denne chat
+twitch-chat-closed = Twitch viser dig ikke denne chat
+twitch-newest =
+    { $count ->
+        [0] Nyeste
+        [one] { $count } ny besked
+       *[other] { $count } nye beskeder
+    }
 twitch-newer =
     { $count ->
         [one] { $count } nyere besked venter nedenfor
