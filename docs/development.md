@@ -13,7 +13,15 @@
 
 ## Build
 
-You need [Rust](https://rustup.rs), and on Windows [Git](https://git-scm.com), which brings Bash. Rustup installs the right version of Rust by itself.
+You need [Git](https://git-scm.com) and [Rust](https://rustup.rs) on every system, and one thing more:
+
+| System | Also needed |
+| --- | --- |
+| **Windows** | [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**. Run the commands in **Git Bash**, which comes with Git |
+| **macOS** | Apple's command line tools: `xcode-select --install` |
+| **Linux** | [A few packages](#linux-packages) |
+
+Rustup installs the right version of Rust by itself.
 
 ```sh
 bash scripts/bundle.sh
@@ -31,8 +39,6 @@ Margo runs once for each settings folder, so a build shows the window of a Margo
 ```sh
 MARGO_SETTINGS=target/settings target/Margo-debug/margo
 ```
-
-Windows also needs the Visual Studio Build Tools with the Windows SDK.
 
 ## Linux packages
 
