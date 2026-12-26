@@ -69,7 +69,7 @@ impl Session {
         let elapsed = last
             .duration_since(self.taps[self.taps.len() - 1 - beats])
             .as_secs_f32();
-        (elapsed > 0.).then(|| 60. * beats as f32 / elapsed)
+        (elapsed > 0.).then_some(60. * beats as f32 / elapsed)
     }
 }
 
