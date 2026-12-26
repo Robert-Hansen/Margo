@@ -16,6 +16,7 @@ lights-title = Lights
 lights-none = No lights found
 lights-connect-help = Connect Philips Hue or Home Assistant.
 lights-all-off = All off
+lights-none-on = All off
 lights-lit = { $lit } on
 lights-all-on = All on
 

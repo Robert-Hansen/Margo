@@ -68,7 +68,7 @@ editor-in-place-of = I stedet for { $widget }
 editor-in-place-help = Vælg hvilken
 editor-on-new = På en ny skærm
 editor-on-new-help = Alene indtil videre
-editor-add-to-new = Tilføj til en ny skærm
+editor-add-to-new = Føj til en ny skærm
 
 ## Editing on the display
 

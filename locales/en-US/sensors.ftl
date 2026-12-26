@@ -52,7 +52,7 @@ sensors-uptime = Uptime  { $hours }h { $minutes }m
 
 ## Settings of sensors
 
-sensors-free-area = Free a { $width } × 4 area or remove a nearby widget, then try again.
+sensors-free-area = Free an area of { $width } × 4 or remove a nearby widget, then try again.
 sensors-add = Add sensor
 sensors-gauge = Gauge
 sensors-value = Value
@@ -102,7 +102,7 @@ sensors-thresholds = Thresholds
 sensors-thresholds-count = Thresholds · { $n }
 sensors-threshold-numeric = Enter a numeric threshold
 sensors-threshold-finite = Enter a finite number
-sensors-threshold-distinct = Choose a distinct value with low limits below high limits
+sensors-threshold-distinct = Choose a value that is not used yet, and keep low limits below high ones
 sensors-back = Back to sensors
 sensors-above = At or above
 sensors-below = At or below

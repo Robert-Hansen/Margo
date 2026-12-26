@@ -13,7 +13,7 @@ shortcuts-more = { $count ->
        *[other] { $count } handlinger mere uden genvej
     }
 shortcuts-add = +  Tilføj
-shortcuts-restore = Hold for at gendanne standard
+shortcuts-restore = Hold nede for at gendanne standard
 shortcuts-profile = Skift til profilen { $name }
 shortcuts-show = Vis genveje
 

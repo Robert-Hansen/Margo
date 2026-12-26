@@ -2,12 +2,12 @@
 
 ## Messages
 
-window-no-monitor-id = Displayets id mangler
+window-no-monitor-id = Margo kan ikke genkende dette display. Tag stikket ud, og tilslut det igen.
 
 window-overlay-not-saved = Kunne ikke gemme, om widgets vises
 window-display-number = Display { $number }
-window-minimize = Minimer
-window-maximize = Maksimer
+window-minimize = Minimér
+window-maximize = Maksimér
 window-dismiss = Luk notifikation
 window-no-display = Intet display tilsluttet
 window-show-overlay = Vis widgets på displayet

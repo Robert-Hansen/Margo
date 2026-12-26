@@ -26,7 +26,7 @@ connections-not-saved = Kunne ikke gemme dine forbindelser
 connections-looking = Ikke fundet. Margo leder videre.
 connections-stopped = Ikke fundet. Margo er holdt op med at lede.
 connections-enter-password = Indtast adgangskode
-connections-enter-token = Indtast token
+connections-enter-token = Indtast adgangstoken
 connections-change-link = Skift link
 connections-sign-in = Log ind
 connections-overlay-on = Vis widgets
@@ -90,7 +90,7 @@ connections-no-answer-help = Tjek, at den kører, og prøv igen.
 
 ## Discord
 
-connections-discord-about = Se dit opkald, slå lyden fra og deltag i kanaler.
+connections-discord-about = Se dit opkald, slå mikrofonen fra, og deltag i kanaler.
 connections-discord-words = stemme chat mikrofon venner opkald
 connections-discord-step1 = Start Discord på denne computer.
 connections-discord-step2 = Tryk på Forbind her.
@@ -136,14 +136,14 @@ connections-hue-none-help = Tjek, at den har strøm og er på samme netværk som
 connections-hue-late = Der blev ikke trykket på knappen i tide
 connections-hue-late-help = Tryk på Prøv igen, og derefter på den runde knap på din bridge.
 connections-home-step1 = Åbn din profil i Home Assistant, og derefter Sikkerhed.
-connections-home-step2 = Lav et langtidsholdbart token.
+connections-home-step2 = Lav et langtidsholdbart adgangstoken.
 connections-home-step3 = Kopiér det til feltet her.
 connections-home-address = Den adresse, du åbner i din browser.
 connections-home-address-start = Start adressen med http:// eller https://, og brug https:// uden for dit hjem.
 connections-home-token-hint = Fra din profilside
 connections-home-busy = Leder efter Home Assistant
-connections-home-refused = Tokenet blev afvist.
-connections-home-refused-help = Home Assistant afviste tokenet. Lav et nyt, og kopiér det hele.
+connections-home-refused = Adgangstokenet blev afvist.
+connections-home-refused-help = Home Assistant afviste adgangstokenet. Lav et nyt, og kopiér det hele.
 connections-home-lost = Home Assistant svarer ikke
 connections-home-lost-help = Tjek adressen, og at Home Assistant kører.
 

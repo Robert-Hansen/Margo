@@ -32,7 +32,7 @@ common-rename = Omdøb
 common-display = Display
 common-theme = Tema
 common-set-up = Sæt op
-common-no-matches = Ingen match
+common-no-matches = Ingen resultater
 common-delete-name = Slet { $name }
 common-now = Nu
 common-download = Download
@@ -104,7 +104,7 @@ common-clear = Ryd
 ## The page
 
 common-automatic = Automatisk
-common-duplicate = Dupliker
+common-duplicate = Duplikér
 
 ## Start and tray
 

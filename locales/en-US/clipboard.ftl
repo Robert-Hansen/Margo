@@ -1,6 +1,6 @@
 ### Clipboard history.
 
-clipboard-copied-help = Copied. Paste it with Ctrl+V.
+clipboard-copied-help = Copied. Paste it with { $key }+V.
 clipboard-not-copied = Could not copy it
 clipboard-off = Clipboard history is off
 clipboard-off-help = Shows the last texts you copied.

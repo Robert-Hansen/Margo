@@ -134,7 +134,7 @@ It builds Margo, takes about a quarter of an hour, and ends with a list of pictu
 | `showcase.py list` | The names |
 
 - The screens are short lines at the top of `scripts/showcase.py`, the touches are in `scripts/showcase_live.py`.
-- `crates/app/src/shows.rs` fills them with made up apps, songs and people. Your own settings, apps and clipboard are never in a picture. Only the icons of the example apps come from your computer.
+- `crates/app/src/shows.rs` fills them with made-up apps, songs and people. Your own settings, apps and clipboard are never in a picture. Only the icons of the example apps come from your computer.
 - Release builds do not contain any of this.
 
 ## Licenses
@@ -192,7 +192,7 @@ A wrong title that slipped through can be corrected in the draft of the release.
 Use `margo_log` to log a change or an error by part. Write English and omit names, paths,
 links, account details and private values.
 
-`MARGO_RELEASE` holds the release tag at build time. The updater recognizes the four asset
+`MARGO_RELEASE` holds the release tag at build time. The updater recognizes the asset
 names in `.github/workflows/release.yml` and `SHA256SUMS.txt`. Keep these names stable for
 installed versions. The settings folder's `update/` directory holds a pending download
 and replacement order. It also holds the previous programs until an update passes its trial.

@@ -11,7 +11,7 @@ media-layout-numbers = Tal
 media-layout-danish = Dansk · Æ Ø Å
 media-layout-norwegian = Norsk · Ø Æ Å
 media-layout-swedish = Svensk / finsk · Å Ä Ö
-media-search-layouts = Søg layouts
+media-search-layouts = Søg i layouts
 
 ## Media keys
 
@@ -43,7 +43,7 @@ media-recent = Seneste ({ $count })
 media-choose-file = Vælg fil
 media-choose-images = Vælg billeder
 media-formats = PNG, JPEG, WebP, GIF, MP4, MOV eller M4V
-media-choose-several = Vælg flere billeder med Ctrl eller Shift.
+media-choose-several = Vælg flere billeder med { $key } eller Shift.
 media-choose-replacement = Filen findes ikke. Vælg en anden.
 media-images-chosen =
     { $count ->
