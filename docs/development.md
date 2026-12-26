@@ -91,6 +91,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | `rebuild.sh` | Times how long a small change takes to build |
 | `load.sh` | Shows how much processor and memory a running Margo needs |
 | `local-music.sh` | Starts Margo with a folder of your own music |
+| `languages.sh` | Counts what is translated, for [Languages](languages.md) |
 | `title.sh` | Checks the title of a pull request |
 | `nightly.sh` | Tags the nightly build. GitHub runs it |
 | `showcase.py` | Makes the [pictures](#pictures). It is in Python because it edits images |
