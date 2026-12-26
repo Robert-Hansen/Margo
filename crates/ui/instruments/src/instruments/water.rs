@@ -164,15 +164,12 @@ impl Water<'_> {
     fn words(&self, [size, below]: Point, width: f32) -> El {
         let Part { s, id, .. } = *self.p;
         let count = self.glasses.to_string();
+        let note = note(self.drink, self.glasses, self.goal);
+        let below = small_enough(&note, below, width);
         col()
             .center()
             .child(updates::value(s, id, 0, count, size, ink(1.)))
-            .child(fitted(
-                &note(self.drink, self.glasses, self.goal),
-                below,
-                width,
-                ink(0.92),
-            ))
+            .child(label(note, below, ink(0.92)))
     }
 
     fn pill(&self, key: &str, name: &str, w: f32, u: f32, update: fn(&mut Session)) -> El {
