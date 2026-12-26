@@ -1,5 +1,50 @@
 use crate::*;
 
+#[test]
+fn a_paused_player_draws_only_news() {
+    use margo_app::ytm::Playback;
+
+    let mut s = init();
+    s.ytm.open = true;
+    s.ytm.playback = Playback::Paused;
+    assert!(ytm::frame_delay(&s.ytm) > 0, "it still listens");
+    assert!(!window::hear(&mut s));
+    s.ytm.playback = Playback::Playing;
+    assert!(window::hear(&mut s));
+}
+
+#[test]
+fn lyrics_draw_only_the_next_line() {
+    use margo_app::ytm::Playback;
+
+    let mut s = init();
+    s.ytm.verse = true;
+    s.ytm.playback = Playback::Playing;
+    s.ytm.timed = vec![(0, "one".into()), (5000, "two".into())];
+    window::hear(&mut s);
+    s.ytm.ms = 4000;
+    assert!(!window::hear(&mut s));
+    s.ytm.ms = 5000;
+    assert!(window::hear(&mut s));
+    assert!(!window::hear(&mut s));
+}
+
+#[test]
+fn a_message_that_goes_is_drawn() {
+    let mut s = init();
+    s.voice.messages.push(voice::Message {
+        at: Instant::now()
+            .checked_sub(Duration::from_secs(600))
+            .unwrap(),
+        serial: 1,
+        title: "A".into(),
+        body: String::new(),
+        icon: None,
+    });
+    assert!(window::hear(&mut s));
+    assert!(!window::hear(&mut s));
+}
+
 fn monitor(name: &str, size: (u32, u32), primary: bool) -> rune::Display {
     rune::Display {
         id: None,

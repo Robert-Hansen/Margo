@@ -7,7 +7,8 @@ pub struct Page {
     pub wide: f32,
     pub high: f32,
     size: [f32; 2],
-    unit: f32,
+    /// How many dots of the display one of these units has.
+    pub unit: f32,
     /// Seconds that only the place of the time follows. In a picture that stands still it wanders
     /// too, by a step each minute.
     minute: f64,

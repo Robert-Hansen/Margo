@@ -121,6 +121,9 @@ They check that nothing sticks out or covers something else. When there is littl
 ## Updates
 
 Windows installations made with Margo Setup use the installer. Portable Windows builds
-and the released Linux and macOS bundles replace the programs in their folder. That folder
+and the released `.tar.gz` for Linux and macOS replace the programs in their folder. That folder
 must be writable to update from within Margo. On macOS it is inside `Margo.app`. Finder still
 shows the version from the `.dmg` after that, and **About** the real one.
+
+The `.deb`, `.rpm`, Arch package and AppImage do not update themselves. Margo says when there
+is a new version and links to it. Install that one over the old one.

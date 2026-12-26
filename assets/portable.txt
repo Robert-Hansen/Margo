@@ -1,0 +1,2 @@
+This file makes Margo portable: it keeps its settings in the folder "data" beside it.
+Delete this file, and Margo uses the settings of your user account instead.

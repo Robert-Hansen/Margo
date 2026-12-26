@@ -1,0 +1,74 @@
+# The .deb, .rpm and Arch package. scripts/linux.sh makes them with nfpm.
+name: margo
+arch: amd64
+version: ${VERSION}
+release: "1"
+section: utils
+maintainer: Robert Hansen <Robert-Hansen@users.noreply.github.com>
+description: Widgets for a second, often small and touchable, display.
+homepage: https://github.com/Robert-Hansen/Margo
+license: GPL-3.0-only
+contents:
+  - src: target/Margo-release/margo
+    dst: /usr/lib/margo/margo
+    file_info: { mode: 0755 }
+  - src: target/Margo-release/margo-player
+    dst: /usr/lib/margo/margo-player
+    file_info: { mode: 0755 }
+  - src: /usr/lib/margo/margo
+    dst: /usr/bin/margo
+    type: symlink
+  - src: assets/linux/margo.desktop
+    dst: /usr/share/applications/margo.desktop
+    file_info: { mode: 0644 }
+  - src: assets/margo.png
+    dst: /usr/share/icons/hicolor/256x256/apps/margo.png
+    file_info: { mode: 0644 }
+  - src: target/Margo-release/LICENSE
+    dst: /usr/share/licenses/margo/LICENSE
+    file_info: { mode: 0644 }
+  - src: target/Margo-release/THIRD_PARTY_NOTICES.txt
+    dst: /usr/share/licenses/margo/THIRD_PARTY_NOTICES.txt
+    file_info: { mode: 0644 }
+
+# Margo opens many libraries only while it runs, so no tool finds them in the program.
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.35)
+      - libasound2 | libasound2t64
+      - libdbus-1-3
+      - libfontconfig1
+      - libvulkan1
+      - libwayland-client0
+      - libwebkit2gtk-4.1-0
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+    recommends:
+      - mesa-vulkan-drivers
+      - playerctl
+      - pulseaudio-utils
+  # By file, because Fedora and openSUSE name their packages differently.
+  rpm:
+    depends:
+      - libasound.so.2()(64bit)
+      - libdbus-1.so.3()(64bit)
+      - libfontconfig.so.1()(64bit)
+      - libvulkan.so.1()(64bit)
+      - libwayland-client.so.0()(64bit)
+      - libwebkit2gtk-4.1.so.0()(64bit)
+      - libxkbcommon.so.0()(64bit)
+      - libxkbcommon-x11.so.0()(64bit)
+    recommends:
+      - /usr/bin/pactl
+      - /usr/bin/playerctl
+  archlinux:
+    depends:
+      - alsa-lib
+      - dbus
+      - fontconfig
+      - libxkbcommon
+      - libxkbcommon-x11
+      - vulkan-icd-loader
+      - wayland
+      - webkit2gtk-4.1

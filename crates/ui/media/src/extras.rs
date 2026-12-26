@@ -156,7 +156,7 @@ pub fn source(s: &Deck, kind: usize, k: &Kit) -> El {
     );
     let info = match files.first() {
         None if kind == kinds::IMAGE => t!("media-formats").into(),
-        None => t!("media-choose-several").into(),
+        None => t!("media-choose-several", key = setup::MOD),
         Some(p) if !p.is_file() => t!("media-choose-replacement").into(),
         Some(p) if files.len() == 1 => short(p, 28),
         Some(_) => t!("media-images-chosen", count = files.len()),

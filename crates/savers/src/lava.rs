@@ -5,6 +5,8 @@ use super::*;
 const CELL: f32 = 8.;
 /// How many of them it is measured beyond the edges, where the outlines close.
 const EXTRA: f32 = 3.;
+/// How many dots of the display an outline may be off. Each point of it costs time in every picture.
+const OFF: f32 = 0.4;
 
 /// All lines are as thick as each other, like the wax.
 const HAND: Hand = Hand {
@@ -113,7 +115,7 @@ fn wax(blobs: &[Blob], t: f64, page: Page) -> Vec<Vec<[f32; 2]>> {
     }
     // Rises as evenly as the distance, so that the outline lies right between two points.
     for v in &mut values {
-        *v = 2. - 1. / v.max(0.01).powf(0.25)
+        *v = 2. - 1. / v.max(0.01).sqrt().sqrt()
     }
     let mut rims = rims(&values, columns, CELL);
     for [x, y] in rims.iter_mut().flatten() {
@@ -124,7 +126,7 @@ fn wax(blobs: &[Blob], t: f64, page: Page) -> Vec<Vec<[f32; 2]>> {
 }
 
 /// The outlines of the time in one piece, which other outlines can be laid over.
-fn words(now: &str, high: f32, room: f32) -> Vec<Vec<[f32; 2]>> {
+fn words(now: &str, high: f32, room: f32, off: f32) -> Vec<Vec<[f32; 2]>> {
     const FINE: f32 = 2.5;
     let parts = digits::parts(now, HAND, high, room);
     let (mut from, mut to) = ([f32::MAX; 2], [f32::MIN; 2]);
@@ -162,7 +164,7 @@ fn words(now: &str, high: f32, room: f32) -> Vec<Vec<[f32; 2]>> {
         for p in rim.iter_mut() {
             *p = [p[0] + from[0], p[1] + from[1]]
         }
-        *rim = plain(rim, 0.1)
+        *rim = plain(rim, off)
     }
     rims
 }
@@ -200,7 +202,8 @@ pub fn draw(page: Page, now: &str) -> Vec<El> {
             start: TAU * dice.next(),
         })
         .collect();
-    let time = words(now, 142., wide * 0.86);
+    let off = OFF / page.unit;
+    let time = words(now, 142., wide * 0.86, off);
     let glow = Gradient::linear(
         [0., 0.],
         [0., high],
@@ -218,7 +221,7 @@ pub fn draw(page: Page, now: &str) -> Vec<El> {
         let wax = wax(&blobs, t, page);
         let wax = wax
             .iter()
-            .map(|rim| plain(&koi::rounded(&koi::rounded(rim)), 0.08));
+            .map(|rim| plain(&koi::rounded(&koi::rounded(rim)), off));
         let put = |[x, y]: &[f32; 2]| [x + place[0], y + place[1]];
         let time = time.iter().map(|rim| rim.iter().map(put).collect());
         let path = wax.chain(time).fold(Path::new(), Path::polygon);

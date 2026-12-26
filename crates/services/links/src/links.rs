@@ -314,21 +314,27 @@ impl Hub {
         self.busy = Some(Instant::now())
     }
 
-    pub fn tick(&mut self) {
+    /// Says whether something changed.
+    pub fn tick(&mut self) -> bool {
+        let mut news = false;
         while let Some(v) = self.engine.as_ref().and_then(|e| e.events.try_recv().ok()) {
-            self.receive(&v)
+            self.receive(&v);
+            news = true
         }
         if self
             .note
             .as_ref()
             .is_some_and(|n| n.0.elapsed() > Duration::from_secs(5))
         {
-            self.note = None
+            self.note = None;
+            news = true
         }
         if self.sure.is_some_and(|at| at.elapsed() > SURE) {
-            self.sure = None
+            self.sure = None;
+            news = true
         }
-        self.look()
+        self.look();
+        news
     }
 
     pub fn receive(&mut self, v: &Value) {

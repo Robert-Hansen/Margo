@@ -7,9 +7,9 @@ use margo_platform::t;
 #[cfg(windows)]
 use audio::*;
 use std::{
-    sync::{Arc, Mutex, mpsc},
+    sync::{Arc, Mutex, atomic::Ordering, mpsc},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 #[cfg(windows)]
 use windows::{
@@ -160,6 +160,39 @@ pub(crate) fn tell(told: &mut Option<&'static str>, error: Option<&'static str>)
     }
 }
 
+/// Old weather is better than none, up to here.
+const STALE: Duration = Duration::from_hours(3);
+
+/// Shows a new answer. When there is none, the last one stays for a while.
+fn keep<T>(shown: &mut Option<T>, new: Option<T>, since: &mut Option<Instant>) {
+    if new.is_some() {
+        *shown = new;
+        *since = Some(Instant::now())
+    } else if since.is_none_or(|at| at.elapsed() > STALE) {
+        *shown = None
+    }
+}
+
+/// Waits this long, and then until somebody can see a sensor.
+fn rest(seconds: u64, feed: &Feed, forget: fn(&mut Data)) {
+    let wanted = || crate::SEEN.load(Ordering::Relaxed);
+    thread::sleep(Duration::from_secs(seconds));
+    if !wanted() {
+        // Later, these would look like new values.
+        forget(&mut feed.lock().unwrap());
+        while !wanted() {
+            thread::sleep(Duration::from_secs(1))
+        }
+    }
+}
+
+/// The sensors stay in the lists, without a value.
+fn blank(sensors: &mut [crate::devices::Sensor]) {
+    for sensor in sensors {
+        sensor.value = None
+    }
+}
+
 pub fn start() -> (Feed, mpsc::Sender<Change>) {
     let feed = Feed::default();
     let stats = feed.clone();
@@ -242,7 +275,7 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
             let readings = crate::devices::monitor();
             let delay = if readings.is_empty() { 120 } else { 5 };
             hardware.lock().unwrap().hardware = readings;
-            thread::sleep(Duration::from_secs(delay));
+            rest(delay, &hardware, |data| blank(&mut data.hardware));
         }
     });
     named("graphics card", move || {
@@ -257,12 +290,17 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
                 data.gpu = current;
                 data.gpu_metrics = metrics;
             }
-            thread::sleep(Duration::from_secs(if any { 3 } else { 60 }));
+            rest(if any { 3 } else { 60 }, &gpu, |data| {
+                data.gpu = [None; 2];
+                blank(&mut data.gpu_metrics)
+            });
         }
     });
     let sky = feed.clone();
     named("weather", move || {
         let mut failing = [false; 2];
+        let mut since = [None; 2];
+        let mut shown = None;
         loop {
             let place = location();
             if let Some((name, lat, lon)) = &place {
@@ -271,13 +309,18 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
                 let wait = if reading.is_some() { 900 } else { 90 };
                 {
                     let mut data = sky.lock().unwrap();
-                    data.city = name.clone();
-                    data.weather = reading;
-                    data.air = None
+                    if shown != place {
+                        data.city = name.clone();
+                        data.weather = None;
+                        data.air = None;
+                        since = [None; 2];
+                        shown = place.clone()
+                    }
+                    keep(&mut data.weather, reading, &mut since[0])
                 }
                 let air = air_quality(*lat, *lon);
                 follow("air quality", &mut failing[1], air.is_some());
-                sky.lock().unwrap().air = air;
+                keep(&mut sky.lock().unwrap().air, air, &mut since[1]);
                 for _ in 0..wait {
                     thread::sleep(Duration::from_secs(1));
                     if location() != place {
@@ -506,35 +549,39 @@ mod audio {
         Some(name)
     }
 
-    pub(super) fn read_audio() -> Result<Vec<(Channel, Volume)>> {
-        let mut rows = vec![];
+    fn endpoint(d: &IMMDevice, role: &str) -> Result<(Channel, Volume)> {
         // SAFETY: This thread has COM running. Every text goes through `owned` once, and
         // `prop` is cleared once.
+        unsafe {
+            let v = d.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None)?;
+            let mut prop = d
+                .OpenPropertyStore(STGM_READ)?
+                .GetValue(&PKEY_Device_FriendlyName)?;
+            let name = PropVariantToStringAlloc(&prop).map_or_default(|p| owned(p));
+            PropVariantClear(&mut prop)?;
+            let channel = Channel {
+                id: format!("{role}:{}", owned(d.GetId()?)),
+                name,
+                level: v.GetMasterVolumeLevelScalar()?,
+                muted: v.GetMute()?.as_bool(),
+            };
+            Ok((channel, Volume::Device(v)))
+        }
+    }
+
+    pub(super) fn read_audio() -> Result<Vec<(Channel, Volume)>> {
+        let mut rows = vec![];
+        // SAFETY: This thread has COM running, and every text goes through `owned` once.
         unsafe {
             let devices: IMMDeviceEnumerator =
                 CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
             for (flow, role) in [(eRender, "Output"), (eCapture, "Input")] {
-                let Ok(d) = devices.GetDefaultAudioEndpoint(flow, eConsole) else {
-                    continue;
-                };
-                let Ok(v) = d.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) else {
-                    continue;
-                };
-                let mut prop = d
-                    .OpenPropertyStore(STGM_READ)?
-                    .GetValue(&PKEY_Device_FriendlyName)?;
-                let name = PropVariantToStringAlloc(&prop).map_or_default(|p| owned(p));
-                PropVariantClear(&mut prop)?;
-                let id = format!("{role}:{}", owned(d.GetId()?));
-                rows.push((
-                    Channel {
-                        id,
-                        name,
-                        level: v.GetMasterVolumeLevelScalar()?,
-                        muted: v.GetMute()?.as_bool(),
-                    },
-                    Volume::Device(v),
-                ));
+                // One device that fails, or was just unplugged, must not hide the others.
+                rows.extend(
+                    devices
+                        .GetDefaultAudioEndpoint(flow, eConsole)
+                        .and_then(|d| endpoint(&d, role)),
+                )
             }
             if let Ok(d) = devices.GetDefaultAudioEndpoint(eRender, eConsole)
                 && let Ok(mgr) = d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)
@@ -671,6 +718,21 @@ mod audio {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_last_weather_stays_for_a_while() {
+        let (mut shown, mut since) = (None, None);
+        keep(&mut shown, None, &mut since);
+        assert_eq!(shown, None);
+        keep(&mut shown, Some(1), &mut since);
+        keep(&mut shown, None, &mut since);
+        assert_eq!(shown, Some(1));
+        keep(&mut shown, Some(2), &mut since);
+        assert_eq!(shown, Some(2));
+        since = Instant::now().checked_sub(STALE * 2);
+        keep(&mut shown, None, &mut since);
+        assert_eq!(shown, None);
+    }
 
     /// Each text as often as it was logged. The same again only counts, unless a line of another
     /// test came between.

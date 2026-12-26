@@ -122,9 +122,39 @@ pub fn write(id: u64, name: &str, data: &[u8]) -> io::Result<()> {
             "settings are read-only",
         ));
     }
-    let temp = file(id, &format!("{name}.tmp"));
-    fs::write(&temp, data)?;
+    replace(&path, data)
+}
+
+/// Writes a file so that a power cut leaves the old one or the new one, never half of it.
+pub fn replace(path: &Path, data: &[u8]) -> io::Result<()> {
+    let temp = beside(path, "tmp");
+    let mut file = fs::File::create(&temp)?;
+    io::Write::write_all(&mut file, data)?;
+    // Without this, the new name can reach the disk before what is in the file.
+    file.sync_all()?;
+    drop(file);
     fs::rename(temp, path)
+}
+
+/// Reads something that is collected over time, which starts empty. None means that it is there
+/// but cannot be read now, so that nothing may be written over it.
+pub fn record<T: serde::de::DeserializeOwned + Default>(path: &Path) -> Option<T> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Some(T::default()),
+        Err(_) => return None,
+    };
+    serde_json::from_slice(&bytes).ok().or_else(|| {
+        fs::rename(path, beside(path, "broken")).ok()?;
+        Some(T::default())
+    })
+}
+
+fn beside(path: &Path, end: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".");
+    name.push(end);
+    name.into()
 }
 
 #[derive(Default)]
@@ -154,6 +184,60 @@ mod tests {
         assert_eq!(read::<()>(0, "layout.bin", |_| None), None);
         assert!(write(0, "layout.bin", b"{}").is_err());
         assert_eq!(fs::read(file(0, "layout.bin")).unwrap(), b"new");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// Somebody's backup program holds the file for a moment.
+    #[cfg(windows)]
+    #[test]
+    fn a_locked_file_is_not_written_over() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let folder = std::env::temp_dir().join(format!("margo-locked-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        ROOT.with(|root| root.set(folder.clone()).unwrap());
+        let path = file(0, "layout.bin");
+        fs::write(&path, b"screens").unwrap();
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)
+            .unwrap();
+        assert_eq!(read(0, "layout.bin", |_| Some(())), None);
+        assert_eq!(broken(), ["layout.bin"]);
+        drop(lock);
+        assert!(write(0, "layout.bin", b"defaults").is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"screens");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_record_starts_empty_only_when_there_is_none() {
+        let folder = std::env::temp_dir().join(format!("margo-record-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("list.json");
+        assert_eq!(record::<Vec<u8>>(&path), Some(vec![]));
+        replace(&path, b"[1,2]").unwrap();
+        assert_eq!(record::<Vec<u8>>(&path), Some(vec![1, 2]));
+        // Half a file is kept beside the new one.
+        fs::write(&path, b"[1,").unwrap();
+        assert_eq!(record::<Vec<u8>>(&path), Some(vec![]));
+        assert_eq!(fs::read(folder.join("list.json.broken")).unwrap(), b"[1,");
+        // A folder in its place cannot be read, like a file that is locked.
+        fs::create_dir(&path).unwrap();
+        assert_eq!(record::<Vec<u8>>(&path), None);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_file_stays_whole_when_the_new_one_cannot_be_written() {
+        let folder = std::env::temp_dir().join(format!("margo-replace-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("a.json");
+        replace(&path, b"old").unwrap();
+        fs::create_dir(folder.join("a.json.tmp")).unwrap();
+        assert!(replace(&path, b"new").is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"old");
         fs::remove_dir_all(folder).unwrap();
     }
 

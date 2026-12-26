@@ -429,7 +429,7 @@ fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
     let lit = m.rows.iter().filter(|l| l.on && !l.room).count();
     let status = match &hub.note {
         Some(n) => n.1.clone(),
-        None if lit == 0 && !hub.lit() => t!("lights-all-off").into(),
+        None if lit == 0 && !hub.lit() => t!("lights-none-on").into(),
         None if lit == 0 => t!("common-on").into(),
         None => t!("lights-lit", lit = lit),
     };
