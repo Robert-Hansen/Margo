@@ -12,7 +12,7 @@ lyrics-seek = Seek to lyric
 
 lyrics-follow = Follow the current line
 lyrics-files = Place a matching .lrc file beside each song.
-lyrics-source = Sync looks up the song title and artist on LRCLIB.
+lyrics-source = Margo looks up the song title and artist on LRCLIB.
 lyrics-timing = Lyrics timing
 lyrics-later = Later
 lyrics-milliseconds = { $offset } ms

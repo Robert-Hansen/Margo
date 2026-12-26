@@ -19,7 +19,19 @@ timers-tap-to-stop = { $name } · Tryk for at stoppe
 timers-is-on = { $name } · Til
 timers-is-off = { $name } · Fra
 timers-one-more = Et minut mere til
-timers-more = { $count } mere · Gør denne større
+timers-more =
+    { $count ->
+        [one] { $count } mere
+       *[other] { $count } flere
+    } · Gør denne større
+# What was due while the computer slept or Margo was closed: Missed: Tea, 14:20
+timers-missed-at = { $name }, { $time }
+timers-missed = Gik glip af: { $names }
+timers-missed-many =
+    { $count ->
+        [one] Gik glip af: { $names } og { $count } mere
+       *[other] Gik glip af: { $names } og { $count } flere
+    }
 timers-ready-many = Disse er færdige
 timers-ready = Tiden er gået
 timers-stop = Stop { $names }

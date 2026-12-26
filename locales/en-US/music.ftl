@@ -7,7 +7,7 @@ music-not-loaded = Could not load music. Check the connection and try again.
 music-not-played = Playback unavailable. Retry or choose another song.
 music-sleep-ended = Sleep timer ended
 music-like-again = Tap again to change your like
-music-skipped = Skipped a song that can't be played
+music-skipped = Skipped a song that can’t be played
 music-liked = Added to Liked Music
 music-disliked = Dislike saved
 music-dislike-removed = Dislike removed
@@ -236,7 +236,7 @@ music-links-help = Other people see links when the song, album or artist is avai
 music-discord-connected = Connected to Discord.
 music-discord-closed = Discord is not running. Sharing starts when you open it.
 music-discord-stopped = Discord is not running. Open it, then play another song to share.
-music-discord-unknown = Discord no longer knows this app's application ID.
+music-discord-unknown = Discord no longer knows this app’s application ID.
 music-discord-refused = Discord did not accept the last update.
 music-discord-start = Play a song to start sharing.
 music-discord-help = Show your music on your profile while Discord is running on this computer.
@@ -286,7 +286,7 @@ music-crossfade-help = The end of a song blends into the next one. Off plays the
 
 ## Account
 
-music-sign-in-help = Sign-in is saved in your system credential store until you sign out or it expires.
+music-sign-in-help = Sign-in is saved in the password store of your system until you sign out or it expires.
 music-signed-in = Signed in with Google
 music-sign-out = Sign out
 music-choose-channel = Choose channel

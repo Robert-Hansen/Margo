@@ -30,7 +30,7 @@ support-hour = Time
 support-all-time = Alt
 support-all-parts = Vis alle dele
 support-search = Søg i loggen
-support-filter = Filtrer
+support-filter = Filtrér
 support-highlight = Fremhæv
 support-no-lines = Ingen linjer passer.
 support-lines-of = { $count } af { $total } linjer
@@ -46,7 +46,7 @@ support-after = Næste resultat
 ## What the parts of Margo in the time line do
 
 support-part-app = Margo selv og indstillingerne
-support-part-displays = Skærmene, og hvad de viser
+support-part-displays = Displays, og hvad de viser
 support-part-music = Afspilning af musik
 support-part-media = Billeder og videoer
 support-part-sensors = Lyd og målinger fra computeren
@@ -77,14 +77,14 @@ support-report-sign-in-help = Sager samles på GitHub, så du skal bruge en kont
 support-report-join = Opret en konto
 support-report-sign-in = Log ind
 support-report-copy-step = Kopiér loggen
-support-report-copy-help = Den viser, hvad Margo gjorde før problemet. Dit navn, filer, links, konti og sange er fjernet.
+support-report-copy-help = Den viser, hvad Margo gjorde før problemet. Dit navn og dine filer, links, konti og sange er fjernet.
 support-report-copied =
     { $count ->
         [one] Kopieret, { $count } linje
        *[other] Kopieret, { $count } linjer
     }
 support-report-read = Læs den først
-support-report-open-step = Åbn sagen og gør den færdig
+support-report-open-step = Åbn sagen, og gør den færdig
 support-report-open-help = Margo har udfyldt din version og din computer. Skriv, hvad der skete, indsæt loggen med { $keys }, og tryk til sidst på Create.
 support-report-open = Åbn sagen på GitHub
 support-report-no-project = Margo har ikke en side på GitHub endnu. Gem den kopierede log så længe.
@@ -101,7 +101,7 @@ support-report-paste = Du indsætter
 
 ## The page About
 
-support-about-tagline = Widgets til din anden skærm
+support-about-tagline = Widgets til dit andet display
 support-about-version = Version { $version }, { $channel }
 support-stable = Stabil
 support-nightly = Natlig
@@ -110,7 +110,7 @@ support-about-copy = Kopiér
 support-about-build = Byggeversion
 support-about-system = System
 support-about-graphics = Grafik
-support-about-displays = Skærme
+support-about-displays = Displays
 support-about-display = { $width } × { $height } ved { $scale } %
 support-about-source = Bygget fra kildekoden
 support-about-unknown = Ukendt

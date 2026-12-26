@@ -1,6 +1,6 @@
 # Widgets
 
-Choose **Add widget** and search, or pick a category. Every widget has a few sizes, and most have settings on the right side of the main window.
+Search under **Add a widget**, below the screen, or pick a group. **All widgets** opens the whole library. Every widget has a few sizes, and most have settings on the right side of the main window.
 
 <img src="pictures/library.png" alt="The widget library" width="100%">
 
@@ -70,7 +70,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | Volume, Mute, Switch audio | Do one of these with a tap |
 | YouTube Music | Browse and play, see [Music](music.md) |
 | Lyrics | Read the line that is sung now |
-| Now Playing, Transport | Control any player on the computer |
+| Now Playing, Media keys | Control any player on the computer |
 | Image / Video, Slideshow | Show your own files |
 | Discord call | See and control a call, see [Connections](connections.md#discord) |
 
@@ -127,7 +127,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 - **Timers:** Focus timer, Timers & alarms, Chronograph
 - **Notes:** Checklist, Quick note, Clipboard history
 
-**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running.
+**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running. It cannot wake a sleeping computer, but tells you afterwards what you missed.
 
 **Clipboard history** is off until you turn it on. It keeps the last 20 texts in memory only and skips what password managers mark as private.
 
@@ -173,4 +173,4 @@ They move as in real life: dice bounce and lose their spin, a coin rattles until
 - It uses reports from Windows, or from the X server on Linux. Nothing is added to the game. macOS has no such reports, so it shows load and heat only.
 - On Windows, games that use only Vulkan, OpenGL or DirectX 9 may show no value.
 - On Windows your account needs administrator rights or the group **Performance Log Users**.
-- After a full screen game you can look back at the last 40 sessions.
+- After a full-screen game you can look back at the last 40 sessions.

@@ -16,9 +16,10 @@ lights-title = Lys
 lights-none = Ingen lys fundet
 lights-connect-help = Opret forbindelse til Philips Hue eller Home Assistant.
 lights-all-off = Sluk alt
+lights-none-on = Alt er slukket
 lights-lit = { $lit } tændt
 lights-all-on = Tænd alt
 
 ## Connecting
 
-lights-token = Adgangsnøgle
+lights-token = Adgangstoken

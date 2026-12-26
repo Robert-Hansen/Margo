@@ -132,8 +132,11 @@ fn load(profile: u64, used: bool) -> Deck {
     }
     let bytes = if profiles::stored() {
         // Damaged screens are put aside. The theme and the options in the same file still count.
-        let bytes = fs::read(profiles::file(profile, "layout.bin")).unwrap_or_default();
-        let _ = profiles::read(profile, "layout.bin", |b| layout_file_ok(b).then_some(()));
+        let mut bytes = Vec::new();
+        let _ = profiles::read(profile, "layout.bin", |b| {
+            bytes = b.to_vec();
+            layout_file_ok(b).then_some(())
+        });
         bytes
     } else {
         Vec::new()

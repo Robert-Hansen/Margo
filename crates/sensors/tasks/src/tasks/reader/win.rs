@@ -37,7 +37,12 @@ pub struct Process {
     pub memory: i64,
     pub moved: i64,
     pub session: u32,
+    /// How soon it gets the processor. A higher number goes first.
+    pub base: i32,
 }
+
+/// How soon a process gets the processor when nobody changed it.
+const NORMAL: i32 = 8;
 
 /// The program that a helper with windows belongs to.
 pub fn alias(name: &str) -> &str {
@@ -156,6 +161,7 @@ pub fn parse(bytes: &[u8], used: usize, base: usize) -> Vec<Process> {
             memory: large(8),
             moved: large(232) + large(240),
             session: small(100),
+            base: small(72) as i32,
         });
         match small(0) as usize {
             0 => break,
@@ -625,7 +631,6 @@ impl Memory {
         self.known.retain(|k| groups.contains_key(k.as_str()));
         // SAFETY: It takes nothing and only answers a time.
         let stamp = moment(unsafe { GetSystemTimeAsFileTime() });
-        let gentle = GENTLE.lock().unwrap().clone();
         for (&key, members) in &groups {
             let mut uses = Use::default();
             for u in members.iter().filter_map(|p| each.get(&p.id)) {
@@ -694,7 +699,7 @@ impl Memory {
                 ids: itself.iter().map(|p| (p.id, p.start)).collect(),
                 windows: shown.iter().map(|w| w.handle).collect(),
                 mine: members.iter().any(|p| p.id == mine),
-                gentle: gentle.iter().any(|g| g == key),
+                gentle: (1..NORMAL).contains(&first.base),
             });
         }
         look.finish();
@@ -813,7 +818,7 @@ pub fn gentle(app: &App, on: bool) -> bool {
         NORMAL_PRIORITY_CLASS
     };
     // SAFETY: `each` lends a handle that may change the process. `power` goes with its size.
-    let done = each(app, PROCESS_SET_INFORMATION, |p| unsafe {
+    each(app, PROCESS_SET_INFORMATION, |p| unsafe {
         let power = PROCESS_POWER_THROTTLING_STATE {
             Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
             ControlMask: flag,
@@ -826,15 +831,7 @@ pub fn gentle(app: &App, on: bool) -> bool {
             size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
         );
         SetPriorityClass(p, class).is_ok()
-    });
-    if done {
-        let mut all = GENTLE.lock().unwrap();
-        all.retain(|k| *k != app.key);
-        if on {
-            all.push(app.key.clone())
-        }
-    }
-    done
+    })
 }
 
 #[cfg(test)]
@@ -846,6 +843,54 @@ mod tests {
         assert_eq!(title("Microsoft® Word", "winword.exe"), "Microsoft Word");
         assert_eq!(title("", "blender.exe"), "Blender");
         assert_eq!(title("setup.exe", "setup.exe"), "Setup");
+    }
+
+    #[test]
+    fn less_power_is_what_the_app_has_now() {
+        let mut memory = Memory::default();
+        let mut gentle = |id: u32, base| {
+            let app = Process {
+                id,
+                name: "margo-test.exe".into(),
+                start: id.into(),
+                base,
+                ..Default::default()
+            };
+            let window = || Window {
+                handle: 0,
+                process: id,
+                hung: false,
+                small: false,
+            };
+            memory.next(vec![app.clone()], vec![window()], None);
+            let look = memory.next(vec![app], vec![window()], None).unwrap();
+            look.apps[0].gentle
+        };
+        assert!(!gentle(4_000_000_000, 8));
+        // Margo may have started again since it gave the app less.
+        assert!(gentle(4_000_000_000, 6));
+        // The app started again, with full power.
+        assert!(!gentle(4_000_000_004, 8));
+    }
+
+    #[test]
+    #[ignore = "starts a program and looks at those of this computer"]
+    fn reads_the_power_of_a_real_app() {
+        use std::os::windows::process::CommandExt;
+
+        for (class, base) in [(NORMAL_PRIORITY_CLASS, 8), (BELOW_NORMAL_PRIORITY_CLASS, 6)] {
+            let mut child = std::process::Command::new("ping")
+                .args(["-n", "20", "127.0.0.1"])
+                .stdout(std::process::Stdio::null())
+                .creation_flags(class.0 | CREATE_NO_WINDOW.0)
+                .spawn()
+                .unwrap();
+            let all = processes(&mut Vec::new());
+            let found = all.iter().find(|p| p.id == child.id()).map(|p| p.base);
+            child.kill().unwrap();
+            child.wait().unwrap();
+            assert_eq!(found, Some(base));
+        }
     }
 
     #[test]

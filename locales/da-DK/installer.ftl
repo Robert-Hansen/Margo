@@ -15,7 +15,7 @@ installer-remover-not-removed = Afinstallationsprogrammet kunne ikke fjernes.
 
 ## Questions
 
-installer-about = Widgets og musik til din touchskærm
+installer-about = Widgets og musik til dit touchdisplay
 installer-settings-stay = Dine indstillinger og widgets bliver.
 installer-remove =
     Vil du fjerne Margo?

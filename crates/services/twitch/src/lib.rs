@@ -165,6 +165,8 @@ pub struct Twitch {
     pub sure: Option<(String, Instant)>,
     pub held: Option<Held>,
     pub typing: Option<Typing>,
+    /// The widget that shows the messages to choose from.
+    pub picking: Option<u64>,
     /// The channel that the raid page shows.
     pub target: Option<String>,
 }
@@ -228,21 +230,27 @@ impl Twitch {
         self.note = Some((Instant::now(), note.into()))
     }
 
-    /// Lets go of what only counts for a moment.
-    pub fn tick(&mut self) {
+    /// Lets go of what only counts for a moment. Says whether something changed.
+    pub fn tick(&mut self) -> bool {
+        let mut news = false;
         let old = |at: Option<Instant>, most| at.is_some_and(|at| at.elapsed() > most);
         if old(self.note.as_ref().map(|n| n.0), Duration::from_secs(5)) {
-            self.note = None
+            self.note = None;
+            news = true
         }
         if old(self.sure.as_ref().map(|s| s.1), SURE) {
-            self.sure = None
+            self.sure = None;
+            news = true
         }
         if old(self.held.as_ref().map(|h| h.at), HELD) {
-            self.held = None
+            self.held = None;
+            news = true
         }
         if self.raid.as_ref().is_some_and(|r| r.at <= now()) {
-            self.raid = None
+            self.raid = None;
+            news = true
         }
+        news
     }
 
     /// Whether this is the second tap. The first one asks for it.

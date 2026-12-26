@@ -148,6 +148,11 @@ pub fn is_chart(kind: usize) -> bool {
     matches!(kind, THREADS..=TEMPERATURE | RESOURCE_TRENDS..=CUSTOM_CHART)
 }
 
+/// Can show the graphics card or a sensor of Libre Hardware Monitor.
+pub fn reads_sensors(kind: usize) -> bool {
+    is_sensors(kind) || is_chart(kind) || matches!(kind, SENSOR_LIST | GAME)
+}
+
 /// Counts something, which stays when Margo closes.
 pub fn is_counter(kind: usize) -> bool {
     matches!(kind, COUNTER | COIN | DICE | SCOREBOARD..=REST)

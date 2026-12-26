@@ -735,4 +735,39 @@ mod tests {
             ["01-06 08:00", "01-08 08:00", "01-20 08:00"]
         );
     }
+
+    #[test]
+    fn one_meeting_of_a_series_can_be_cancelled() {
+        let events = "BEGIN:VEVENT\r\nUID:a\r\nDTSTART:20260601T100000Z\r\nDURATION:PT1H\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:a\r\nRECURRENCE-ID:20260602T100000Z\r\nSTATUS:CANCELLED\r\nDTSTART:20260602T100000Z\r\nEND:VEVENT\r\n";
+        assert_eq!(
+            starts(events, "2026-06-01 00:00"),
+            ["06-01 10:00", "06-03 10:00"]
+        );
+    }
+
+    #[test]
+    fn a_zone_west_of_utc_changes_its_clocks_too() {
+        let events = "BEGIN:VTIMEZONE\r\nTZID:America/New_York\r\nBEGIN:DAYLIGHT\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nDTSTART:20070311T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nDTSTART:20071104T020000\r\nRRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=America/New_York:20260302T090000\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\nEND:VEVENT\r\n";
+        assert_eq!(
+            starts(events, "2026-03-01 00:00"),
+            ["03-02 14:00", "03-09 13:00"]
+        );
+    }
+
+    #[test]
+    fn whole_days_begin_at_midnight_here_and_can_be_left_out() {
+        let event = "BEGIN:VEVENT\r\nUID:a\r\nDTSTART;VALUE=DATE:20260601\r\nDTEND;VALUE=DATE:20260602\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEXDATE;VALUE=DATE:20260602\r\nEND:VEVENT\r\n";
+        let rows = parse(&calendar(event), at("2026-05-30 00:00")).unwrap();
+        let days: Vec<_> = rows
+            .iter()
+            .map(|row| {
+                let start = DateTime::from_timestamp(row.1.parse().unwrap(), 0).unwrap();
+                let start = start.with_timezone(&Local);
+                let whole = row.2.split('|').nth(1) == Some("1");
+                (start.format("%m-%d %H:%M").to_string(), whole)
+            })
+            .collect();
+        let expected = ["06-01 00:00", "06-03 00:00"].map(|day| (day.to_owned(), true));
+        assert_eq!(days, expected);
+    }
 }

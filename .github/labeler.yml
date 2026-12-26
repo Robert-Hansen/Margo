@@ -1,0 +1,64 @@
+# Which label a pull request gets from the files it changes. What many parts share, such as
+# crates/core and crates/ui/kit, gets none.
+
+"area: widgets":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/content/**
+          - crates/kinds/**
+          - crates/layout/**
+          - "crates/services/{calendar,calls,feeds,timers}/**"
+          - "crates/ui/{battery,board,calendar,calls,clipboard,counters,dice,feeds,folder,game,media,quick,tasks,timers,twitch}/**"
+
+"area: music":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/music/**
+          - crates/player/**
+          - "crates/services/{playback,player}/**"
+          - "crates/ui/{music,now-playing}/**"
+
+"area: sensors":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/sensors/**
+          - "crates/ui/{charts,gauges,instruments}/**"
+
+"area: themes":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/savers/**
+          - crates/themes/**
+          - crates/ui/theming/**
+
+"area: connections":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/connections/**
+          - "crates/services/{links,twitch}/**"
+          - "crates/ui/{connections,links}/**"
+
+"area: preferences":
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/profiles/**
+          - crates/upgrade/**
+          - "crates/ui/{backup,profiles,settings,support,unpack}/**"
+
+"area: packaging":
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/workflows/release.yml
+          - assets/linux/**
+          - crates/installer/**
+          - "crates/{services,ui}/release/**"
+          - "scripts/{bundle,dmg,linux}.sh"
+
+# A widget brings its own texts, so only a pull request about nothing else counts.
+"area: translations":
+  - changed-files:
+      - all-globs-to-all-files: "{locales/**,docs/languages.md}"
+
+documentation:
+  - changed-files:
+      - all-globs-to-all-files: "{docs/**,**/*.md}"

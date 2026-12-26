@@ -38,20 +38,30 @@ pub fn kind(program: &Path, released: bool) -> Kind {
     }
 }
 
+/// The file of a release that updates this copy.
 pub fn file_name(kind: Kind) -> Option<&'static str> {
+    let arm = cfg!(target_arch = "aarch64");
+    if !arm && !cfg!(target_arch = "x86_64") {
+        return None;
+    }
     match kind {
-        Kind::Source => None,
-        Kind::Installer => cfg!(all(windows, target_arch = "x86_64")).then_some("Margo-Setup.exe"),
-        Kind::Folder if cfg!(all(windows, target_arch = "x86_64")) => {
-            Some("margo-windows-x86_64.zip")
-        }
-        Kind::Folder if cfg!(all(target_os = "linux", target_arch = "x86_64")) => {
-            Some("margo-linux-x86_64.tar.gz")
-        }
-        Kind::Folder if cfg!(all(target_os = "macos", target_arch = "aarch64")) => {
-            Some("margo-macos-aarch64.tar.gz")
-        }
-        Kind::Folder => None,
+        Kind::Installer if cfg!(windows) => Some(if arm {
+            "Margo-Setup-aarch64.exe"
+        } else {
+            "Margo-Setup.exe"
+        }),
+        Kind::Folder if cfg!(windows) => Some(if arm {
+            "margo-windows-aarch64.zip"
+        } else {
+            "margo-windows-x86_64.zip"
+        }),
+        Kind::Folder if cfg!(target_os = "macos") => Some(if arm {
+            "margo-macos-aarch64.tar.gz"
+        } else {
+            "margo-macos-x86_64.tar.gz"
+        }),
+        Kind::Folder if cfg!(target_os = "linux") && !arm => Some("margo-linux-x86_64.tar.gz"),
+        _ => None,
     }
 }
 

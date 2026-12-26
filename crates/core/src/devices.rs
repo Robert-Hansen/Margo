@@ -3,6 +3,18 @@ pub use margo_sensors_hardware::devices::*;
 
 use super::*;
 
+/// Whether somebody can see a sensor, in the window or on the display. All screens count, so
+/// that a chart has no hole when its screen opens.
+pub fn seen(s: &Deck, window: bool) -> bool {
+    window
+        || s.active
+            && !s.strip.still()
+            && s.layouts
+                .iter()
+                .flatten()
+                .any(|r| kinds::reads_sensors(r.kind))
+}
+
 pub fn catalogue(s: &Deck) -> Vec<Sensor> {
     let mut list = s.data.gpu_metrics.clone();
     list.extend_from_slice(&s.data.hardware);
@@ -180,4 +192,37 @@ pub fn load_labels(s: &mut Deck, item: layout::Widget) {
         charts::panel::labels(s, item)
     };
     s.edit.labels = std::array::from_fn(|j| rune::TextEdit::new(std::mem::take(&mut names[j])));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sensors_rest_while_nobody_sees_one() {
+        let mut s = init();
+        s.active = true;
+        s.layouts[0] = vec![layout::Widget {
+            kind: kinds::CLOCK,
+            ..s.layouts[0][0]
+        }];
+        s.layouts.truncate(1);
+        assert!(!seen(&s, false));
+        assert!(seen(&s, true), "the window lists them all");
+        for kind in [
+            kinds::SENSORS,
+            kinds::GAME,
+            kinds::THERMAL,
+            kinds::SENSOR_LIST,
+        ] {
+            s.layouts[0][0].kind = kind;
+            assert!(seen(&s, false), "{kind}");
+        }
+        // Nothing shows behind the clock of a dimmed display, or without a display.
+        (s.strip.dim, s.strip.clock) = (true, true);
+        assert!(!seen(&s, false));
+        s.strip.dim = false;
+        s.active = false;
+        assert!(!seen(&s, false));
+    }
 }

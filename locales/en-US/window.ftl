@@ -2,7 +2,7 @@
 
 ## Messages
 
-window-no-monitor-id = Missing monitor ID
+window-no-monitor-id = Margo cannot recognize this display. Unplug it and connect it again.
 
 window-overlay-not-saved = Could not save whether widgets are shown
 window-display-number = Display { $number }

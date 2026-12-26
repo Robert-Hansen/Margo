@@ -40,12 +40,11 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
             },
         )
     } else {
-        let ms = m.time_ms().saturating_add_signed(m.prefs.offset.into());
+        let line = m.line();
         #[cfg(debug_assertions)]
-        let ms = filmed(&m.timed).unwrap_or(ms);
-        let n = m.timed.partition_point(|l| l.0 <= ms);
+        let line = filmed(&m.timed).map_or(line, |ms| m.line_at(ms));
         let id = song.map_or("", |t| &t.id);
-        verse(&m.timed, n.saturating_sub(1), id, [w, h, u])
+        verse(&m.timed, line, id, [w, h, u])
     };
     if preview {
         return content;

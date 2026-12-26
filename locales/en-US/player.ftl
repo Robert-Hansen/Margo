@@ -14,8 +14,8 @@ player-declined = YouTube declined the media request.
 player-audio-unreachable = Cannot reach the audio server.
 player-wrong-range = The audio server returned the wrong range.
 player-unexpected-address = YouTube sent the song to an unexpected address.
-player-audio-busy = YouTube's audio server is busy. Try again.
-player-audio-refused = YouTube's audio server did not accept the request.
+player-audio-busy = YouTube’s audio server is busy. Try again.
+player-audio-refused = YouTube’s audio server did not accept the request.
 player-wrong-length = Unexpected audio response length.
 player-lost = The connection to YouTube was lost.
 player-format = Unsupported audio format.
@@ -75,10 +75,10 @@ player-expired = YouTube Music signed you out. Sign out in the music settings, t
 player-no-session = Could not access the saved YouTube Music session.
 player-signed-out = YouTube Music signed you out. Sign in again.
 player-offline = No connection to YouTube Music. You will be signed in when it is back.
-player-not-remembered = Signed in for this session only. Credential storage is unavailable.
+player-not-remembered = Signed in for this session only. The password store of your system is unavailable.
 player-channel-not-saved = The channel choice could not be saved.
 player-no-speakers = No speakers or headphones found.
-player-session-not-deleted = Could not delete the saved session. Check your system credential store.
+player-session-not-deleted = Could not delete the saved session. Check the password store of your system.
 
 ## The window to sign in
 

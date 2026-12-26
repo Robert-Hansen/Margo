@@ -27,7 +27,7 @@ game-gpu-load = GPU load
 
 ## Settings
 
-game-help-mac = macOS does not report the pictures of other programs. Games are still noticed.
+game-help-mac = macOS does not tell how often other programs draw. Games are still noticed.
 game-help-no-x11 = Counts games that use X11, also inside Wayland. There is no X server here.
 game-help-permission = Add your account to the Performance Log Users group in Windows, then sign in again.
 game-help-windows = Counts games that use DirectX 10 or later. Nothing is added to the game.
