@@ -12,6 +12,9 @@ pub fn idle() -> Duration {
         UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
     };
 
+    if cfg!(any(test, feature = "testing")) {
+        return Duration::ZERO;
+    }
     let mut info = LASTINPUTINFO {
         cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
         dwTime: 0,
