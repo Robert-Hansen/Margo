@@ -217,7 +217,7 @@ mod tests {
         };
         let all = [Range::Today, Range::Week, Range::Month, Range::All];
         assert_eq!(all.map(|r| plays(&mut s, r)), [1, 2, 3, 3]);
-        let text = serde_json::to_string(s.book()).unwrap();
+        let text = serde_json::to_string(&s.book).unwrap();
         s.book = Some(serde_json::from_str(&text).unwrap());
         assert_eq!(plays(&mut s, Range::All), 3);
         s.erase();

@@ -17,7 +17,7 @@ prefs-viewer-help = Skift profil og skærm fra ikonet i systembakken.
 
 prefs-hint-live = Dine widgets er på displayet. Tilpas din første skærm.
 prefs-hint-choose = Vælg et display, og slå derefter Vis widgets til.
-prefs-edit-screen = Rediger skærm
+prefs-edit-screen = Redigér skærm
 prefs-dismiss = Luk
 prefs-hint-not-saved = Kunne ikke gemme valget om tips
 
@@ -84,7 +84,7 @@ prefs-accent-words = kulør fremhævning
 prefs-background-words = skærm baggrund tapet billede foto
 prefs-font-words = skrifttype tekst bogstaver
 prefs-surface = Kort bag widgets
-prefs-surface-as-set = Hver sin
+prefs-surface-as-set = Hver sit
 prefs-surface-flat = Ingen
 prefs-surface-card = Kort
 prefs-surface-studio = Studie
@@ -99,7 +99,7 @@ prefs-tint-neutral = Neutral
 prefs-tint-rich = Kraftig
 prefs-tint-words = kulør nuance
 prefs-gaps = Mellemrum mellem widgets
-prefs-gaps-wide = Bred
+prefs-gaps-wide = Bredt
 prefs-gaps-words = afstand margen luft
 prefs-animation = Animation i diagrammer
 prefs-animation-slow = Langsom

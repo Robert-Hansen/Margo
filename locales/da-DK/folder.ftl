@@ -63,7 +63,7 @@ folder-steps =
         [one] 1 trin
        *[other] { $count } trin
     }
-folder-empty = Tilføj genveje i mappens indstillinger
+folder-empty = Tilføj elementer i mappens indstillinger
 folder-tap-outside = Tryk udenfor for at lukke
 
 ## Settings
@@ -75,7 +75,7 @@ folder-no-picker = Kunne ikke åbne vinduet til at vælge en app
 folder-choose-app = Vælg en app
 folder-button-name = Knappens navn
 folder-folder-name = Mappens navn
-folder-record-help = Tryk { $key } eller { $alt } og et bogstav, et tal eller en pil
+folder-record-help = Tryk på { $key } eller { $alt } og et bogstav, et tal eller en pil
 folder-record-hint = Shift er valgfri. Esc annullerer optagelsen.
 folder-record = Optag taster
 folder-move = Flyt { $key }
@@ -91,16 +91,16 @@ folder-find-action = Find en handling
 folder-add-app = Tilføj app
 folder-add-shortcut = Tilføj genvej
 folder-steps-full = { $count } trin · Der er ikke plads til flere
-folder-items-full = 24 genveje · Der er ikke plads til flere
+folder-items-full = 24 elementer · Der er ikke plads til flere
 folder-items-all =
     { $count ->
-        [one] { $count } genvej
-       *[other] { $count } genveje
+        [one] { $count } element
+       *[other] { $count } elementer
     } · Alle ses, når mappen er åben. Gør den { $units } felter bred for at tilføje flere.
 folder-items-widen =
     { $count ->
-        [one] { $count } genvej
-       *[other] { $count } genveje
+        [one] { $count } element
+       *[other] { $count } elementer
     } · Gør mappen { $units } felter bred for at få tre pladser mere.
 
 ## Keys of a shortcut
@@ -113,4 +113,4 @@ folder-key-down = Ned
 ## Editing a folder
 
 folder-steps-of = { $count } / { $limit } trin
-folder-items-of = { $count } / { $limit } genveje
+folder-items-of = { $count } / { $limit } elementer

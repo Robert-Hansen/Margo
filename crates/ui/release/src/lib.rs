@@ -142,7 +142,13 @@ fn card(s: &Deck, step: &Step, k: &Kit) -> El {
                 || t!("updates-readonly").into(),
                 |offer| t!("updates-offered", version = offer.version.to_string()),
             ),
-            t!("updates-readonly-help").into(),
+            // Without a version, the title already says why.
+            if s.release.blocked.is_some() {
+                t!("updates-readonly-help")
+            } else {
+                t!("updates-readonly-get")
+            }
+            .into(),
             links("update-github").into_iter().collect(),
             false,
         ),

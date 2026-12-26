@@ -46,6 +46,8 @@ pub struct Stats {
     /// The playback this counts, its last position and how much of it was heard.
     pub song: (u64, u64, u64),
     pub changed: Option<Instant>,
+    /// Another file than the usual one, for tests.
+    place: Option<std::path::PathBuf>,
 }
 
 pub struct Summary {
@@ -68,20 +70,20 @@ impl Drop for Stats {
 }
 
 impl Stats {
-    pub fn book(&mut self) -> &mut Book {
-        self.book.get_or_insert_with(|| {
-            if preview() {
-                return Book::default();
+    fn file(&self) -> Option<std::path::PathBuf> {
+        let usual = || (!preview()).then(|| FILE.into());
+        self.place.clone().or_else(usual)
+    }
+
+    /// None while the file cannot be read, so that nothing is written over it.
+    fn book(&mut self) -> Option<&mut Book> {
+        if self.book.is_none() {
+            self.book = match self.file() {
+                Some(file) => profiles::record(&file),
+                None => Some(Book::default()),
             }
-            let Ok(data) = std::fs::read(FILE) else {
-                return Book::default();
-            };
-            serde_json::from_slice(&data).unwrap_or_else(|_| {
-                // Keep a file that cannot be read instead of writing over it.
-                let _ = std::fs::rename(FILE, format!("{FILE}.unreadable"));
-                Book::default()
-            })
-        })
+        }
+        self.book.as_mut()
     }
 
     /// Count progress in a song. True once per playback, when it counts as a play.
@@ -103,7 +105,9 @@ impl Stats {
             len => PLAY_MS.min(len * 500),
         };
         let played = before < mark && self.song.2 >= mark;
-        let book = self.book();
+        let Some(book) = self.book() else {
+            return played;
+        };
         let known = book.songs.entry(song.id.clone()).or_default();
         if known.title != song.title || known.art != song.art || known.artist != song.artist {
             *known = Song {
@@ -132,17 +136,12 @@ impl Stats {
             return;
         }
         self.changed = None;
-        if preview() {
-            return;
-        }
-        if let Some(book) = &self.book
+        if let Some(file) = self.file()
+            && let Some(book) = &self.book
             && let Ok(data) = serde_json::to_vec(book)
+            && profiles::replace(&file, &data).is_err()
         {
-            let part = format!("{FILE}.tmp");
-            let done = std::fs::write(&part, data).and_then(|()| std::fs::rename(&part, FILE));
-            if done.is_err() {
-                self.changed = Some(Instant::now())
-            }
+            self.changed = Some(Instant::now())
         }
     }
 
@@ -221,6 +220,34 @@ mod tests {
         (0..=seconds * 10)
             .filter(|n| s.heard(g, n * 100, song, on))
             .count()
+    }
+
+    #[test]
+    fn listening_waits_for_a_file_that_cannot_be_read() {
+        let place = std::env::temp_dir().join(format!("margo-stats-{}", std::process::id()));
+        let a = song("a", "One", 200);
+        let open = || {
+            let mut s = Stats::default();
+            s.place = Some(place.clone());
+            s
+        };
+        // A folder in its place cannot be read, like a file that is locked.
+        std::fs::create_dir(&place).unwrap();
+        let mut s = open();
+        // YouTube still hears about it.
+        assert_eq!(listen(&mut s, 1, &a, 40, day(22)), 1);
+        assert!(s.changed.is_none() && s.book.is_none());
+        std::fs::remove_dir(&place).unwrap();
+        // Now the file is back, with what was heard before.
+        let old = r#"{"songs":{},"days":{"2026-12-01":{"b":{"ms":5000,"plays":1}}}}"#;
+        std::fs::write(&place, old).unwrap();
+        listen(&mut s, 2, &a, 10, day(22));
+        s.save(true);
+        let mut s = open();
+        s.load();
+        s.range = Range::All;
+        assert_eq!(s.summary(day(22)).total.ms, 15_000);
+        std::fs::remove_file(&place).unwrap();
     }
 
     #[test]

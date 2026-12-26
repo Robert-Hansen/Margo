@@ -2,8 +2,8 @@
 
 savers-screensaver = Pauseskærm
 savers-words = væk inaktiv dvale ur billeder animation koi stære fyrtårn lava kat
-savers-try = Prøv på skærmen
-savers-wake = Rør skærmen, eller brug mus eller tastatur, så er dine widgets tilbage.
+savers-try = Prøv på displayet
+savers-wake = Rør displayet, eller brug mus eller tastatur, så er dine widgets tilbage.
 savers-koi = Koidam
 savers-koi-about = Koikarper svømmer over klokkeslættet, som ligger på bunden af en mørk dam.
 savers-starlings = Stære
@@ -15,4 +15,4 @@ savers-lava-about = Varm voks stiger og synker. Hvor den møder klokkeslættet, 
 savers-cat = Kattelur
 savers-cat-about = En kat sover i vindueskarmen, indtil en ildflue kommer for tæt på.
 savers-try-choose = Vælg en pauseskærm først.
-savers-try-hidden = Vis dine widgets på skærmen først.
+savers-try-hidden = Vis dine widgets på displayet først.

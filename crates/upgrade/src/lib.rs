@@ -52,8 +52,9 @@ fn run(settings: &Path, steps: &[Step]) -> io::Result<Found> {
             .filter(|n| *n > 0)
             .ok_or_else(|| io::Error::other("invalid settings format"))?,
         Err(e) if e.kind() == io::ErrorKind::NotFound => {
-            if format == 1 {
-                let fresh = names(settings)?.is_empty();
+            let fresh = names(settings)?.is_empty();
+            // Without settings there is nothing that a step could change.
+            if fresh || format == 1 {
                 mark(settings, format)?;
                 return Ok(if fresh { Found::Fresh } else { Found::Current });
             }
@@ -138,17 +139,30 @@ pub fn replace(settings: &Path, snapshot_from: &Path, work: &Path) -> io::Result
 }
 
 fn swap(settings: &Path, work: &Path) -> io::Result<()> {
+    swap_with(settings, work, || Ok(()))
+}
+
+/// Calls `step` after each change on disk, so that a test can stop there like a crash does.
+fn swap_with(
+    settings: &Path,
+    work: &Path,
+    mut step: impl FnMut() -> io::Result<()>,
+) -> io::Result<()> {
     let old = work.join("old");
     let next = work.join("new");
     fs::create_dir(&old)?;
     for item in names(settings)? {
         fs::rename(settings.join(&item), old.join(item))?;
+        step()?;
     }
     fs::write(work.join("installing"), [])?;
+    step()?;
     for item in names(&next)? {
         fs::rename(next.join(&item), settings.join(item))?;
+        step()?;
     }
     fs::rename(work.join("installing"), work.join("committed"))?;
+    step()?;
     let _ = clean(work);
     Ok(())
 }
@@ -240,33 +254,27 @@ mod tests {
 
     #[test]
     fn a_crash_leaves_old_or_new() {
-        // What is on disk after each move of a swap of three files.
-        for stop in 0..8 {
+        // Three files move away, a mark, three move in, and another mark.
+        for stop in 1..=8 {
             test(|p| {
                 let work = p.join("upgrade");
-                let (old, new) = (work.join("old"), work.join("new"));
+                let new = work.join("new");
                 fs::create_dir_all(&new).unwrap();
-                fs::create_dir(&old).unwrap();
                 for name in ["a", "b", "c"] {
                     fs::write(p.join(name), "before").unwrap();
                     fs::write(new.join(name), "after").unwrap();
                 }
-                let mut steps: Vec<Box<dyn Fn()>> = Vec::new();
-                for name in ["a", "b", "c"] {
-                    let (from, to) = (p.join(name), old.join(name));
-                    steps.push(Box::new(move || fs::rename(&from, &to).unwrap()))
-                }
-                let mark = work.join("installing");
-                steps.push(Box::new(move || fs::write(&mark, []).unwrap()));
-                for name in ["a", "b", "c"] {
-                    let (from, to) = (new.join(name), p.join(name));
-                    steps.push(Box::new(move || fs::rename(&from, &to).unwrap()))
-                }
-                let (mark, done) = (work.join("installing"), work.join("committed"));
-                steps.push(Box::new(move || fs::rename(&mark, &done).unwrap()));
-                steps.iter().take(stop + 1).for_each(|step| step());
+                let mut done = 0;
+                let crash = swap_with(p, &work, || {
+                    done += 1;
+                    if done == stop {
+                        return Err(io::Error::other("crash"));
+                    }
+                    Ok(())
+                });
+                assert!(crash.is_err(), "there are fewer than {stop} steps");
                 recover(p, &work).unwrap();
-                let expected = if stop == 7 { "after" } else { "before" };
+                let expected = if stop == 8 { "after" } else { "before" };
                 for name in ["a", "b", "c"] {
                     let text = fs::read_to_string(p.join(name)).unwrap();
                     assert_eq!(text, expected, "{stop} {name}");
@@ -274,6 +282,46 @@ mod tests {
                 assert!(!work.exists());
             })
         }
+    }
+
+    /// New users have no settings that a step could read.
+    #[test]
+    fn an_empty_folder_needs_no_steps() {
+        test(|p| {
+            let steps: &[Step] = &[|p| fs::read(p.join("layout.bin")).map(|_| ())];
+            // The log is there before the settings.
+            fs::create_dir(p.join("log")).unwrap();
+            assert_eq!(run(p, steps).unwrap(), Found::Fresh);
+            assert_eq!(fs::read_to_string(p.join(FORMAT_FILE)).unwrap(), "2");
+            assert_eq!(run(p, steps).unwrap(), Found::Current);
+        });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_in_use_keeps_all_old_settings() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        test(|p| {
+            let (settings, from) = (p.join("settings"), p.join("from"));
+            for (folder, text) in [(&settings, "before"), (&from, "after")] {
+                fs::create_dir(folder).unwrap();
+                for name in ["a", "b", "c"] {
+                    fs::write(folder.join(name), text).unwrap();
+                }
+            }
+            let work = settings.join("upgrade");
+            let mut held = fs::OpenOptions::new();
+            let held = held.read(true).share_mode(0).open(settings.join("b"));
+            assert!(replace(&settings, &from, &work).is_err());
+            drop(held.unwrap());
+            for name in ["a", "b", "c"] {
+                let text = fs::read_to_string(settings.join(name)).unwrap();
+                assert_eq!(text, "before", "{name}");
+            }
+            replace(&settings, &from, &work).unwrap();
+            assert_eq!(fs::read_to_string(settings.join("b")).unwrap(), "after");
+        });
     }
 
     /// A file that another program holds stops the cleaning in the middle, like a crash does.

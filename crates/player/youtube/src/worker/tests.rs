@@ -1,10 +1,15 @@
 //! The worker without a window, speakers, the real login or the network.
 use super::*;
 use crate::{Unverified, Verified};
-use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::mpsc};
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    rc::Rc,
+    sync::mpsc,
+};
 
 #[derive(Clone, Default)]
-struct Memory(Rc<RefCell<Option<String>>>);
+struct Memory(Rc<RefCell<Option<String>>>, Rc<Cell<bool>>);
 
 impl Keeper for Memory {
     fn load(&self) -> Result<Option<String>, ()> {
@@ -12,6 +17,9 @@ impl Keeper for Memory {
     }
 
     fn save(&self, value: &str) -> Result<(), ()> {
+        if self.1.get() {
+            return Err(());
+        }
         *self.0.borrow_mut() = Some(value.into());
         Ok(())
     }
@@ -129,6 +137,22 @@ fn one_window_opens_for_a_sign_in() {
     s.send(Message::Verified(user("one", true)));
     s.command("login");
     assert_eq!(s.asked.borrow().len(), 2);
+}
+
+#[test]
+fn a_renewed_login_that_is_not_saved_is_told_once() {
+    let mut s = Stage::new("renewed");
+    s.sign_in("one");
+    let old = s.kept.0.borrow().clone();
+    s.told();
+    s.kept.1.set(true);
+    let mut renew = || {
+        let epoch = s.worker.access.epoch;
+        s.worker.renewed(epoch, Ok(user("one", false))).unwrap();
+        s.told().len()
+    };
+    assert_eq!([renew(), renew()], [1, 0]);
+    assert_eq!(*s.kept.0.borrow(), old);
 }
 
 #[test]

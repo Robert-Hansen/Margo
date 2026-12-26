@@ -76,6 +76,6 @@ A normal start goes back to YouTube Music.
 
 ## Other players
 
-**Now Playing** and **Transport** control whatever plays on the computer, such as Spotify or a browser. Linux needs `playerctl` for this.
+**Now Playing** and **Media keys** control whatever plays on the computer, such as Spotify or a browser. Linux needs `playerctl` for this.
 
 The [music player notes](../crates/player/README.md) explain how it works inside.

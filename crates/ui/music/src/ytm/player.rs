@@ -402,6 +402,16 @@ pub fn dock(s: &Deck, w: f32, u: f32) -> El {
         .child(right)
 }
 
+/// Whether the player or the lyrics look different by now, without any news.
+pub fn moves(m: &mut State) -> bool {
+    let playing = m.playback == Playback::Playing;
+    if m.open {
+        return playing || frame_delay(m) < 100;
+    }
+    let line = (m.verse && playing).then(|| m.line());
+    std::mem::replace(&mut m.sung, line) != line
+}
+
 pub fn frame_delay(m: &State) -> u8 {
     if !m.open {
         let verse = m.verse && m.playback == Playback::Playing;

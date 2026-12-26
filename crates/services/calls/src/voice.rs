@@ -194,21 +194,27 @@ impl State {
         }
     }
 
-    pub fn tick(&mut self) {
+    /// Says whether something changed.
+    pub fn tick(&mut self) -> bool {
+        let mut news = false;
         while let Some(v) = self.engine.as_ref().and_then(|e| e.events.try_recv().ok()) {
-            self.receive(&v)
+            self.receive(&v);
+            news = true
         }
         if self
             .note
             .as_ref()
             .is_some_and(|(at, _)| at.elapsed() > Duration::from_secs(4))
         {
-            self.note = None
+            self.note = None;
+            news = true
         }
+        let count = self.messages.len();
         self.messages.retain(|m| m.at.elapsed() < MESSAGE);
         if self.others_talk() {
             self.heard = Some(Instant::now())
         }
+        news || self.messages.len() != count
     }
 
     /// Ask for permission, or look again for what was given up.

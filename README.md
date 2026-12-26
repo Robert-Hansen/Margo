@@ -47,7 +47,7 @@ It is a native program written in Rust. There is no browser inside the dashboard
 <table>
   <tr>
     <td width="50%"><img src="docs/pictures/music-widget.gif" alt="The music widget goes to the next song, the lyrics follow"></td>
-    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a dice, counts and turns on a light"></td>
+    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a die, counts and turns on a light"></td>
   </tr>
   <tr>
     <td align="center"><b>Music</b> with lyrics that move along</td>
@@ -209,8 +209,8 @@ A graphics card with Vulkan, and for some features a few small programs. [Platfo
 ## First steps
 
 1. Connect the display and use it as an extended desktop.
-2. Start Margo. It asks for the display, a look and a first screen.
-3. Choose **Add widget**, and drag what you like onto the preview.
+2. Start Margo. It asks for the display and a first screen.
+3. Drag what you like from **Add a widget**, under the screen, onto the screen.
 4. Turn on **Show widgets on the display**.
 
 Swipe sideways on the display to change screens. [Getting started](docs/getting-started.md) shows the rest.

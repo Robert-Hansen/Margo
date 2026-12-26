@@ -1,7 +1,7 @@
 ### Arranging widgets on a screen, and the settings of one widget.
 
 editor-values-not-saved = Could not save widget values
-editor-make-room = Make room for a { $w } × { $h } widget to use this layout
+editor-make-room = Make room for a widget of { $w } × { $h } to use this layout
 editor-move-choose = Move { $screen }. Choose a position.
 editor-resize-space = Resize the widget to make space
 editor-choose-position = Choose a widget position
@@ -18,7 +18,7 @@ editor-start-with-clock = Start with a clock
 
 editor-hint-video = Drag the video to frame it, then choose Done.
 editor-hint-preview = Drag into the preview
-editor-no-drop = Can't drop here
+editor-no-drop = Can’t drop here
 editor-hint-place = Column { $column }  ·  Row { $row }    ·    { $w } × { $h }
 # The size of a widget, and how small and large it can be.
 editor-hint-slots = { $w } × { $h }   ·   Width { $a }–{ $c }   Height { $b }–{ $d }   ·   { $cols } per row   ·   { $slots } slots

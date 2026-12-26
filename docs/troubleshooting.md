@@ -5,7 +5,7 @@
 <details>
 <summary>Margo opens on the wrong display</summary>
 
-Choose the right one in **Preferences › Displays**. **Identify displays** shows a number on each.
+Choose the right one in **Preferences › Displays**. **Show numbers on the displays** shows a number on each.
 
 </details>
 
@@ -86,7 +86,7 @@ Margo runs once. If you open it again, its window comes to the front. A message 
 
 ## After a crash
 
-On Windows, Margo starts again by itself, up to three times in ten minutes. Music goes on and timers keep their time.
+Margo starts again by itself, up to three times in ten minutes. Music goes on and timers keep their time.
 
 If it keeps happening, please [open an issue](../../../issues).
 
