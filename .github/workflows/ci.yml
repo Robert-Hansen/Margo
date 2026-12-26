@@ -53,17 +53,39 @@ jobs:
           - { name: macOS, os: macos-15 }
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # A pull request that changes only what no test reads is done here. The job itself has to
+      # run, because master waits for its name. What is not in the list counts as code.
+      - name: Is there something to test?
+        id: code
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . \
+            ':!*.md' ':!docs' ':!scripts' ':!LICENSE' ':!about.*' ':!cliff.toml' ':!deny.toml' \
+            ':!.github/FUNDING.yml' ':!.github/dependabot.yml' ':!.github/actions/about' \
+            ':!.github/workflows/deny.yml' ':!.github/workflows/nightly.yml' \
+            ':!.github/workflows/release.yml' ':!.github/workflows/title.yml'
+          then
+            echo "::notice::Nothing here is tested, so lint and tests are skipped"
+          else
+            echo "changed=yes" >> "$GITHUB_OUTPUT"
+          fi
       - uses: ./.github/actions/prepare
+        if: steps.code.outputs.changed
       - uses: Swatinem/rust-cache@v2
+        if: steps.code.outputs.changed
         with:
           save-if: ${{ github.event_name == 'push' }}
       - name: Lint
+        if: steps.code.outputs.changed
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
+        if: steps.code.outputs.changed
         run: cargo test --workspace --locked
       # With the whole workspace it uses what the tests have built. Alone it would build again.
       - name: Time to draw every theme
-        if: runner.os == 'Linux'
+        if: steps.code.outputs.changed && runner.os == 'Linux'
         shell: bash
         run: |
           set -o pipefail
