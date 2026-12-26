@@ -18,7 +18,7 @@ use std::{
 /// The client id of Margo on Twitch. Public, not a secret. It comes from
 /// <https://dev.twitch.tv/console/apps>, where Margo has to be a public client. Without one
 /// nobody can sign in.
-const APP: &str = "";
+const APP: &str = "jgnriaifdkgpb9q3rf5bvycwamrtn5";
 
 /// Pixels along one side of the picture of a channel.
 pub const FACE: u32 = 96;

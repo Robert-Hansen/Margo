@@ -43,7 +43,7 @@ One sign-in is enough for all eight [Twitch widgets](widgets.md#twitch). Margo a
 
 **Remove** signs Margo out at Twitch as well.
 
-> A build of Margo needs a number from Twitch before anybody can sign in. Whoever builds it registers an app at [dev.twitch.tv](https://dev.twitch.tv/console/apps) with the client type **Public**, and puts its **Client ID** into `APP` in `crates/services/twitch/src/lib.rs`. It is not a secret.
+> Twitch shows the name **Margo App** when you sign in. If you publish a changed Margo of your own, register an app at [dev.twitch.tv](https://dev.twitch.tv/console/apps) with the client type **Public** and put its **Client ID** into `APP` in `crates/services/twitch/src/lib.rs`. It is not a secret.
 
 ## OBS
 
