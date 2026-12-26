@@ -85,8 +85,9 @@ pub static LOOK: Mutex<Option<Arc<Look>>> = Mutex::new(None);
 /// When a widget last wanted to know, and whether something is looking.
 pub static WANTED: AtomicU64 = AtomicU64::new(0);
 pub static BUSY: Mutex<bool> = Mutex::new(false);
-/// The apps that have less power now.
-pub static GENTLE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// The processes that got less power, with their start. Windows tells it by itself.
+#[cfg(not(windows))]
+pub static GENTLE: Mutex<Vec<(u32, i64)>> = Mutex::new(Vec::new());
 
 /// Milliseconds since the first question.
 pub fn clock() -> u64 {
