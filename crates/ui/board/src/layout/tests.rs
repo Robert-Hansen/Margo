@@ -138,3 +138,30 @@ fn widgets_move_together_for_a_new_one() {
     let full: Vec<_> = (0..8).map(|i| at(6 * i)).collect();
     assert!(joined(&full, find).is_none());
 }
+
+#[test]
+fn the_search_stays_after_a_drop() {
+    let mut s = init();
+    s.layouts[0] = vec![rect(kinds::SENSORS, 0, 0, 16, 6)];
+    s.panel = 2;
+    s.search = rune::TextEdit::new("weather");
+    s.edit.bounds = [0., 0., 1120., 315.];
+    let draw = |s: &Deck, _: &mut rune::Cx<Deck>| {
+        let cards = shelf(s, 1120., &controls::kit(false));
+        el().size(1120., 720.)
+            .child(el().absolute(0., 320.).size(1120., 400.).child(cards))
+    };
+    let mut rt = rune::Runtime::new(s, draw, (1120., 720.), rune::Env::new(true, 1.));
+    rt.frame(0.);
+    let key = format!("shelf{}", kinds::WEATHER);
+    let (x, y) = rt.find(&key).unwrap();
+    rt.pointer_down(x, y);
+    rt.frame(0.016);
+    rt.pointer_move(800., 80.);
+    rt.frame(0.016);
+    rt.pointer_up(800., 80.);
+    rt.frame(0.016);
+    assert_eq!(rt.state.layouts[0].len(), 2);
+    assert_eq!(rt.state.search.text, "weather");
+    assert!(rt.find(&key).is_some());
+}

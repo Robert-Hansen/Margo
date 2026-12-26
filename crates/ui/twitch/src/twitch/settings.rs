@@ -86,46 +86,75 @@ fn add_message(s: &mut Deck, id: u64) {
     }
 }
 
-/// The messages that the button of a chat shows.
+/// One line of a list, with a small button to take it out.
+fn line(title: &str, about: &str, key: String, remove: impl Fn(&mut Deck) + 'static) -> El {
+    let mut text = col().min_w(0.).shrink().child(controls::body(title).wrap());
+    if !about.is_empty() {
+        text = text.child(muted(about).wrap())
+    }
+    let button = controls::icon_button(t!("common-remove"), "close", ui(0.74));
+    row()
+        .w_full()
+        .min_h(36.)
+        .pl(12.)
+        .pr(4.)
+        .py(4.)
+        .gap(8.)
+        .center_y()
+        .justify_between()
+        .child(text)
+        .child(button.on_press(remove).key(key))
+}
+
+fn list(lines: Vec<El>) -> El {
+    let list = col().w_full().py(4.).radius(10.).fill(ui(0.34));
+    col().w_full().py(8.).child(list.children(lines))
+}
+
+/// The messages that the button of a chat shows, below the field for a new one.
 fn messages(s: &Deck, id: u64, k: &Kit) -> Vec<El> {
     let all = chat_of(s, id).messages;
-    let full = all.len() >= KEPT;
-    let mut rows: Vec<_> = all
+    let mut rows = Vec::new();
+    if all.len() >= KEPT {
+        rows.push(muted(t!("twitch-messages-full")).px(12.).py(12.))
+    } else {
+        let title = t!("twitch-new-message");
+        let input = controls::field(title, &s.question.message)
+            .on_edit(|s: &mut Deck| &mut s.question.message)
+            .on_submit(move |s: &mut Deck, _| add_message(s, id))
+            .build(k)
+            .key("twitch-message");
+        let button = controls::button(t!("common-add"))
+            .on_press(move |s: &mut Deck| add_message(s, id))
+            .build(k)
+            .clickable()
+            .key("twitch-message-add");
+        rows.push(setting(
+            title,
+            t!("twitch-new-message-help"),
+            row()
+                .center_y()
+                .gap(8.)
+                .child(el().w(controls::FIELD).child(input))
+                .child(button),
+        ))
+    }
+    // The newest is on top, right below the field.
+    let lines: Vec<_> = all
         .into_iter()
+        .rev()
         .map(|text| {
             let gone = text.clone();
-            let remove = controls::action(k, t!("common-remove"), move |s: &mut Deck| {
+            line(&text, "", format!("twitch-forget-{text}"), move |s| {
                 let mut chat = chat_of(s, id);
                 chat.messages.retain(|m| *m != gone);
                 keep_chat(s, id, &chat)
-            });
-            setting(&text, "", remove.key(format!("twitch-forget-{text}")))
+            })
         })
         .collect();
-    if full {
-        rows.push(muted(t!("twitch-messages-full")).px(12.).py(12.));
-        return rows;
+    if !lines.is_empty() {
+        rows.push(list(lines))
     }
-    let title = t!("twitch-new-message");
-    let input = controls::field(title, &s.question.message)
-        .on_edit(|s: &mut Deck| &mut s.question.message)
-        .on_submit(move |s: &mut Deck, _| add_message(s, id))
-        .build(k)
-        .key("twitch-message");
-    let button = controls::button(t!("common-add"))
-        .on_press(move |s: &mut Deck| add_message(s, id))
-        .build(k)
-        .clickable()
-        .key("twitch-message-add");
-    rows.push(setting(
-        title,
-        t!("twitch-new-message-help"),
-        row()
-            .center_y()
-            .gap(8.)
-            .child(el().w(controls::FIELD).child(input))
-            .child(button),
-    ));
     rows
 }
 
@@ -155,21 +184,24 @@ fn questions_of(s: &Deck, r: layout::Widget, k: &Kit) -> Vec<El> {
     let id = r.id;
     let all = kept(s, id);
     let full = all.len() >= SAVED;
-    let mut rows: Vec<_> = all
+    let lines: Vec<_> = all
         .iter()
         .enumerate()
         .map(|(i, q)| {
             let about = format!("{} · {}", ask::kind(q), q.answers.join(", "));
-            let remove = controls::action(k, t!("common-remove"), move |s: &mut Deck| {
+            line(&q.title, &about, format!("twitch-remove-{i}"), move |s| {
                 let mut all = kept(s, id);
                 if i < all.len() {
                     all.remove(i);
                     keep(s, id, &all)
                 }
-            });
-            setting(&q.title, &about, remove.key(format!("twitch-remove-{i}")))
+            })
         })
         .collect();
+    let mut rows = Vec::new();
+    if !lines.is_empty() {
+        rows.push(list(lines))
+    }
     if full {
         rows.push(muted(t!("twitch-questions-full")).px(12.).py(12.));
         return rows;

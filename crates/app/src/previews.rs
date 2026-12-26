@@ -554,6 +554,8 @@ pub const WINDOW: &[Scene] = &[
     ("work-settings", layout::work_scene),
     ("macro-settings", folder::macro_settings_scene),
     ("timer-settings", timers::settings_scene),
+    ("twitch-chat-settings", twitch::chat_settings),
+    ("twitch-question-settings", twitch::question_settings),
     ("compact", layout::network_scene),
     ("showcase", layout::instruments_scene),
     ("themes", themes::page_scene),

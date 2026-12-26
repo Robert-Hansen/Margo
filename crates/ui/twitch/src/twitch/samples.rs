@@ -91,6 +91,19 @@ pub fn picking(s: &mut Deck) {
     s.links.lock().unwrap().twitch.picking = Some(id)
 }
 
+/// The settings of a chat and of the questions, beside the display.
+pub fn chat_settings(s: &mut Deck) {
+    streaming(s);
+    s.panel = 2;
+    layout::select(s, 1)
+}
+
+pub fn question_settings(s: &mut Deck) {
+    streaming(s);
+    s.panel = 2;
+    layout::select(s, 2)
+}
+
 /// Nothing runs, and the ads do.
 pub fn waiting(s: &mut Deck) {
     let mut t = Twitch::sample();

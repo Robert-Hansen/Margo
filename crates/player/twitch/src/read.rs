@@ -7,8 +7,8 @@ use std::io::Read;
 const LOOK: Duration = Duration::from_mins(1);
 /// Plans of streams, and how many channels the person follows.
 const SELDOM: Duration = Duration::from_hours(1);
-/// How many live channels the app gets.
-const CHANNELS: usize = 40;
+/// How many live channels the app gets: as many as Twitch puts on one page.
+const CHANNELS: usize = 100;
 /// Twitch answers for so many channels at once.
 const ONCE: usize = 100;
 const FACE: u32 = 96;
