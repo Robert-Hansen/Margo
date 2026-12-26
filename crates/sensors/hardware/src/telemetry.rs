@@ -672,9 +672,12 @@ mod audio {
 mod tests {
     use super::*;
 
+    /// Each text as often as it was logged. The same again only counts, unless a line of another
+    /// test came between.
     fn logged(part: &str) -> Vec<String> {
         let lines = margo_log::lines().into_iter();
-        lines.filter(|l| l.part == part).map(|l| l.text).collect()
+        let lines = lines.filter(|l| l.part == part);
+        lines.flat_map(|l| vec![l.text; l.times as usize]).collect()
     }
 
     #[test]
@@ -695,10 +698,7 @@ mod tests {
         for error in [Some(volume), Some(volume), Some(switch), None, Some(switch)] {
             tell(&mut told, error)
         }
-        let lines = margo_log::lines().into_iter();
-        let lines = lines.filter(|l| l.part == "sensors");
-        let lines: Vec<_> = lines.map(|l| (l.text, l.times)).collect();
-        let expected = [("Volume unavailable", 1), ("Switch failed", 2)];
-        assert_eq!(lines, expected.map(|(t, n)| (t.to_owned(), n)));
+        let expected = ["Volume unavailable", "Switch failed", "Switch failed"];
+        assert_eq!(logged("sensors"), expected);
     }
 }
