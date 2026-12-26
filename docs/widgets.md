@@ -55,6 +55,8 @@ Which sensors exist depends on your hardware. [Platforms](platforms.md#sensors) 
 
 ## Charts
 
+<img src="pictures/charts.gif" alt="Load as bars, memory as blocks for each app, the busiest threads and download speed" width="100%">
+
 Resource trends, Load timeline, Load range, Load histogram, Load correlation, Thread spread, Memory split, Traffic split, Speed peaks, Thermal ranking, GPU heat and Mixer levels.
 
 **Custom chart** takes the sensors you choose and shows them as lines, bars, a heatmap and more.
@@ -79,6 +81,8 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 
 ## Controls
 
+<img src="pictures/controls.gif" alt="A keyboard, a touchpad, a folder with shortcuts and media controls" width="100%">
+
 | Widget | Use it to |
 | --- | --- |
 | Macro button | Do up to twelve things with one tap, see [Automation](automation.md#macro-buttons) |
@@ -89,6 +93,8 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | OBS control, Smart lights | See [Connections](connections.md) |
 
 ## Time and productivity
+
+<img src="pictures/time.gif" alt="A focus timer, the time until midnight, a binary clock, progress of the day, a deadline and a calendar" width="100%">
 
 - **Clocks:** Clock, Clock face, World clock, Binary clock, Daylight
 - **Dates:** Calendar, Calendar events, Week strip, Countdown, Deadline, Progress
@@ -105,6 +111,8 @@ Weather, Temperature, Wind, Air quality and Daylight. Set your place in the sett
 
 ## Online data
 
+<img src="pictures/online.gif" alt="A stock, a cryptocurrency, an exchange rate, news, a repository and downloads on a departure board" width="100%">
+
 | Widget | Source |
 | --- | --- |
 | Stock | Yahoo Finance, may be delayed |
@@ -116,7 +124,7 @@ Weather, Temperature, Wind, Air quality and Daylight. Set your place in the sett
 
 ## Games and fitness
 
-<img src="pictures/touch.gif" alt="A finger checks a task, rolls a dice, counts and turns on a light" width="100%">
+<img src="pictures/game-night.gif" alt="A finger gives a point, flips a coin and rolls two dice" width="100%">
 
 Game stats, Rest timer, Water tracker, Tap tempo, Counter, Scoreboard, Dice and Decision coin.
 
@@ -128,7 +136,9 @@ Dice, the coin and the water tracker have four styles each, in the menu of the w
 | Decision coin | Sun and moon, two metals, the last ten flips, or the whole tile turns over |
 | Water tracker | A glass for each, a drop, the whole tile fills up, or one large glass |
 
-The water tracker can count soda or wine instead. Soda fizzes, and wine comes in its own glass. **Color** in its menu gives any drink another colour.
+<img src="pictures/drinks.gif" alt="A finger adds soda and wine until they answer with Burp and Cheers, then a glass of water" width="100%">
+
+The water tracker can count soda or wine instead. Soda fizzes, and wine comes in its own glass. Reach the goal, or go past it, and see what they say. **Color** in its menu gives any drink another colour.
 
 They move as in real life: dice bounce and lose their spin, a coin rattles until it lies flat, and drinks splash and swing. **Static** turns this off.
 

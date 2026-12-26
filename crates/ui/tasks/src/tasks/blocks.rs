@@ -48,7 +48,7 @@ impl View<'_> {
                 continue;
             }
             let mut face = Pen::part(p, w, h);
-            let own = app.map_or_else(|| if i == 0 { "0" } else { "other" }, |a| &a.key);
+            let own = app.map_or(if i == 0 { "0" } else { "other" }, |a| &a.key);
             let own = format!("block-{own}-{}", app.is_none() && name == system);
             let fill = match app {
                 Some(a) => heat(self.s, a.uses[CPU] / 50.),

@@ -1,6 +1,6 @@
 name: Nightly
 
-# Builds main every night as a pre-release. scripts/nightly.sh makes a tag such as
+# Builds develop every night as a pre-release. scripts/nightly.sh makes a tag such as
 # v0.2.0-nightly.202612240223 and starts release.yml for it. Days without commits are skipped,
 # and the newest seven builds stay.
 on:
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: develop
           fetch-depth: 0
       - run: bash scripts/nightly.sh
         env:

@@ -229,6 +229,27 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
             "MRGO",
             vec![row("MRGO  ·  USD", "128.40", "+1.35%  ·  May be delayed")],
         ),
+        kinds::CRYPTO => show(
+            "BTC-USD",
+            vec![row("BTC-USD", "84210.50", "+2.10%  ·  24 h")],
+        ),
+        kinds::EXCHANGE => show("EUR/USD", vec![row("EUR/USD", "1.1042", "2026-12-24")]),
+        kinds::RSS => show(
+            "https://example.com/feed",
+            vec![row(
+                "The Daily Orbit",
+                "A new ring found around Neptune",
+                "example.com",
+            )],
+        ),
+        kinds::NPM => show(
+            "margo-theme",
+            vec![row("margo-theme", "48210", "Downloads last week")],
+        ),
+        kinds::DEADLINE => {
+            let day = Local::now().date_naive() + chrono::Days::new(12);
+            show(&day.to_string(), vec![])
+        }
         kinds::REPOSITORY => show(
             "margo/margo",
             vec![row("margo/margo", "2480 stars", "96 forks")],
@@ -250,6 +271,15 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
             let mut sessions = s.sessions.0.lock().unwrap();
             sessions.entry(r.id).or_default().glasses = drinks::goals(r.mode)[1] / 2 + 1
         }
+        kinds::SCOREBOARD => {
+            let mut sessions = s.sessions.0.lock().unwrap();
+            sessions.entry(r.id).or_default().scores = [3, 2]
+        }
+        kinds::TEMPO => {
+            let mut sessions = s.sessions.0.lock().unwrap();
+            sessions.entry(r.id).or_default().tempo = Some(124.)
+        }
+        kinds::COUNTER => instruments::Sessions::set_number(s, r.id, 7),
         kinds::DICE => instruments::Sessions::set_number(s, r.id, 304),
         kinds::COIN => instruments::Sessions::set_number(s, r.id, 0b110_1001_1101),
         kinds::NOTE => show("Order new cables before Friday", vec![]),

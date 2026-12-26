@@ -8,11 +8,20 @@
 - [Disk space](#disk-space)
 - [Pictures](#pictures)
 - [Licenses](#licenses)
+- [Branches](#branches)
 - [Release](#release)
 
 ## Build
 
-You need [Rust](https://rustup.rs), and on Windows [Git](https://git-scm.com), which brings Bash. Rustup installs the right version of Rust by itself.
+You need [Git](https://git-scm.com) and [Rust](https://rustup.rs) on every system, and one thing more:
+
+| System | Also needed |
+| --- | --- |
+| **Windows** | [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**. Run the commands in **Git Bash**, which comes with Git |
+| **macOS** | Apple's command line tools: `xcode-select --install` |
+| **Linux** | [A few packages](#linux-packages) |
+
+Rustup installs the right version of Rust by itself.
 
 ```sh
 bash scripts/bundle.sh
@@ -30,8 +39,6 @@ Margo runs once for each settings folder, so a build shows the window of a Margo
 ```sh
 MARGO_SETTINGS=target/settings target/Margo-debug/margo
 ```
-
-Windows also needs the Visual Studio Build Tools with the Windows SDK.
 
 ## Linux packages
 
@@ -53,11 +60,11 @@ This runs everything that GitHub checks. [Rust guidelines](rust.md) explain the 
 | Format | `cargo fmt --all` |
 | Lint | `cargo lint` |
 | Tests | `cargo t` |
-| Speed | `cargo test -p margo-tests speed -- --include-ignored --test-threads=1 --nocapture` |
+| Speed | `cargo t --test together speed -- --include-ignored --test-threads=1 --nocapture` |
 | Licenses | `bash scripts/notices.sh --check`, with [cargo-about](#licenses) |
 | Dependencies | `cargo deny check`, from [cargo-deny](https://embarkstudios.github.io/cargo-deny/) |
 
-GitHub runs these for pull requests, lint and tests on Windows, Linux and macOS.
+GitHub runs these for pull requests, lint and tests on Windows, Linux and macOS. It keeps the dependencies it has built on `develop` and `master` for the next time. Releases are always built from the start.
 
 **Empty lines.** Rust's formatter has no rule for the space between functions. `tests/together/spacing.rs` names the places where one is missing.
 
@@ -76,6 +83,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | Script | Does |
 | --- | --- |
 | `bundle.sh` | Builds the app, and the Windows installer |
+| `dmg.sh` | Puts a release build into `Margo.app` and a `.dmg`. Only on macOS |
 | `check.sh` | Runs what GitHub checks |
 | `clean.sh` | Frees the space of old builds |
 | `crates.sh` | Lists our crates by size, and checks their names and lints |
@@ -83,6 +91,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | `rebuild.sh` | Times how long a small change takes to build |
 | `load.sh` | Shows how much processor and memory a running Margo needs |
 | `local-music.sh` | Starts Margo with a folder of your own music |
+| `languages.sh` | Counts what is translated, for [Languages](languages.md) |
 | `title.sh` | Checks the title of a pull request |
 | `nightly.sh` | Tags the nightly build. GitHub runs it |
 | `showcase.py` | Makes the [pictures](#pictures). It is in Python because it edits images |
@@ -135,11 +144,20 @@ cargo install --locked --features cli cargo-about
 
 Two files name licenses. `deny.toml` says what a dependency may have, and `about.toml` which texts go into the notices and which one is taken when there is a choice. A new license goes into both. When a package names no authors, `check.sh` says so. Add its copyright line to `about.hbs`.
 
+## Branches
+
+| Branch | For |
+| --- | --- |
+| `develop` | The daily work. Pull requests go here, and nightly builds come from here |
+| `master` | What is released. It changes only through a pull request from `develop` |
+
+Merge `develop` into `master` with **Create a merge commit**. Squashing makes the two drift apart, and the release notes lose the separate changes.
+
 ## Release
 
-1. Change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows.
-2. Push a tag with the same number, such as `v0.2.0`.
-3. GitHub builds all three systems and makes a **draft** release.
+1. On `develop`, change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Merge it into `master`.
+2. Push a tag on `master` with the same number, such as `v0.2.0`.
+3. GitHub builds all three systems and makes a **draft** release. Keep the `.tar.gz` for macOS beside the `.dmg`: Margo updates itself with it.
 4. Try the files, then publish the draft.
 
 ### Release notes
@@ -157,8 +175,8 @@ The notes come from the titles of the commits, and `cliff.toml` puts them in gro
 
 GitHub checks the title of each pull request with `scripts/title.sh`. For this to count, set two things once in the settings of the repository:
 
-1. Under **General**, allow only **squash merging**, with the title of the pull request as the message.
-2. Under **Rules**, require the check **Title for the release notes** on `main`.
+1. Under **General**, allow **squash merging**, with the title of the pull request as the message. Use it for pull requests into `develop`.
+2. Under **Rules**, require the check **Title for the release notes** on `master`.
 
 A wrong title that slipped through can be corrected in the draft of the release.
 

@@ -20,7 +20,7 @@
 
 - [Development](development.md): build, test and release
 - [Guidelines](../AGENTS.md): where things are, and the rules for code and design
-- [Languages](languages.md): change a text, or add a language
+- [Languages](languages.md): what is translated, change a text, or add a language
 - [Rust guidelines](rust.md): our rules for code, and why
 - [Music player](../crates/player/README.md): how songs are found and played
 - [Contributing](../CONTRIBUTING.md)

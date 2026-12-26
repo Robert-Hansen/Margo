@@ -57,7 +57,14 @@ CASES = {
     "case-home": "aurora|lights:0,0,14,12|weather.1:14,0,14,6|air:14,6,14,6|daylight:28,0,8,6|world-clock.2:28,6,8,6|events:36,0,12,12",
     "case-racing": "night-drive|clock-face:0,0,14,5|weather:34,0,14,5|sensors.7:0,6,24,6|game:24,6,13,6|network:37,6,11,6",
 }
-SCREENS = THEMES | CASES
+# Widgets of one kind, for the page about widgets.
+KINDS = {
+    "charts": "star-chart|activity:0,0,16,6|load-histogram:0,6,16,6|memory-blocks:16,0,18,12|top-threads:34,0,14,6|speed-peaks:34,6,14,6",
+    "time": "aurora|focus:0,0,12,12|countdown.0.1:12,0,12,6|progress.0.1:12,6,12,6|binary-clock:24,0,12,6|deadline:24,6,12,6|calendar.1:36,0,12,12",
+    "online": "departures|stock:0,0,14,6|crypto:14,0,14,6|exchange:28,0,20,6|rss:0,6,24,6|repository:24,6,12,6|npm:36,6,12,6",
+    "controls": "night-drive|keyboard:0,0,22,12|touchpad:22,0,14,12|folder:36,0,12,6|transport:36,6,12,6",
+}
+SCREENS = THEMES | CASES | KINDS
 # Still pictures of the main window: a scene and the screens in it.
 STILLS = {
     "window": "show",

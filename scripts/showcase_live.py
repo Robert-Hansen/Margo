@@ -17,6 +17,8 @@ MOVE, DOWN, UP = 0x200, 0x201, 0x202
 APPS = "neptune|open-apps:0,0,26,12|shares:26,0,22,6|busiest:26,6,7,6|stuck:33,6,7,6|app-icons:40,6,8,6"
 PLAYER = "cassette|music.1:0,0,28,12|lyrics:28,0,20,12"
 TOUCH = "blocks|checklist:0,0,12,12|dice:12,0,10,12|counter:22,0,12,12|lights:34,0,14,12"
+DRINKS = "neptune|water.1.0:0,0,12,12|water.7.3:12,0,12,12|water.13.3:24,0,12,12|water.7.2:36,0,12,12"
+GAMES = "blocks|scoreboard:0,0,16,12|coin.0.2:16,0,12,12|dice.0.3:28,0,10,12|counter:38,0,10,12"
 ARRANGE = "neptune|clock-face:0,0,14,6|weather:14,0,18,6|batteries:0,6,14,6|resource-trends:32,0,16,12"
 # The middle stays free, because these themes have something to show there.
 WIPE = "night-drive|clock-face:0,0,14,6|weather:34,0,14,6|sensors.7:0,6,27,6|timers:28,6,20,6"
@@ -30,6 +32,9 @@ FILMS = {
     "tasks": ("show", APPS, DISPLAY, 10, [(1.2, 0.08, 0.2), (5, 0.07, 0.12), (7, 0.358, 0.1)], {}),
     "music-widget": ("show", PLAYER, DISPLAY, 9, [(4.5, 0.446, 0.655)], {}),
     "touch": ("show", TOUCH, DISPLAY, 8, [(1, 0.12, 0.5), (2.2, 0.35, 0.45), (4.2, 0.617, 0.61), (4.8, 0.617, 0.61), (6, 0.85, 0.55)], {}),
+    # The goal of soda and wine is one glass away, and one more has something to say.
+    "drinks": ("show", DRINKS, DISPLAY, 9, [(1, 0.448, 0.33), (2.6, 0.698, 0.33), (4.2, 0.448, 0.33), (5.8, 0.698, 0.33), (7.2, 0.202, 0.163)], {}),
+    "game-night": ("show", GAMES, DISPLAY, 8, [(1, 0.094, 0.43), (2.2, 0.458, 0.43), (4.6, 0.688, 0.41)], {}),
     "screens": ("show", LOOKS, DISPLAY, 8, [(1.6, 0.8, 0.95, 0.2, 0.95), (4.8, 0.8, 0.95, 0.2, 0.95)], {}),
     "music": ("show-songs", PLAYER, WINDOW, 9, [(1.2, 0.505, 0.377), (3.5, 0.944, 0.893)], {}),
     "theme-change": ("show-themes", LOOKS, WINDOW, 10, [(1, 0.562, 0.575), (2.4, 0.8, 0.568), (5, 0.355, 0.715), (6.4, 0.8, 0.568)], TITLES),

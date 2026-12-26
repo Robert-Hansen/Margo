@@ -61,6 +61,14 @@ It is a native program written in Rust. There is no browser inside the dashboard
     <td align="center"><b>Swipe</b> to the next screen</td>
     <td align="center"><b>Horizon</b> follows the time of day</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/pictures/drinks.gif" alt="A finger adds soda and wine until they answer, then a glass of water"></td>
+    <td width="50%"><img src="docs/pictures/game-night.gif" alt="A finger gives a point, flips a coin and rolls two dice"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Drinks</b>: count water, or soda and wine</td>
+    <td align="center"><b>Game night</b> with score, coin and dice</td>
+  </tr>
 </table>
 
 ## A screen for what you do
@@ -158,7 +166,7 @@ Get the newest version from [Releases](../../releases).
 | System | File | How |
 | --- | --- | --- |
 | **Windows** 10 or 11 | `Margo-Setup.exe` | Run it. No administrator rights needed |
-| **macOS** on Apple silicon | `margo-macos-aarch64.tar.gz` | Unpack and start `margo` |
+| **macOS** on Apple silicon | `margo-macos-aarch64.dmg` | Open it and drag Margo to Applications |
 | **Linux** | `margo-linux-x86_64.tar.gz` | Unpack and start `margo` |
 
 <details>
@@ -171,11 +179,10 @@ The files are not signed yet. Choose **More info**, then **Run anyway**.
 <details>
 <summary>macOS refuses to open it</summary>
 
-The files are not signed yet. Run this once in the unpacked folder:
+Apple does not know the app yet, so macOS stops it the first time:
 
-```sh
-xattr -dr com.apple.quarantine .
-```
+1. Open Margo, and close the warning.
+2. Go to **System Settings › Privacy & Security** and choose **Open Anyway** next to Margo.
 
 </details>
 
@@ -208,21 +215,30 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
+| [Languages](docs/languages.md) | What is translated, and how to add yours |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 | [Development](docs/development.md) | Build, test and release |
 
 ## Build it yourself
 
-You need [Rust](https://rustup.rs), and on Windows [Git](https://git-scm.com), which brings Bash.
+You need [Git](https://git-scm.com) and [Rust](https://rustup.rs) on every system, and one thing more:
+
+| System | Also needed |
+| --- | --- |
+| **Windows** | [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**. Run the commands in **Git Bash**, which comes with Git |
+| **macOS** | Apple's command line tools: `xcode-select --install` |
+| **Linux** | [A few packages](docs/development.md#linux-packages) |
 
 ```sh
+git clone https://github.com/Robert-Hansen/Margo.git
+cd Margo
 cargo install --locked --features cli cargo-about
 bash scripts/bundle.sh --release
 ```
 
-The first line is needed once. It collects the licenses of the projects inside Margo.
+`cargo-about` is needed once. It collects the licenses of the projects inside Margo.
 
-The app is then in `target/Margo-release`. Linux needs some packages first, see [Development](docs/development.md#linux-packages).
+The app is then in `target/Margo-release`.
 
 ## Good to know
 

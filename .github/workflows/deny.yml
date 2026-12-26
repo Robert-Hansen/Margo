@@ -4,7 +4,7 @@ name: Dependencies
 # New security problems turn up without a change here, so it also runs every Monday.
 on:
   push:
-    branches: [main]
+    branches: [master, develop]
     paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/deny.yml]
   pull_request:
     paths: [Cargo.lock, "**/Cargo.toml", deny.toml, .github/workflows/deny.yml]

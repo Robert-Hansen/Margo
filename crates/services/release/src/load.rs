@@ -2,8 +2,9 @@ use super::{Fault, Offer, find::CURL};
 use margo_platform::telemetry;
 use sha2::{Digest, Sha256};
 use std::{
+    fmt::Write as _,
     fs::{self, File, OpenOptions},
-    io,
+    io::{self, Read},
     path::{Path, PathBuf},
     process::{Child, Stdio},
     sync::mpsc::{self, Receiver, TryRecvError},
@@ -146,8 +147,19 @@ fn matches(sums: &str, name: &str, file: &Path) -> bool {
 
 pub(crate) fn digest(mut file: File) -> io::Result<String> {
     let mut hash = Sha256::new();
-    io::copy(&mut file, &mut hash)?;
-    Ok(format!("{:x}", hash.finalize()))
+    let mut part = vec![0; 64 * 1024];
+    loop {
+        let size = file.read(&mut part)?;
+        if size == 0 {
+            break;
+        }
+        hash.update(&part[..size]);
+    }
+    let mut sum = String::new();
+    for byte in hash.finalize() {
+        let _ = write!(sum, "{byte:02x}");
+    }
+    Ok(sum)
 }
 
 fn verify(sums: &str, name: &str, file: File) -> Option<String> {

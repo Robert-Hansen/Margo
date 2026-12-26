@@ -1,6 +1,6 @@
 # Everyone and CI use the same compiler, so a new one never brings surprise warnings.
 # Dependabot offers the next version.
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 components = ["clippy", "rustfmt"]
 profile = "minimal"

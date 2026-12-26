@@ -104,6 +104,8 @@ A changed app logo shows in the taskbar after a restart.
 
 ## macOS
 
+Drag Margo from the `.dmg` to **Applications** before you start it. Otherwise it cannot update itself.
+
 Touchpad, typing and shortcuts need a permission: **System Settings › Privacy & Security › Accessibility**.
 
 ## Screens
@@ -120,4 +122,5 @@ They check that nothing sticks out or covers something else. When there is littl
 
 Windows installations made with Margo Setup use the installer. Portable Windows builds
 and the released Linux and macOS bundles replace the programs in their folder. That folder
-must be writable to update from within Margo.
+must be writable to update from within Margo. On macOS it is inside `Margo.app`. Finder still
+shows the version from the `.dmg` after that, and **About** the real one.

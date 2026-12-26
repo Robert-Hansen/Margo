@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master, develop]
   pull_request:
   workflow_dispatch:
 
@@ -17,6 +17,10 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
 
+# The caches hold only what comes from others, so a change here never meets an old build of
+# itself. Pull requests read those of the branch they go into, and save none: GitHub keeps 10 GB
+# and drops the oldest. release.yml has no cache, so that a release is built from its source alone.
+
 jobs:
   format:
     name: Format
@@ -25,6 +29,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-targets: false
+          save-if: ${{ github.event_name == 'push' }}
       - run: cargo fmt --all --check
       - name: Names, sizes and lints of the crates
         run: bash scripts/crates.sh --check
@@ -32,9 +40,38 @@ jobs:
       - name: Licenses of the dependencies
         run: bash scripts/notices.sh --check
 
+  changes:
+    name: Is there something to test?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.code.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # What is not in this list counts as code.
+      - name: Look
+        id: code
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- . \
+            ':!*.md' ':!docs' ':!scripts' ':!LICENSE' ':!about.*' ':!cliff.toml' ':!deny.toml' \
+            ':!.github/FUNDING.yml' ':!.github/dependabot.yml' ':!.github/actions/about' \
+            ':!.github/workflows/deny.yml' ':!.github/workflows/nightly.yml' \
+            ':!.github/workflows/release.yml' ':!.github/workflows/title.yml'
+          then
+            echo "::notice::Nothing here is tested, so lint and tests are skipped"
+          else
+            echo "code=yes" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     name: Lint and test (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+    needs: changes
+    # Without anything to test the job still has to run, because master waits for its name.
+    # It does not have to wait for a Mac, of which GitHub has few.
+    runs-on: ${{ needs.changes.outputs.code && matrix.os || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -45,27 +82,25 @@ jobs:
           - { name: macOS, os: macos-15 }
     steps:
       - uses: actions/checkout@v7
+        if: needs.changes.outputs.code
       - uses: ./.github/actions/prepare
+        if: needs.changes.outputs.code
+      - uses: Swatinem/rust-cache@v2
+        if: needs.changes.outputs.code
+        with:
+          save-if: ${{ github.event_name == 'push' }}
       - name: Lint
+        if: needs.changes.outputs.code
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
+        if: needs.changes.outputs.code
         run: cargo test --workspace --locked
-
-  speed:
-    name: Speed
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/prepare
+      # With the whole workspace it uses what the tests have built. Alone it would build again.
       - name: Time to draw every theme
+        if: needs.changes.outputs.code && runner.os == 'Linux'
         shell: bash
         run: |
           set -o pipefail
-          cargo test --package margo-tests --locked speed -- --include-ignored --test-threads=1 --nocapture | tee speed.txt
-      - name: Show the times
-        if: always()
-        shell: bash
-        run: |
+          cargo test --workspace --test together --locked speed -- --include-ignored --test-threads=1 --nocapture | tee speed.txt
           echo '### Time for one picture' >> "$GITHUB_STEP_SUMMARY"
           grep ' ms' speed.txt | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
