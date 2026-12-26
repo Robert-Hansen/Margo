@@ -170,7 +170,7 @@ windows = { version = "0.62.2", features = [
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
-windows-core = "0.62.2"
+windows-core = "0.101.0"
 x11rb = { version = "0.14", features = ["dri3", "present", "randr", "res"] }
 
 # The interface draws many times a second, so everyday builds are optimized too.
