@@ -133,6 +133,7 @@ kinds! {
     LAG = 120,
     RACE = 121,
     DAY = 122,
+    OWN = 123,
 }
 
 /// The widget with a name such as `now-playing`.

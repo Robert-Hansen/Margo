@@ -52,6 +52,7 @@ margo-player-transport = { path = "crates/player/transport" }
 margo-player-trust = { path = "crates/player/trust" }
 margo-player-twitch = { path = "crates/player/twitch" }
 margo-player-unifi = { path = "crates/player/unifi" }
+margo-player-own = { path = "crates/player/own" }
 margo-player-youtube = { path = "crates/player/youtube" }
 margo-profiles = { path = "crates/profiles" }
 margo-savers = { path = "crates/savers" }
@@ -65,6 +66,7 @@ margo-services-calls = { path = "crates/services/calls" }
 margo-services-lag = { path = "crates/services/lag" }
 margo-services-power = { path = "crates/services/power" }
 margo-services-race = { path = "crates/services/race" }
+margo-services-own = { path = "crates/services/own" }
 margo-services-rain = { path = "crates/services/rain" }
 margo-services-release = { path = "crates/services/release" }
 margo-services-day = { path = "crates/services/day" }
@@ -132,6 +134,7 @@ margo-ui-lag = { path = "crates/ui/lag" }
 margo-ui-power = { path = "crates/ui/power" }
 margo-ui-quick = { path = "crates/ui/quick" }
 margo-ui-race = { path = "crates/ui/race" }
+margo-ui-own = { path = "crates/ui/own" }
 margo-ui-rain = { path = "crates/ui/rain" }
 margo-ui-release = { path = "crates/ui/release" }
 margo-ui-support = { path = "crates/ui/support" }

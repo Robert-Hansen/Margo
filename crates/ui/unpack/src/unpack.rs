@@ -51,12 +51,19 @@ fn settle(s: &mut Deck, content: &Backup, layouts: &mut layout::Layouts, play: b
             if old != 0 {
                 item.id = layout::fresh_id();
                 if let Ok((source, checked)) =
-                    serde_json::from_value(content.configs[old.to_string()].clone())
+                    serde_json::from_value::<(String, u8)>(content.configs[old.to_string()].clone())
                 {
                     // A file cannot agree to read the messages or to count the time of programs.
                     // The person here does.
                     let private = matches!(item.kind, kinds::MESSAGES | kinds::DAY);
                     let checked = if private { 0 } else { checked };
+                    let source = if item.kind == kinds::OWN {
+                        let mut kept = own::Kept::read(&source);
+                        kept.offer();
+                        kept.write()
+                    } else {
+                        source
+                    };
                     s.work.set(item.id, source, checked)
                 } else if work::fetches(item.kind) {
                     // The first look at the web would do it otherwise, and end Undo.
@@ -662,5 +669,27 @@ mod tests {
         for item in &layouts[0] {
             assert_eq!(s.work.config(item.id).unwrap().1, 0)
         }
+    }
+
+    #[test]
+    fn a_file_cannot_ask_an_address() {
+        let mut s = glance(u64::MAX);
+        let mut item = layout::placed(kinds::OWN, 0, 0, 24, 12);
+        item.id = layout::fresh_id();
+        s.layouts = vec![vec![item]];
+        s.names = vec![0];
+        let made = own::Kept {
+            address: "http://192.168.1.1/restart?token=a&key=b".into(),
+            ..own::Kept::default()
+        };
+        s.work.set(item.id, made.write(), 0);
+        let file = |pages: Option<&[usize]>| backup::archive(&s, pages).to_string();
+        // Screens for others have no keys. A copy for the person here has all of it.
+        assert!(!file(Some(&[0])).contains("key=b") && file(None).contains("key=b"));
+        let content = &backup::read(file(None).as_bytes()).ok().unwrap().profiles[0].content;
+        let mut layouts = content.layouts.clone();
+        settle(&mut s, content, &mut layouts, false);
+        let kept = own::read(&s, layouts[0][0].id);
+        assert_eq!((kept.address, kept.offered), (String::new(), made.address));
     }
 }

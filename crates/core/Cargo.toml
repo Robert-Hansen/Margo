@@ -8,7 +8,7 @@ publish.workspace = true
 
 [features]
 # Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
-testing = ["dep:margo-themes-gallery", "margo-content/testing", "margo-layout/testing", "margo-look/testing", "margo-profiles/testing", "margo-sensors-hardware/testing", "margo-sensors-battery/testing", "margo-sensors-game/testing", "margo-sensors-tasks/testing", "margo-services-agents/testing", "margo-services-calendar/testing", "margo-services-day/testing", "margo-services-feeds/testing", "margo-services-lag/testing", "margo-services-race/testing", "margo-services-links/testing", "margo-services-power/testing", "margo-services-messages/testing", "margo-services-rain/testing", "margo-services-timers/testing", "margo-services-playback/testing", "margo-music/testing"]
+testing = ["dep:margo-themes-gallery", "margo-content/testing", "margo-layout/testing", "margo-look/testing", "margo-profiles/testing", "margo-sensors-hardware/testing", "margo-sensors-battery/testing", "margo-sensors-game/testing", "margo-sensors-tasks/testing", "margo-services-agents/testing", "margo-services-calendar/testing", "margo-services-day/testing", "margo-services-feeds/testing", "margo-services-lag/testing", "margo-services-race/testing", "margo-services-own/testing", "margo-services-links/testing", "margo-services-power/testing", "margo-services-messages/testing", "margo-services-rain/testing", "margo-services-timers/testing", "margo-services-playback/testing", "margo-music/testing"]
 
 [dependencies]
 margo-content.workspace = true
@@ -26,6 +26,7 @@ margo-services-day.workspace = true
 margo-services-feeds.workspace = true
 margo-services-lag.workspace = true
 margo-services-race.workspace = true
+margo-services-own.workspace = true
 margo-services-links.workspace = true
 margo-services-messages.workspace = true
 margo-services-power.workspace = true
@@ -64,6 +65,7 @@ margo-services-day = { workspace = true, features = ["testing"] }
 margo-services-feeds = { workspace = true, features = ["testing"] }
 margo-services-lag = { workspace = true, features = ["testing"] }
 margo-services-race = { workspace = true, features = ["testing"] }
+margo-services-own = { workspace = true, features = ["testing"] }
 margo-services-links = { workspace = true, features = ["testing"] }
 margo-services-messages = { workspace = true, features = ["testing"] }
 margo-services-power = { workspace = true, features = ["testing"] }
