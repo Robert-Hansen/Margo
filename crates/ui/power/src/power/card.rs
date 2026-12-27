@@ -1,6 +1,7 @@
 //! Looks for new prices, and tells when it is time to start something.
 use super::*;
 use margo_ui_kit::power::{Told, Zone};
+use needs::Need;
 
 /// What to start, and for how long that is cheapest.
 pub fn says(told: &Told, zone: Zone) -> [String; 2] {
@@ -16,17 +17,14 @@ pub fn waits(s: &Deck) -> bool {
     s.power.lock().unwrap().told(now()).is_some()
 }
 
-/// The card at the top of the display.
-pub fn card(s: &Deck, w: f32, h: f32) -> Option<El> {
+pub fn need(s: &Deck) -> Option<Need> {
     let (told, zone) = {
         let state = s.power.lock().unwrap();
         (*state.told(now())?, state.zone())
     };
-    let [title, about] = says(&told, zone);
     let close = |s: &mut Deck| s.power.lock().unwrap().dismiss(now());
-    let words = [title.as_str(), &about];
-    let icon = NAMES[told.job];
-    Some(remind::card(s, [w, h], "power", icon, words, close))
+    let need = Need::new("power", NAMES[told.job], says(&told, zone));
+    Some(need.main("power-dismiss", t!("prefs-dismiss"), close))
 }
 
 /// Look once a second, on the controller. `visible` says whether its window can be seen.

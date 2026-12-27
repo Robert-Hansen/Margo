@@ -151,7 +151,7 @@ fn preferences() -> Vec<String> {
 
 fn display() -> Vec<String> {
     type Scene = (&'static str, fn(&mut Deck), bool);
-    let scenes: [Scene; 9] = [
+    let scenes: [Scene; 10] = [
         ("gaming", |s| guide::ready_scene(s, 0), false),
         ("work", |s| guide::ready_scene(s, 1), false),
         ("music", |s| guide::ready_scene(s, 2), false),
@@ -159,6 +159,7 @@ fn display() -> Vec<String> {
         ("blocks", |s| tasks::scene(s, 3), false),
         ("timer", timers::ringing_scene, true),
         ("meeting", calendar::alert_scene, true),
+        ("needs", previews::needs_scene, true),
         ("player", ytm::scene, true),
         ("voice", voice::screen_scene, true),
     ];

@@ -103,6 +103,9 @@ pub struct Limit {
     pub again: i64,
 }
 
+/// The card at the side of the display, among the widgets that show a question.
+pub const CARD: u64 = u64::MAX;
+
 /// What hides the widgets on the display.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub enum Cover {
@@ -142,6 +145,8 @@ pub struct Agents {
     door: Option<Door>,
     /// Whether somebody can see and answer a question now.
     seen: bool,
+    /// Questions come up on any screen, on a card that nothing hides.
+    cards: bool,
     serial: u64,
     /// The question that each widget shows.
     shown: HashMap<u64, Shown>,
@@ -279,8 +284,10 @@ impl Agents {
             }
         }
         if cover == Cover::Page {
-            self.asks.clear();
-            self.shown.clear()
+            self.shown.retain(|widget, _| *widget == CARD);
+            if !self.cards {
+                self.asks.clear()
+            }
         }
     }
 
@@ -294,7 +301,7 @@ impl Agents {
     /// whole can be allowed.
     pub fn answer(&mut self, widget: u64, ask: u64, yes: bool) {
         let shown = self.shown.get(&widget).filter(|s| s.ask == ask);
-        let shown = shown.filter(|_| self.cover == Cover::Nothing);
+        let shown = shown.filter(|_| widget == CARD || self.cover == Cover::Nothing);
         if !shown.is_some_and(|s| (s.whole || !yes) && s.since.elapsed() >= CALM) {
             return;
         }
@@ -380,7 +387,8 @@ impl Agents {
             "PermissionRequest" if !needs_words(&name) => {
                 s.turn(State::Waiting);
                 let (act, what) = request(&name, input);
-                if !self.seen || self.cover == Cover::Page || what.len() > LONG {
+                let hidden = self.cover == Cover::Page && !self.cards;
+                if !self.seen || hidden || what.len() > LONG {
                     return None;
                 }
                 // Whoever looks at the list sees the question again.
@@ -518,9 +526,12 @@ impl Session {
 }
 
 /// Opens the door while there is a widget for it, and closes it otherwise. A question comes here
-/// only while that widget is in view. All others are left to the terminal.
-pub fn follow(shared: &Shared, wanted: bool, seen: bool) {
+/// only while that widget is in view, or with `cards` on any screen. All others are left to the
+/// terminal.
+pub fn follow(shared: &Shared, wanted: bool, seen: bool, cards: bool) {
     let mut a = shared.lock().unwrap();
+    let seen = seen || wanted && cards;
+    a.cards = cards;
     if !a.loaded && wanted {
         a.load()
     }

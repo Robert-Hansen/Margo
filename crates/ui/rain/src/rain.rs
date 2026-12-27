@@ -7,7 +7,7 @@ mod samples;
 mod tests;
 mod watch;
 
-pub use card::{card, waits};
+pub use card::{need, waits};
 pub use samples::*;
 pub use watch::watch;
 

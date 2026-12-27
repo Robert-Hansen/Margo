@@ -576,6 +576,8 @@ fn displays(s: &Deck, w: f32, k: &Kit) -> El {
     }
     let mut lines = setup::lines(s, k);
     lines.push(strip::away(s, k));
+    lines
+        .extend(strip::needs(s, k).map(|line| findable(line, t!("needs-side"), t!("needs-words"))));
     let quick = col()
         .w_full()
         .py(12.)

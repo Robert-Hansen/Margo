@@ -11,6 +11,7 @@ pub mod shows;
 pub mod side;
 pub mod stage;
 pub mod strip;
+pub mod waits;
 pub mod window;
 pub mod window_memory;
 pub mod ytm;

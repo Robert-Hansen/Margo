@@ -143,7 +143,20 @@ impl View<'_> {
             return self.sheet.button(p, area, &b, leave);
         }
         self.asked.set(Some((id, read)));
-        let w = (p.w - 16.) / 2.;
+        // The card can also pass it on. The widget is left alone for that.
+        let count = if widget == CARD { 3. } else { 2. };
+        let w = (p.w - 16. * (count - 1.)) / count;
+        if widget == CARD {
+            let b = Button {
+                glyph: "",
+                name: t!("agents-to-terminal"),
+                fill: ink(0.32),
+                key: "agents-leave",
+            };
+            let area = [2. * (w + 16.), bottom, w, high];
+            let leave = move |s: &mut Deck| s.agents.lock().unwrap().leave(id);
+            self.sheet.button(p, area, &b, leave)
+        }
         for (i, yes) in [true, false].into_iter().enumerate() {
             let b = Button {
                 glyph: if yes { "check" } else { "close" },

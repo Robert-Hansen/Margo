@@ -4,6 +4,7 @@ pub use margo_ui_kit::timers::*;
 
 use super::*;
 use chrono::Timelike;
+use needs::Need;
 use std::time::Instant;
 
 /// Milliseconds until a timer nobody stops becomes quiet.
@@ -354,57 +355,18 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
         .child(page.offset(back[0], back[1]))
 }
 
-/// Covers the display while a timer rings, whatever screen is open.
-pub fn card(s: &Deck, w: f32, h: f32) -> Option<El> {
+/// What the card says while a timer rings, whatever screen is open.
+pub fn need(s: &Deck) -> Option<Need> {
     let names = calls(s);
-    if names.is_empty() {
-        return None;
-    }
-    let u = layout::unit(w, h).max(0.5);
-    let count = names.len();
-    let wide = (900. * u).min(w - 40. * u);
-    let panel = col()
-        .size(wide, 430. * u)
-        .center()
-        .gap(17. * u)
-        .radius(54. * u)
-        .fill(ink(0.18))
-        .border(2. * u, ink(0.42))
-        .child(
-            label(names.join(", "), 62. * u, ink(1.))
-                .max_w(wide - 80. * u)
-                .truncate_fade(),
-        )
-        .child(label(
-            if count > 1 {
-                t!("timers-ready-many")
-            } else {
-                t!("timers-ready")
-            },
-            31. * u,
-            ink(0.82),
-        ))
-        .child(
-            el().size(420. * u, 122. * u)
-                .center()
-                .radius(36. * u)
-                .fill(blue())
-                .child(label(t!("common-stop"), 43. * u, themes::over(blue()))),
-        );
-    Some(
-        el().key("timer-ringing")
-            .absolute(0., 0.)
-            .size(w, h)
-            .center()
-            .fill(ink(0.05).alpha(0.82))
-            .role("button")
-            .label(t!("timers-stop", names = names.join(", ")))
-            .on_press(|s: &mut Deck, tx: &mut Tx| {
-                stop_all(s);
-                tx.animated()
-            })
-            .child(panel),
-    )
+    let about = match names.len() {
+        0 => return None,
+        1 => t!("timers-ready"),
+        _ => t!("timers-ready-many"),
+    };
+    let names = names.join(", ");
+    let mut need = Need::new(format!("timer-{names}"), "time", [names, about.into()]);
+    need.loud = true;
+    Some(need.main("timer-stop", t!("common-stop"), stop_all))
 }
 
 fn edit(s: &mut Deck, id: u64, act: impl Fn(&mut Timer)) {

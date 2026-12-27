@@ -26,7 +26,6 @@ timers-missed = Missed: { $names }
 timers-missed-many = Missed: { $names } and { $count } more
 timers-ready-many = These are ready
 timers-ready = Time is up
-timers-stop = Stop { $names }
 timers-name-length = Use a name with 1–24 characters
 
 ## Settings

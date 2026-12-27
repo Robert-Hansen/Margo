@@ -12,7 +12,7 @@ fn view(s: &Deck, cx: &mut rune::Cx<Deck>) -> El {
         el().absolute(x, y).child(draw(s, *r, w, h, false))
     });
     let page = el().size(w, h).children(widgets);
-    match card(s, w, h) {
+    match needs::show(s, needs(s), w, h) {
         Some(card) => page.child(card),
         None => page,
     }
@@ -337,13 +337,15 @@ fn water_stays_until_somebody_saw_it() {
 #[test]
 fn a_card_leads_to_the_doorbell() {
     let mut rt = run(ringing);
-    assert!(rt.find("unifi-alert").is_some() && waits(&rt.state));
+    assert!(rt.find("need").is_some() && waits(&rt.state));
+    rt.state.needs.settle();
     testing::tap(&mut rt, "unifi-alert-show");
     assert_eq!(rt.state.page, 0);
-    assert!(rt.find("unifi-alert").is_none(), "the widget shows it");
+    assert!(rt.find("need").is_none(), "the widget shows it");
     let mut rt = run(ringing);
+    rt.state.needs.settle();
     testing::tap(&mut rt, "unifi-alert-seen");
-    assert!(rt.find("unifi-alert").is_none() && !waits(&rt.state));
+    assert!(rt.find("need").is_none() && !waits(&rt.state));
 }
 
 #[test]
@@ -351,7 +353,7 @@ fn without_a_doorbell_widget_nobody_is_disturbed() {
     let mut s = init();
     ringing(&mut s);
     s.layouts[0].clear();
-    assert!(card(&s, 2560., 720.).is_none() && !waits(&s));
+    assert!(needs(&s).is_empty() && !waits(&s));
 }
 
 #[test]
@@ -473,7 +475,7 @@ fn page(scene: fn(&mut Deck), widget: usize) -> rune::Runtime<Deck> {
     let view = |s: &Deck, _: &mut rune::Cx<Deck>| {
         let mut layer = Vec::new();
         let rows = settings(s, s.layouts[0][0], &controls::kit(false), &mut layer);
-        let page = col().size(900., 900.).children(rows);
+        let page = rune::col().size(900., 900.).children(rows);
         el().size(900., 900.).child(page).children(layer)
     };
     let mut rt = rune::Runtime::new(s, view, (900., 900.), rune::Env::new(true, 1.));
@@ -569,7 +571,7 @@ fn the_library_shows_each_widget_with_something_in_it() {
     let view = |s: &Deck, _: &mut rune::Cx<Deck>| {
         let item = |kind| layout::rect(kind, 0, 0, 0, 0);
         let all = KINDS.map(|kind| draw(s, item(kind), 190., 104., true));
-        col().size(900., 1000.).children(all)
+        rune::col().size(900., 1000.).children(all)
     };
     let mut rt = rune::Runtime::new(s, view, (900., 1000.), rune::Env::new(true, 1.));
     rt.frame(0.);

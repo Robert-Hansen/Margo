@@ -4,6 +4,7 @@ pub use margo_ui_gauges::calendar::*;
 
 use super::*;
 use chrono::{DateTime, TimeZone};
+use needs::Need;
 use std::collections::HashSet;
 
 /// How early a meeting is announced, in minutes. The first one is the standard.
@@ -128,93 +129,25 @@ fn dismiss(s: &mut Deck, a: &Alert) {
     bells.seen.insert((a.title.clone(), a.start));
 }
 
-/// The announcement at the top of the display.
-pub fn card(s: &Deck, w: f32, h: f32) -> Option<El> {
+pub fn need(s: &Deck) -> Option<Need> {
     let a = alert(s)?;
-    let u = layout::unit(w, h).max(0.5);
-    let left = a.start - Local::now().timestamp();
-    let time = match left {
+    let time = match a.start - Local::now().timestamp() {
         ..=0 => t!("calendar-starts-now").into(),
         n => t!("calendar-starts-in", count = (n + 59) / 60),
     };
-    let button = |name: &str, key: &str, fill| {
-        el().key(key.to_owned())
-            .size(220. * u, 96. * u)
-            .center()
-            .radius(28. * u)
-            .fill(fill)
-            .hover(ink(0.6).alpha(0.14))
-            .press(ink(0.6).alpha(0.3))
-            .role("button")
-            .label(name.to_owned())
-            .cursor(rune::Cursor::Pointer)
-            .child(label(name, 32. * u, themes::over(fill)))
-    };
-    let joins = !a.link.is_empty();
-    // The buttons go below the text where there is no room beside it.
-    let narrow = w < 1300. * u;
-    let (cw, ch) = if narrow {
-        (w - 44. * u, 270. * u)
-    } else {
-        (1280. * u, 150. * u)
-    };
-    let beside = match (narrow, joins) {
-        (true, _) => 0.,
-        (_, true) => 480.,
-        _ => 246.,
-    };
-    let room = cw - (86. + beside) * u;
-    let mut keys = row().gap(18. * u);
-    let line = if narrow {
-        col().py(20. * u)
-    } else {
-        row().center_y()
+    let about = format!("{time}  ·  {}", local(a.start).format("%H:%M"));
+    let id = format!("meeting-{}-{}", a.start, a.title);
+    let mut need = Need::new(id, "calendar", [a.title.clone(), about]);
+    let close = t!("prefs-dismiss");
+    if a.link.is_empty() {
+        return Some(need.main("meeting-dismiss", close, move |s| dismiss(s, &a)));
     }
-    .key("meeting-alert")
-    .absolute((w - cw) / 2., 22. * u)
-    .size(cw, ch)
-    .px(30. * u)
-    .gap(18. * u)
-    .radius(40. * u)
-    .fill(ink(0.18).alpha(1.))
-    .border(2. * u, ink(0.42))
-    .transition(rune::Transition::opacity())
-    .child(
-        col()
-            .w(room)
-            .gap(6. * u)
-            .child(
-                label(&a.title, 38. * u, ink(1.))
-                    .max_w(room)
-                    .truncate_fade(),
-            )
-            .child(label(
-                format!("{time}  ·  {}", local(a.start).format("%H:%M")),
-                27. * u,
-                tint(s),
-            )),
-    )
-    .child(el().grow(1.));
-    if joins {
-        let a = a.clone();
-        keys = keys.child(
-            button(t!("calendar-join"), "meeting-join", blue()).on_press(
-                move |s: &mut Deck, tx: &mut Tx| {
-                    platform::open_link(&a.link);
-                    dismiss(s, &a);
-                    tx.animated()
-                },
-            ),
-        )
-    }
-    Some(line.child(keys.child(
-        button(t!("prefs-dismiss"), "meeting-dismiss", ink(0.34)).on_press(
-            move |s: &mut Deck, tx: &mut Tx| {
-                dismiss(s, &a);
-                tx.animated()
-            },
-        ),
-    )))
+    let to = a.clone();
+    need = need.main("meeting-join", t!("calendar-join"), move |s| {
+        platform::open_link(&to.link);
+        dismiss(s, &to)
+    });
+    Some(need.other("meeting-dismiss", close, move |s| dismiss(s, &a)))
 }
 
 pub fn settings(s: &Deck, id: u64, k: &Kit) -> El {

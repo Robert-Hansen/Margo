@@ -7,7 +7,7 @@ mod start;
 #[cfg(test)]
 mod tests;
 
-pub use card::{card, waits, watch};
+pub use card::{need, waits, watch};
 pub use samples::*;
 pub use settings::settings;
 

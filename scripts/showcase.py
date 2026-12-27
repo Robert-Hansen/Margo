@@ -95,6 +95,7 @@ STILLS = {
 SIZES = {
     "upright": [(n, "360x1280") for n in ("neptune", "case-work", "case-gaming", "case-home")],
     "monitors": [("neptune", s) for s in ("1280x360", "1720x720", "1280x720", "1024x768")],
+    "needs": [("needs", "1280x360")],
     **{name: [(name, "1280x360")] for name in QUIET},
 }
 FPS, SECONDS, MIX = 10, 4, 8

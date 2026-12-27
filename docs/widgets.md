@@ -214,7 +214,7 @@ Turn on each program in the settings of the widget. Margo then adds its own comm
 
 **Good to know**
 
-- Questions come to the display only while the widget is in view. At all other times, and whenever Margo is closed, the terminal asks as always.
+- While the widget is on another screen, questions come up on [the card at the side](automation.md#when-something-needs-you). Turn that off in **Preferences › Displays**, and the terminal asks then. It also asks whenever Margo is closed.
 - What is too long to read on the display goes back to the terminal with one touch. Questions that need words are always asked there.
 - A request that needs more room can be allowed once you scrolled to its end. You can deny it at any time.
 - Letters that cannot be seen are shown as numbers, so a command cannot look like another one.
