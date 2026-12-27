@@ -6,6 +6,7 @@ rustflags = ["-C", "link-arg=/ignore:4099"]
 
 [alias]
 # Tests of all crates. A word behind it picks some: `cargo t lyrics`.
+# `--tests` skips the examples in documentation: there are none, and looking takes 11 seconds.
 # Testing one crate with `-p` turns on fewer features and builds big dependencies again.
-t = "test --workspace"
+t = "test --workspace --tests"
 lint = "clippy --workspace --all-targets -- -D warnings"

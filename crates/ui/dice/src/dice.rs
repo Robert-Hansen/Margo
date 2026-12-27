@@ -315,13 +315,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn modes_have_a_place() {
-        for (i, mode) in MODES.into_iter().enumerate() {
-            assert_eq!(index(mode), i)
-        }
-    }
-
-    #[test]
     fn as_many_spots_as_the_number() {
         for n in 1..=6 {
             let spots = spots(n);

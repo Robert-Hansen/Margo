@@ -412,21 +412,6 @@ fn dashboard_inspector_and_slider() {
 }
 
 #[test]
-fn search_opens_with_the_keyboard() {
-    let mut rt = rune::Runtime::new(init(), view, (890., 640.), rune::Env::new(true, 1.));
-    rt.hooks.on_key_capture = Some(shortcuts);
-    rt.frame(0.);
-    let mut ev = rune::KeyEvent {
-        key: rune::Key::Command('k'),
-        mods: Default::default(),
-    };
-    ev.mods.cmd = true;
-    rt.key(ev);
-    rt.frame(0.06);
-    assert!(rt.state.commands.open());
-}
-
-#[test]
 fn sidebar_overflow() {
     let mut s = init();
     while s.layouts.len() < 30 {

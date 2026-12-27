@@ -165,6 +165,7 @@ const WAYS: Ways = Ways {
     store: NOTHING,
     address: |text| text.starts_with("http").then(|| text.to_owned()),
     reach: || false,
+    flow: Duration::from_millis(300),
 };
 
 fn page(all: &Value) -> Value {
@@ -315,7 +316,6 @@ fn only_what_is_shown_is_read() {
 fn a_silent_internet_is_asked_twice() {
     let (_door, told, _all) = enter(WAYS, answer, &json!({"flow":true}));
     assert_eq!(hear(&told, "flow")["out"], Value::Null);
-    // The next look is five seconds later.
     // One more message comes where a minute begins between the two.
     assert!((0..3).any(|_| hear(&told, "flow")["out"].is_i64()));
 }

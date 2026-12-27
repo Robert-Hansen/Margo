@@ -246,3 +246,16 @@ pub fn dialogs(s: &Deck, k: &Kit, w: f32, h: f32, layer: &mut Vec<El>) {
         setup::question(s, of(service), k, layer)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_logo_can_be_drawn() {
+        for (logo, _) in ALL.iter().filter_map(|c| c.logo()) {
+            assert_eq!(logo.view_box(), Some([0., 0., 24., 24.]), "{}", logo.name);
+            assert_eq!(logo.body.matches("<path").count(), 1, "{}", logo.name);
+        }
+    }
+}

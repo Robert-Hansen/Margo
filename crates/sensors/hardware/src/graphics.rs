@@ -491,11 +491,11 @@ mod system {
             assert_eq!(first[1].temperature, Some(51.));
             assert_eq!((first[1].load, first[1].watts), (Some(37.), Some(84.)));
             assert!(!first[1].built_in && first[1].name.starts_with("AMD"));
-            // It slept for a fourth of the time.
+            // It slept for a fourth of the time, or less when this computer is busy.
             std::thread::sleep(std::time::Duration::from_millis(200));
             put("card0/gt/gt0/rc6_residency_ms", "1050");
             let load = all[0].read().load.unwrap();
-            assert!((60. ..=95.).contains(&load), "{load}");
+            assert!((60. ..100.).contains(&load), "{load}");
             let _ = fs::remove_dir_all(&root);
         }
 
@@ -599,21 +599,5 @@ mod tests {
         assert_eq!(all[0].name, "Apple M1 Pro");
         assert_eq!((all[0].load, all[0].built_in), (Some(12.), true));
         assert!(accelerators("").is_empty());
-    }
-
-    #[test]
-    #[ignore = "Uses local hardware"]
-    fn inspect_cards() {
-        let mut reader = Reader::open();
-        reader.read();
-        std::thread::sleep(std::time::Duration::from_secs(2));
-        let mut system = system::Source::open();
-        system.read(|_| true);
-        let start = std::time::Instant::now();
-        println!("{:#?}", system.read(|_| true));
-        println!("one look takes {:?}", start.elapsed());
-        for s in reader.read() {
-            println!("{}  {}  {:?} {}", s.key, s.name, s.value, s.unit)
-        }
     }
 }

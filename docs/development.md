@@ -60,7 +60,7 @@ This runs everything that GitHub checks. [Rust guidelines](rust.md) explain the 
 | Format | `cargo fmt --all` |
 | Lint | `cargo lint` |
 | Tests | `cargo t` |
-| Speed | `cargo t --test together speed -- --include-ignored --test-threads=1 --nocapture` |
+| Speed | `cargo test --workspace --test together speed -- --include-ignored --test-threads=1 --nocapture` |
 | Licenses | `bash scripts/notices.sh --check`, with [cargo-about](#licenses) |
 | Dependencies | `cargo deny check`, from [cargo-deny](https://embarkstudios.github.io/cargo-deny/) |
 

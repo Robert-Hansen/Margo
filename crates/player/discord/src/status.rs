@@ -215,7 +215,7 @@ impl Discord {
             }
             let (tx, rx) = mpsc::channel();
             thread::spawn(move || {
-                run(&rx, Tries::default(), open, |link| {
+                run(&rx, Tries::default(), SPACING, open, |link| {
                     let _ = margo_player_engine::emit(json!({"discord":link}));
                 })
             });
@@ -231,6 +231,7 @@ impl Discord {
 fn missed(
     tries: &mut Tries,
     pending: &mut Option<Update>,
+    spacing: Duration,
     tell: &mut impl FnMut(&'static str),
 ) -> Instant {
     let wait = tries.failed();
@@ -238,13 +239,14 @@ fn missed(
         *pending = None
     }
     tell(if wait.is_some() { "closed" } else { "stopped" });
-    Instant::now() + wait.unwrap_or(SPACING)
+    Instant::now() + wait.unwrap_or(spacing)
 }
 
 /// Keeps Discord showing the newest update. `tell` hears how the connection is doing.
 fn run(
     rx: &Receiver<Update>,
     mut tries: Tries,
+    spacing: Duration,
     open: impl Fn() -> Option<Box<dyn Pipe>>,
     mut tell: impl FnMut(&'static str),
 ) {
@@ -284,7 +286,7 @@ fn run(
             }
             joined.clone_from(app);
             let Some(mut fresh) = open() else {
-                next = missed(&mut tries, &mut pending, &mut tell);
+                next = missed(&mut tries, &mut pending, spacing, &mut tell);
                 continue;
             };
             match exchange(&mut *fresh, HELLO, &json!({"v":1,"client_id":app})) {
@@ -295,7 +297,7 @@ fn run(
                     continue;
                 }
                 Err(_) => {
-                    next = missed(&mut tries, &mut pending, &mut tell);
+                    next = missed(&mut tries, &mut pending, spacing, &mut tell);
                     continue;
                 }
             }
@@ -323,11 +325,11 @@ fn run(
             });
             pending = None;
             tries.reset();
-            next = Instant::now() + SPACING
+            next = Instant::now() + spacing
         } else {
             // Discord may have restarted, so connect again soon.
             pipe = None;
-            next = missed(&mut tries, &mut pending, &mut tell)
+            next = missed(&mut tries, &mut pending, spacing, &mut tell)
         }
     }
 }
@@ -447,6 +449,7 @@ mod tests {
             run(
                 &rx,
                 Tries::default(),
+                SPACING,
                 || {
                     Some(Box::new(Stand {
                         log: seen.clone(),
@@ -479,13 +482,14 @@ mod tests {
             run(
                 &rx,
                 Tries::new(&QUICK),
+                Duration::from_millis(100),
                 || None,
                 |link| heard.send(link).unwrap(),
             )
         });
         let card = activity(&message(), 0);
         tx.send(("1".into(), card.clone())).unwrap();
-        let wait = SPACING * 2;
+        let wait = Duration::from_secs(8);
         for link in ["closed", "closed", "stopped"] {
             assert_eq!(links.recv_timeout(wait).unwrap(), link);
         }

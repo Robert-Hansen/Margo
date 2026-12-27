@@ -26,5 +26,5 @@ step crates bash scripts/crates.sh --check
 step licenses bash scripts/notices.sh --check
 step lint cargo clippy --workspace --all-targets --locked -- -D warnings
 step dependencies cargo deny --locked check
-step test cargo test --workspace --locked
+step test cargo test --workspace --tests --locked
 [[ -z $failed ]]

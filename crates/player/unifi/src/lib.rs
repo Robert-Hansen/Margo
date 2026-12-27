@@ -61,6 +61,8 @@ struct Ways {
     address: fn(&str) -> Option<String>,
     /// Whether the internet answers.
     reach: fn() -> bool,
+    /// How long until the speed is read again.
+    flow: Duration,
 }
 
 pub fn start() -> Door {
@@ -78,6 +80,7 @@ pub fn start() -> Door {
         store,
         address,
         reach: read::reach,
+        flow: read::FLOW,
     };
     let mut worker = Worker::new(tx.clone(), ways, Box::new(tell));
     std::thread::spawn(move || worker.run(&rx));

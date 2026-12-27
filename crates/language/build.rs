@@ -11,7 +11,7 @@ fn names(folder: &Path) -> Vec<String> {
 }
 
 fn main() {
-    let locales = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../locales");
+    let locales = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../../locales");
     println!("cargo::rerun-if-changed={}", locales.display());
     let mut code = String::from("pub static LOCALES: &[(&str, &[(&str, &str)])] = &[\n");
     for tag in names(&locales) {

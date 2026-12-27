@@ -23,8 +23,9 @@ pub fn hold(rt: &mut rune::Runtime<Deck>, key: &str) {
 pub fn reach(rt: &mut rune::Runtime<Deck>, key: &str) {
     let target = key.to_owned();
     rt.update(move |_, tx| tx.scroll_into_view(target));
-    for _ in 0..40 {
-        rt.frame(0.016);
+    // Long enough to get there, in few pictures, as drawing them takes most of the time.
+    for _ in 0..13 {
+        rt.frame(0.05);
     }
     tap(rt, key)
 }

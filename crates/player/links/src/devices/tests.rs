@@ -10,9 +10,8 @@ use std::{
 
 #[test]
 fn password_proof() {
-    // Worked out by hand from the description of the protocol with another program.
-    let secret = STANDARD.encode(Sha256::digest(b"passsalt"));
-    let answer = STANDARD.encode(Sha256::digest(format!("{secret}word")));
+    // Worked out with another program from the description of the protocol.
+    let answer = "nAQPLeQ94q0Rp4BGVQZ53uulXLO5qZ8Vn2dUsIpQZWc=";
     assert_eq!(proof("pass", "salt", "word"), answer);
 }
 
@@ -81,7 +80,7 @@ fn a_whole_visit_to_obs() {
             &host,
             String::new(),
             false,
-            &STUDIO,
+            &TEST,
             &orders,
             &mut Tries::default(),
         )
@@ -245,6 +244,8 @@ fn tokens_stay_at_home() {
 }
 
 const QUICK: [Duration; 2] = [Duration::from_millis(1); 2];
+/// Keeps tests away from the real password.
+const TEST: Vault = Vault("Margo test - OBS");
 
 /// Hangs up on everyone and counts them.
 fn wall() -> (String, Arc<AtomicUsize>) {
@@ -260,33 +261,34 @@ fn wall() -> (String, Arc<AtomicUsize>) {
     (host, count)
 }
 
-/// How many came until it stayed quiet for a while.
-fn settled(count: &AtomicUsize) -> usize {
+/// How many came until it stayed quiet for a while. A busy computer may need long for the
+/// first ones, so this waits for `least` of them before it believes the silence.
+fn settled(count: &AtomicUsize, least: usize) -> usize {
     let until = Instant::now() + Duration::from_secs(20);
     let mut last = 0;
     while Instant::now() < until {
         std::thread::sleep(Duration::from_millis(400));
         let now = count.load(Ordering::SeqCst);
-        if now == last {
+        if now == last && now >= least {
             return now;
         }
         last = now
     }
-    panic!("it never stops trying");
+    panic!("{last} came, and not {least} followed by silence");
 }
 
 #[test]
 fn obs_gives_up_until_it_is_asked_again() {
     let (host, count) = wall();
     let (app, orders) = channel();
-    let job = std::thread::spawn(move || obs(orders, Tries::new(&QUICK), STUDIO));
+    let job = std::thread::spawn(move || obs(orders, Tries::new(&QUICK), TEST));
     let connect = json!({"op":"connect","host":host});
     app.send(connect.clone()).unwrap();
-    assert_eq!(settled(&count), 3);
+    assert_eq!(settled(&count, 3), 3);
     app.send(json!({"op":"record"})).unwrap();
-    assert_eq!(settled(&count), 3);
+    assert_eq!(settled(&count, 3), 3);
     app.send(connect).unwrap();
-    assert_eq!(settled(&count), 6);
+    assert_eq!(settled(&count, 6), 6);
     drop(app);
     job.join().unwrap();
 }
@@ -305,10 +307,9 @@ fn lights_give_up_until_they_are_asked_again() {
     };
     let job = std::thread::spawn(move || lights(orders, Tries::new(&QUICK), load, |_| {}));
     app.send(json!({"op":"open"})).unwrap();
-    let first = settled(&count);
-    assert!(first > 0);
+    let first = settled(&count, 1);
     app.send(json!({"op":"open"})).unwrap();
-    assert!(settled(&count) > first);
+    settled(&count, first + 1);
     drop(app);
     job.join().unwrap();
 }
@@ -343,7 +344,6 @@ fn an_empty_address_is_no_address() {
 #[test]
 #[ignore = "uses the password store of the system"]
 fn forgetting_obs_clears_the_password() {
-    const TEST: Vault = Vault("Margo test - OBS");
     TEST.save("secret").unwrap();
     let (tx, rx) = channel();
     let end = std::thread::spawn(move || obs(rx, Tries::new(&QUICK), TEST));

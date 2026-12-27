@@ -76,14 +76,3 @@ impl Connection for Twitch {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_logo_can_be_drawn() {
-        assert_eq!(LOGO.view_box(), Some([0., 0., 24., 24.]));
-        assert_eq!(LOGO.body.matches("<path").count(), 1);
-    }
-}

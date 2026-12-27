@@ -271,8 +271,9 @@ mod checks {
 
     #[test]
     fn the_next_stream_is_one_that_happens() {
+        let now = api::now();
         let at = |s: i64| {
-            let at = chrono::DateTime::from_timestamp(api::now() + s, 0).unwrap();
+            let at = chrono::DateTime::from_timestamp(now + s, 0).unwrap();
             json!(at.to_rfc3339())
         };
         let plan = json!({

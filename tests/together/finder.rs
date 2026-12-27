@@ -37,18 +37,23 @@ fn settle(rt: &mut Runtime<Deck>) {
 }
 
 fn press(rt: &mut Runtime<Deck>, key: Key) {
+    send(rt, key);
+    settle(rt)
+}
+
+fn send(rt: &mut Runtime<Deck>, key: Key) {
     let mut ev = KeyEvent {
         key,
         mods: Default::default(),
     };
     ev.mods.cmd = matches!(ev.key, Key::Command(_));
     rt.key(ev);
-    settle(rt)
 }
 
-/// Search like somebody at a keyboard.
+/// Search like somebody at a keyboard, who does not wait before typing.
 fn seek(rt: &mut Runtime<Deck>, text: &str) {
-    press(rt, Key::Command('f'));
+    send(rt, Key::Command('f'));
+    rt.frame(0.05);
     press(rt, Key::Text(text.into()))
 }
 
@@ -70,12 +75,16 @@ fn full(s: &mut Deck) {
     connections::scenes::list(s);
 }
 
-/// Looks in every language, as each has names and keys of its own.
+/// Looks in every language at the same time, as each has names and keys of its own.
 fn everywhere(look: fn()) {
-    for (tag, _) in language::all() {
-        language::choose(tag);
-        look()
-    }
+    std::thread::scope(|scope| {
+        for (tag, _) in language::all() {
+            scope.spawn(move || {
+                language::choose(tag);
+                look()
+            });
+        }
+    })
 }
 
 #[test]
@@ -85,8 +94,9 @@ fn every_control_belongs_to_something_the_search_finds() {
 
 fn controls_are_known() {
     let mut missing = Vec::new();
-    for tab in 0..3 {
-        for page in PAGES {
+    for page in PAGES {
+        // Only one page has tabs.
+        for tab in 0..if page == SHORTCUTS { 3 } else { 1 } {
             let mut s = init();
             profiles::scene(&mut s);
             full(&mut s);

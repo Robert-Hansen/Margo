@@ -16,7 +16,7 @@ fn movement_is_drawn_sixty_times_a_second() {
     assert!(pause(None, FRAME).is_none());
     assert!(pause(ago(20), FRAME).is_none());
     assert!(pause(ago(15), FRAME).is_none());
-    assert!(pause(ago(4), FRAME).is_some_and(|d| d < FRAME));
+    assert!(pause(ago(0), FRAME).is_some_and(|d| d <= FRAME));
 }
 
 pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {

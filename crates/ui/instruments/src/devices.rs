@@ -238,12 +238,4 @@ mod tests {
         assert_eq!(title("", None), "Unavailable");
         assert_eq!(title("Card", None), "Card");
     }
-
-    #[test]
-    #[ignore = "Uses local hardware"]
-    fn inspect_hardware() {
-        let devices = super::nvidia();
-        let drives = super::mapped();
-        println!("{} GPU metrics, mapped drives {:?}", devices.len(), drives);
-    }
 }
