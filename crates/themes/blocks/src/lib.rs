@@ -150,7 +150,7 @@ fn pies(v: Values, list: &[Reading], w: f32, h: f32, turn: usize) -> El {
                     .child(r.caption(size * 0.46, room))
             };
             let pane = el().size(cw, h).fill(scene.ground);
-            let Some(part) = r.part else {
+            let Some(part) = &r.part else {
                 let size = (cw * 0.36).min(h * 0.34);
                 return pane.center().child(words(size, cw - 2. * pad));
             };
@@ -172,32 +172,36 @@ fn pies(v: Values, list: &[Reading], w: f32, h: f32, turn: usize) -> El {
             } else {
                 mix(scene.ground, hex(0), 0.3)
             };
-            let mut pie = Shape::new().fill(disc(d / 2., d / 2., d / 2.), rest);
-            if part > 0.002 {
-                let steps = (part * 72.).ceil().max(2.) as usize;
-                let edge = (0..=steps).map(|k| {
-                    let a = TAU * part.min(0.9999) * k as f32 / steps as f32;
-                    [d / 2. * (1. + a.sin()), d / 2. * (1. - a.cos())]
-                });
-                pie = pie.fill(
-                    std::iter::once([d / 2., d / 2.])
-                        .chain(edge)
-                        .collect::<Vec<_>>(),
-                    c,
-                )
-            }
-            for &(limit, c) in &r.guides {
-                let a = TAU * limit;
-                let at = |r: f32| [d / 2. + r * a.sin(), d / 2. - r * a.cos()];
-                pie = pie.stroke_with(
-                    vec![at(d * 0.36), at(d * 0.5)],
-                    false,
-                    d * 0.035,
-                    LineCap::Butt,
-                    c,
-                )
-            }
-            let pie = canvas(pie).size(d, d);
+            let guides = r.guides.clone();
+            let pie = part.shape(d, d, move |v, pie| {
+                let part = v[0];
+                let mut pie = pie.fill(disc(d / 2., d / 2., d / 2.), rest);
+                if part > 0.002 {
+                    let steps = (part * 72.).ceil().max(2.) as usize;
+                    let edge = (0..=steps).map(|k| {
+                        let a = TAU * part.min(0.9999) * k as f32 / steps as f32;
+                        [d / 2. * (1. + a.sin()), d / 2. * (1. - a.cos())]
+                    });
+                    pie = pie.fill(
+                        std::iter::once([d / 2., d / 2.])
+                            .chain(edge)
+                            .collect::<Vec<_>>(),
+                        c,
+                    )
+                }
+                for &(limit, c) in &guides {
+                    let a = TAU * limit;
+                    let at = |r: f32| [d / 2. + r * a.sin(), d / 2. - r * a.cos()];
+                    pie = pie.stroke_with(
+                        vec![at(d * 0.36), at(d * 0.5)],
+                        false,
+                        d * 0.035,
+                        LineCap::Butt,
+                        c,
+                    )
+                }
+                pie
+            });
             if tall {
                 let size = (cw * 0.34).min(h * 0.19);
                 pane.child(

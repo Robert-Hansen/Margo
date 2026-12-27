@@ -63,6 +63,11 @@ impl Plot<'_> {
         for (index, (name, value, number)) in rows.iter().enumerate() {
             let width = w * 0.42;
             let thick = (height * 0.32).min(15. * u);
+            let part = motion::glide(
+                self.s,
+                ("rank", self.kind, self.n, index),
+                (*value / max).clamp(0., 1.),
+            );
             out = out.child(
                 row()
                     .w(w)
@@ -79,19 +84,10 @@ impl Plot<'_> {
                         el().size(width, thick)
                             .radius(thick / 2.)
                             .fill(charts::paint(TRACK))
-                            .child(
-                                el().size(
-                                    width
-                                        * motion::value(
-                                            self.s,
-                                            ("rank", self.kind, self.n, index),
-                                            (*value / max).clamp(0., 1.),
-                                        ),
-                                    thick,
-                                )
-                                .radius(thick / 2.)
-                                .fill(charts::paint(SKY)),
-                            ),
+                            .child(part.rect(
+                                el().radius(thick / 2.).fill(charts::paint(SKY)),
+                                move |v| [0., 0., width * v[0], thick],
+                            )),
                     )
                     .child(row().w(w * 0.22).child(el().grow(1.)).child(label(
                         number,
@@ -124,22 +120,23 @@ impl Plot<'_> {
         let mut bars = el().size(w, height);
         for (i, &sample) in values.iter().enumerate() {
             let Some(v) = sample else { continue };
-            let bar_h = motion::value(self.s, ("column", self.kind, self.n, i), v / peak)
-                * (height - 23. * u);
+            let part = motion::glide(self.s, ("column", self.kind, self.n, i), v / peak);
+            let full = height - 23. * u;
             let x = step * i as f32;
-            bars = bars.child(
-                el().absolute(x + step * 0.12, height - bar_h.max(1.))
-                    .size(step * 0.76, bar_h.max(1.))
-                    .radius(4. * u)
-                    .fill(charts::paint(if v >= peak { GOLD } else { SKY })),
-            );
+            let bar = el()
+                .radius(4. * u)
+                .fill(charts::paint(if v >= peak { GOLD } else { SKY }));
+            bars = bars.child(part.rect(bar, move |v| {
+                let bar = (v[0] * full).max(1.);
+                [x + step * 0.12, height - bar, step * 0.76, bar]
+            }));
             if counts {
-                bars = bars.child(
-                    el().absolute(x, height - bar_h - 22. * u)
-                        .size(step, 21. * u)
-                        .center()
-                        .child(label(format!("{v:.0}"), 16. * u, ink(0.97))),
-                );
+                let count = el()
+                    .center()
+                    .child(label(format!("{v:.0}"), 16. * u, ink(0.97)));
+                bars = bars.child(part.rect(count, move |v| {
+                    [x, height - v[0] * full - 22. * u, step, 21. * u]
+                }));
             }
         }
         col()
@@ -158,7 +155,7 @@ impl Plot<'_> {
     ) -> El {
         let Self { w, h, u, .. } = *self;
         let total = values[0] + values[1];
-        let fraction = motion::value(
+        let fraction = motion::glide(
             self.s,
             ("split", self.kind, self.n),
             if total > 0. { values[0] / total } else { 0. },
@@ -178,9 +175,13 @@ impl Plot<'_> {
             .clip_rounded(9. * u)
             .fill(charts::paint(TRACK));
         if total > 0. {
-            for (p, color) in [(fraction, SKY), (1. - fraction, GOLD)] {
-                bar = bar.child(el().size(w * p, 24. * u).fill(charts::paint(color)));
-            }
+            bar = bar
+                .child(fraction.rect(el().fill(charts::paint(SKY)), move |v| {
+                    [0., 0., w * v[0], 24. * u]
+                }))
+                .child(fraction.rect(el().fill(charts::paint(GOLD)), move |v| {
+                    [w * v[0], 0., w * (1. - v[0]), 24. * u]
+                }));
         }
         col()
             .size(w, h)
@@ -295,22 +296,22 @@ pub fn draw(s: &Deck, kind: usize, n: usize, w: f32, h: f32, u: f32) -> El {
                     .filter_map(|r| r[n])
                     .fold((0., 0), |(sum, c), v| (sum + v, c + 1));
                 let value = sum / count.max(1) as f32;
-                let (text, fill, fg) = if count == 0 {
-                    ("—".into(), charts::paint(TRACK), ink(0.9))
+                let cell = el().size(tile, (h - 70. * u) / 2.).center().radius(5. * u);
+                grid = grid.child(if count == 0 {
+                    cell.fill(charts::paint(TRACK))
+                        .child(label("—", 16. * u, ink(0.9)))
                 } else {
-                    let part = motion::value(s, ("timeline", n, i), value.clamp(0., 100.)) / 100.;
-                    let fill = themes::step(part)
-                        .unwrap_or_else(|| oklcha(0.69 + part * 0.26, 0.09, 245., 1.));
-                    let fg = themes::on_accent(fill).unwrap_or(Color::srgb(0x0d0f16));
-                    (percent(value), fill, fg)
-                };
-                grid = grid.child(
-                    el().size(tile, (h - 70. * u) / 2.)
-                        .center()
-                        .radius(5. * u)
-                        .fill(fill)
-                        .child(label(text, 16. * u, fg)),
-                );
+                    let part = motion::glide(s, ("timeline", n, i), value.clamp(0., 100.));
+                    let fill = |v: &[f32]| {
+                        let part = v[0] / 100.;
+                        themes::step(part)
+                            .unwrap_or_else(|| oklcha(0.69 + part * 0.26, 0.09, 245., 1.))
+                    };
+                    let fg = themes::on_accent(fill(&[part.end()]));
+                    let fg = fg.unwrap_or(Color::srgb(0x0d0f16));
+                    part.fill(cell, &fill)
+                        .child(label(percent(value), 16. * u, fg))
+                });
                 if i % 6 == 5 {
                     out = out.child(grid);
                     grid = row().gap(4. * u);
@@ -561,15 +562,11 @@ pub fn scatter_plot(
     bands: [Option<&thresholds::Bands>; 2],
 ) -> El {
     // Fit the measured data so moving dots never introduce an artificial trend.
-    let trend = regression(points).map(|(m, b)| {
-        let mut line = [m, b];
-        motion::values(s, ("fit", &key), &mut line);
-        line
-    });
-    let mut animated = points.to_vec();
-    motion::values(s, ("scatter", key), animated.as_flattened_mut());
-    let points = animated.as_slice();
-    let scale = |x: f32, y: f32| {
+    let trend =
+        regression(points).map(|(m, b)| motion::glides(s, ("fit", &key), &[Some(m), Some(b)]));
+    let flat: Vec<_> = points.as_flattened().iter().copied().map(Some).collect();
+    let all = motion::glides(s, ("scatter", key), &flat);
+    let scale = move |x: f32, y: f32| {
         [
             5. * u + (w - 10. * u) * x / 100.,
             height - 5. * u - (height - 10. * u) * y / 100.,
@@ -579,42 +576,43 @@ pub fn scatter_plot(
         .size(w, height)
         .fill(charts::paint(0x20232e))
         .radius(6. * u);
-    if let Some([m, b]) = trend {
-        let path: Vec<_> = (0..=100)
-            .map(|i| i as f32)
-            .filter_map(|x| {
-                let y = x * m + b;
-                (0. ..=100.).contains(&y).then(|| scale(x, y))
-            })
-            .collect();
-        if path.len() > 1 {
-            plot = plot.child(
-                canvas(Shape::new().stroke_with(
-                    path,
-                    false,
-                    2. * u,
-                    LineCap::Round,
-                    charts::paint(GOLD),
-                ))
-                .absolute(0., 0.)
-                .size(w, height),
-            );
-        }
+    if let Some(trend) = trend {
+        let gold = charts::paint(GOLD);
+        let line = trend.shape(w, height, move |v, shape| {
+            let path: Vec<_> = (0..=100)
+                .map(|i| i as f32)
+                .filter_map(|x| {
+                    let y = x * v[0] + v[1];
+                    (0. ..=100.).contains(&y).then(|| scale(x, y))
+                })
+                .collect();
+            if path.len() > 1 {
+                shape.stroke_with(path, false, 2. * u, LineCap::Round, gold)
+            } else {
+                shape
+            }
+        });
+        plot = plot.child(line.absolute(0., 0.))
     }
-    for &[x, y] in points {
-        let xc = bands[0].and_then(|b| b.at(x / 100.));
-        let yc = bands[1].and_then(|b| b.at(y / 100.));
-        let [x, y] = scale(x, y);
-        let dot = el()
-            .absolute(x - 4. * u, y - 4. * u)
-            .size(8. * u, 8. * u)
-            .radius(4. * u)
-            .fill(xc.or(yc).unwrap_or_else(|| charts::paint(SKY)));
-        plot = plot.child(if let (Some(_), Some(edge)) = (xc, yc) {
-            dot.border(1.7 * u, edge)
-        } else {
-            dot
-        })
+    let colors = |x: f32, y: f32| {
+        [(0, x), (1, y)].map(|(i, v): (usize, f32)| bands[i].and_then(|b| b.at(v / 100.)))
+    };
+    for (i, &[x, y]) in points.iter().enumerate() {
+        let mut dot = el().radius(4. * u);
+        if let [Some(_), Some(edge)] = colors(x, y) {
+            dot = dot.border(1.7 * u, edge)
+        }
+        plot = plot.child(all.part(2 * i..2 * i + 2).dot(
+            dot,
+            move |v| {
+                let [x, y] = scale(v[0], v[1]);
+                [x - 4. * u, y - 4. * u, 8. * u, 8. * u]
+            },
+            &|v| {
+                let [xc, yc] = colors(v[0], v[1]);
+                xc.or(yc).unwrap_or_else(|| charts::paint(SKY))
+            },
+        ))
     }
     plot
 }

@@ -29,7 +29,7 @@ impl Rule {
 
 // Thresholds are mapped into the same coordinates as the animated plot.
 // Keep boundaries outside the visible range so they cannot trigger at a clamped endpoint.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Bands {
     pub low: Vec<(f32, Color)>,
     pub high: Vec<(f32, Color)>,

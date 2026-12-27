@@ -94,12 +94,12 @@ fn columns(v: Values, list: &[Reading], w: f32, h: f32, u: f32) -> El {
         let size = (cw * 0.31).min(h * 0.24);
         let low = r.part.is_some() && h > cw;
         let mut pane = el().size(cw, h).clip_rounded(corner(cw, h, u));
-        if let Some(part) = r.part {
+        if let Some(part) = &r.part {
             let c = r
                 .graphic
                 .or_else(studio::local_accent)
                 .unwrap_or(hex(0xFFFFFF));
-            let full = h * part;
+            let full = h * part.end();
             let edge = (6. * u * line_scale()).max(1.);
             // The line steps back where it would cross out the words.
             let words = if low {
@@ -109,16 +109,12 @@ fn columns(v: Values, list: &[Reading], w: f32, h: f32, u: f32) -> El {
             };
             let strong = if words.contains(&full) { 0.3 } else { 1. };
             pane = pane
-                .child(
-                    el().absolute(0., h - full)
-                        .size(cw, full)
-                        .fill(c.alpha(0.2)),
-                )
-                .child(
-                    el().absolute(0., (h - full).min(h - edge))
-                        .size(cw, edge)
-                        .fill(c.alpha(strong)),
-                );
+                .child(part.rect(el().fill(c.alpha(0.2)), move |v| {
+                    [0., h * (1. - v[0]), cw, h * v[0]]
+                }))
+                .child(part.rect(el().fill(c.alpha(strong)), move |v| {
+                    [0., (h * (1. - v[0])).min(h - edge), cw, edge]
+                }));
             for &(limit, c) in &r.guides {
                 pane = pane.child(
                     el().absolute(0., (1. - limit) * h - edge / 2.)

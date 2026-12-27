@@ -61,7 +61,15 @@ impl Design for Pixel {
             c,
             ..
         } = rail;
-        Some(segments(w, y - bar * 0.4, bar * 0.8, level, c, &[]))
+        Some(segments(
+            Shape::new(),
+            w,
+            y - bar * 0.4,
+            bar * 0.8,
+            level,
+            c,
+            &[],
+        ))
     }
 }
 
@@ -304,17 +312,27 @@ fn blocks(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
             .child(title)
             .child(number),
     );
-    if let Some(part) = r.part {
+    if let Some(part) = &r.part {
         let tall = high * 0.95 * line_scale().min(1.4);
-        all = all.child(canvas(segments(room, 0., tall, part, c, &r.guides)).size(room, tall))
+        let guides = r.guides.clone();
+        all = all.child(part.shape(room, tall, move |v, shape| {
+            segments(shape, room, 0., tall, v[0], c, &guides)
+        }))
     }
     all
 }
 
-fn segments(w: f32, y: f32, h: f32, part: f32, c: Color, guides: &[(f32, Color)]) -> Shape {
+fn segments(
+    mut shape: Shape,
+    w: f32,
+    y: f32,
+    h: f32,
+    part: f32,
+    c: Color,
+    guides: &[(f32, Color)],
+) -> Shape {
     let n = ((w / (h * 1.05)).round() as usize).clamp(6, 24);
     let step = w / n as f32;
-    let mut shape = Shape::new();
     let lit = (part * n as f32).round() as usize;
     for j in 0..n {
         let guide = guides

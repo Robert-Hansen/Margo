@@ -37,8 +37,8 @@ fn readings(s: &Deck, item: layout::Widget) -> Vec<Reading> {
             let ranged = max > 0. && plain & (1 << slot) == 0;
             let value = sensor.and_then(|m| m.value);
             let part = ranged.then(|| {
-                value.map_or(0., |v| {
-                    charts::motion::value(
+                value.map_or(0f32.into(), |v| {
+                    charts::motion::glide(
                         s,
                         ("dial", item.id, slot, sensor.map(|m| &m.key)),
                         (v / max).clamp(0., 1.),

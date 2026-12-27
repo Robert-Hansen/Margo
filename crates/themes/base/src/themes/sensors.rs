@@ -12,7 +12,7 @@ pub struct Reading {
     pub unit: &'static str,
     pub name: String,
     /// The part of its range, or nothing for a sensor that shows as a number.
-    pub part: Option<f32>,
+    pub part: Option<Glide>,
     /// The colour of the threshold it crossed, for the graphic and for the number.
     pub graphic: Option<Color>,
     pub number: Option<Color>,
@@ -184,17 +184,16 @@ pub fn meter(v: Values, i: usize, r: &Reading, w: f32, h: f32, c: Color) -> El {
         .gap(size * 0.06)
         .child(r.number(v, size, 560., room))
         .child(r.caption(size * 0.46, room));
-    if let Some(part) = r.part {
+    if let Some(part) = &r.part {
         let mut track = el()
             .size(room, bar)
             .mt(size * 0.22)
             .radius(bar / 2.)
             .fill(ink(0.45))
             .child(
-                el().absolute(0., 0.)
-                    .size((room * part).max(bar), bar)
-                    .radius(bar / 2.)
-                    .fill(own(r, i == 0, c)),
+                part.rect(el().radius(bar / 2.).fill(own(r, i == 0, c)), move |v| {
+                    [0., 0., (room * v[0]).max(bar), bar]
+                }),
             );
         for &(limit, c) in &r.guides {
             track = track.child(

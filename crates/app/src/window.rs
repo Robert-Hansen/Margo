@@ -152,7 +152,6 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         s.looked = Some(Instant::now())
     }
     let pace = moving(s);
-    let gliding = s.activity.motion.active(s.chart_settings.speed);
     // The display moves by itself. It only has to hear when something starts.
     let news = s.music_delay.load(std::sync::atomic::Ordering::Relaxed) != 0;
     if s.active
@@ -166,9 +165,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
             false
         });
     }
-    // Only the display glides, see `charts::motion::rests`.
-    let own = pace.filter(|_| !(gliding && charts::motion::rests(s) && !busy(s)));
-    if let Some(gap) = own {
+    if let Some(gap) = pace {
         // This window rests while nobody sees it. While another program is in use, or the
         // window is hidden, the display alone moves.
         if !watched {
@@ -195,7 +192,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
     if news {
         tx.wake_after(NUDGE);
     }
-    // A sample starts chart transitions during paint, after this poll.
+    // New values start to move when they are drawn, after this poll.
     if due || s.last.elapsed() < Duration::from_millis(48) {
         tx.wake_after(Duration::from_millis(16))
     }
@@ -208,21 +205,10 @@ pub const IDLE: Duration = Duration::from_secs(5);
 /// How often the display hears that something moves.
 pub const NUDGE: Duration = Duration::from_millis(100);
 
-/// How soon to draw again for what moves on a screen. Nothing while all is at rest.
-/// Whether something other than a chart moves.
-pub fn busy(s: &Deck) -> bool {
-    s.rolls.active()
-        || s.updates.active()
-        || s.tools.running.is_some()
-        || s.tools.playing()
-        || flair::wiping()
-}
-
+/// How soon to build the screen again for what moves on it. Nothing while all is at rest. Charts
+/// and numbers move without it.
 pub fn moving(s: &mut Deck) -> Option<Duration> {
-    let smooth = s.activity.motion.active(s.chart_settings.speed)
-        || s.rolls.active()
-        || s.updates.active()
-        || flair::wiping();
+    let smooth = s.rolls.active() || flair::wiping();
     // Nothing moves behind the clock or the screensaver of a dimmed display.
     if smooth && !s.strip.still() {
         Some(FRAME)
@@ -827,6 +813,9 @@ pub fn run() {
         }]
     });
 }
+
+#[cfg(test)]
+mod glide_tests;
 
 #[cfg(test)]
 mod tests {

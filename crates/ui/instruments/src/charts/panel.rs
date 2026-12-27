@@ -4,6 +4,7 @@ use super::*;
 use layout::Widget;
 use rune::{LineCap, Shape, canvas};
 use std::{collections::HashMap, sync::Arc};
+use themes::draw::quad;
 
 pub fn relabel(s: &mut Deck, j: usize, name: &str) {
     update(s, true, |c| c.labels[j] = devices::tidy(name));
@@ -257,7 +258,7 @@ fn columns(
     color: Color,
 ) -> El {
     let samples = v.has_thresholds && view != 4;
-    let mut bins = if samples {
+    let bins = if samples {
         let mut values = vec![None; period];
         for (dst, src) in values.iter_mut().rev().zip(v.data.iter().rev()) {
             *dst = src.map(|x| v.norm(x));
@@ -266,13 +267,9 @@ fn columns(
     } else {
         v.bins(view == 4, period).to_vec()
     };
-    motion::tween(
-        s,
-        ("bins", &v.key, period, view, second, samples),
-        &mut bins,
-    );
+    let bins = motion::glides(s, ("bins", &v.key, period, view, second, samples), &bins);
     let mut plot = el().size(w, height);
-    let step = w / bins.len() as f32;
+    let step = w / bins.to.len() as f32;
     let gap = (4. * u).min(step * 0.24);
     let width = step - gap;
     let radius = (4. * u).min(width * 0.32);
@@ -283,113 +280,108 @@ fn columns(
             histogram[((x * 10.) as usize).min(9)].push(x);
         }
     }
-    for (i, bin) in bins.into_iter().enumerate() {
+    for (i, end) in bins.to.iter().enumerate() {
         let x = i as f32 * step + gap * 0.5;
-        let Some(val) = bin else { continue };
+        let Some(end) = *end else { continue };
+        let bin = bins.part(i..i + 1);
         if view == 2 {
-            plot = plot.child(
-                el().absolute(x, 0.)
-                    .size(width, height)
-                    .radius(radius)
-                    .fill(v.bands.at(val).unwrap_or(color))
-                    .opacity(0.22 + 0.78 * val),
-            );
+            let cell = el().absolute(x, 0.).size(width, height).radius(radius);
+            plot = plot.child(bin.fill(cell, &|x| {
+                let c = v.bands.at(x[0]).unwrap_or(color);
+                c.alpha(c.a * (0.22 + 0.78 * x[0]))
+            }));
             continue;
         }
-        let bar = height * val;
-        if bar <= 0. {
+        if end <= 0. && !bin.going() {
             continue;
         }
-        let mut column = el()
-            .absolute(x, height - bar)
-            .size(width, bar)
-            .clip_rounded(radius.min(bar / 2.));
+        let place = move |v: &[f32]| [x, height * (1. - v[0]), width, height * v[0]];
+        let mut column = el().clip_rounded(radius);
+        // What is inside lies in the column, which moves its top.
         if view == 4 && !histogram[i].is_empty() {
             let values = &mut histogram[i];
             values.sort_by(f32::total_cmp);
-            let mut j = 0;
-            while j < values.len() {
-                let c = v.bands.at(values[j]);
-                let start = j;
-                while j < values.len() && v.bands.at(values[j]) == c {
-                    j += 1
+            let colors: Vec<_> = values
+                .iter()
+                .map(|x| v.bands.at(*x).unwrap_or(color))
+                .collect();
+            let inside = bin.shape(width, height, move |v, mut shape| {
+                let pitch = height * v[0] / colors.len() as f32;
+                let mut top = height * v[0];
+                for same in colors.chunk_by(|a, b| a == b) {
+                    let high = same.len() as f32 * pitch;
+                    top -= high;
+                    shape = shape.fill(quad(0., top, width, high), same[0]);
                 }
-                let pitch = bar / values.len() as f32;
-                column = column.child(
-                    el().absolute(0., bar - j as f32 * pitch)
-                        .size(width, (j - start) as f32 * pitch)
-                        .fill(c.unwrap_or(color)),
-                );
-            }
-        } else if samples && let Some(c) = v.bands.at(val) {
-            if v.bands.low_color(val).is_some() {
-                column = column.fill(c);
-            } else {
+                shape
+            });
+            column = column.child(inside.absolute(0., 0.))
+        } else if samples && !v.bands.empty() {
+            let bands = v.bands.clone();
+            let inside = bin.shape(width, height, move |v, mut shape| {
+                let (val, bar) = (v[0], height * v[0]);
+                let whole = quad(0., 0., width, bar);
+                let Some(c) = bands.at(val) else {
+                    return shape.fill(whole, color);
+                };
+                if bands.low_color(val).is_some() {
+                    return shape.fill(whole, c);
+                }
                 // A normal bar should not imply a low alert just because it starts at zero.
-                for (a, b, band) in v.bands.spans(0., val, color) {
-                    let fill = if v.bands.low_color(f32::midpoint(a, b) * val).is_some() {
+                for (a, b, band) in bands.spans(0., val, color) {
+                    let fill = if bands.low_color(f32::midpoint(a, b) * val).is_some() {
                         color
                     } else {
                         band
                     };
-                    column = column.child(
-                        el().absolute(0., bar * (1. - b))
-                            .size(width, bar * (b - a))
-                            .fill(fill),
-                    );
+                    shape = shape.fill(quad(0., bar * (1. - b), width, bar * (b - a)), fill);
                 }
-                column = column.child(
-                    el().absolute(0., 0.)
-                        .size(width, bar.min(u.max(1.)))
-                        .fill(c),
-                );
-            }
+                shape.fill(quad(0., 0., width, bar.min(u.max(1.))), c)
+            });
+            column = column.child(inside.absolute(0., 0.))
         } else {
             column = column.fill(color)
         }
-        plot = plot.child(column);
+        plot = plot.child(bin.rect(column, place));
     }
     plot
 }
 
+/// The lowest, the average and the highest value.
 fn range_plot(
-    [lo, avg, hi]: [f32; 3],
+    range: &themes::Glide,
     w: f32,
     height: f32,
     u: f32,
     color: Color,
     bands: &thresholds::Bands,
 ) -> El {
-    let pos = |x: f32| 6. * u + x * (w - 12. * u);
+    let pos = move |x: f32| 6. * u + x * (w - 12. * u);
     let y = height / 2.;
-    let mut plot = el().size(w, height).child(
-        el().absolute(0., y - 4. * u)
-            .size(w, 8. * u)
-            .radius(4. * u)
-            .fill(charts::paint(TRACK)),
-    );
-    let width = pos(hi) - pos(lo);
-    if width > 0. {
-        let mut line = el()
-            .absolute(pos(lo), y - 4. * u)
-            .size(width, 8. * u)
-            .clip_rounded(4. * u);
-        for (a, b, c) in bands.spans(lo, hi, color) {
-            line = line.child(
-                el().absolute(a * width, 0.)
-                    .size((b - a) * width, 8. * u)
-                    .fill(c),
-            );
+    let inside = bands.clone();
+    let line = range.shape(w, 8. * u, move |v, mut shape| {
+        let width = pos(v[2]) - pos(v[0]);
+        for (a, b, c) in inside.spans(v[0], v[2], color) {
+            shape = shape.fill(quad(a * width, 0., (b - a) * width, 8. * u), c);
         }
-        plot = plot.child(line)
-    }
-    plot.child(
-        el().absolute(pos(avg) - 6. * u, y - 6. * u)
-            .size(12. * u, 12. * u)
-            .radius(6. * u)
-            .fill(bands.at(avg).unwrap_or(ink(1.)))
-            .border(u, ink(1.)),
-    )
+        shape
+    });
+    el().size(w, height)
+        .child(
+            el().absolute(0., y - 4. * u)
+                .size(w, 8. * u)
+                .radius(4. * u)
+                .fill(charts::paint(TRACK)),
+        )
+        .child(range.rect(
+            el().clip_rounded(4. * u).child(line.absolute(0., 0.)),
+            move |v| [pos(v[0]), y - 4. * u, pos(v[2]) - pos(v[0]), 8. * u],
+        ))
+        .child(range.dot(
+            el().radius(6. * u).border(u, ink(1.)),
+            move |v| [pos(v[1]) - 6. * u, y - 6. * u, 12. * u, 12. * u],
+            &|v| bands.at(v[1]).unwrap_or(ink(1.)),
+        ))
 }
 
 fn lane(s: &Deck, v: &Series, c: &Config, w: f32, h: f32, u: f32, second: bool) -> El {
@@ -526,9 +518,9 @@ pub fn plot(
                 average = number(avg),
                 high = number(hi)
             );
-            let mut range = [v.norm(lo), v.norm(avg), v.norm(hi)];
-            motion::values(s, ("range", &v.key, period, second), &mut range);
-            plot = range_plot(range, w, height, u, color, &v.bands);
+            let range = [lo, avg, hi].map(|x| Some(v.norm(x)));
+            let range = motion::glides(s, ("range", &v.key, period, second), &range);
+            plot = range_plot(&range, w, height, u, color, &v.bands);
         }
         _ => {
             let data: Vec<_> = v.data.iter().map(|x| x.map(|x| v.norm(x))).collect();

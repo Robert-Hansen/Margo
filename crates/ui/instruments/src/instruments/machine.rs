@@ -29,7 +29,7 @@ pub fn drives(p: &Part) -> El {
             .child(faces::ring(
                 s,
                 d,
-                p.progress(used),
+                &p.progress(used),
                 col()
                     .center()
                     .child(updates::value(
@@ -240,7 +240,7 @@ pub fn battery(p: &Part) -> El {
             .child(faces::ring(
                 s,
                 d,
-                p.progress(charge as f32 / 100.),
+                &p.progress(charge as f32 / 100.),
                 col()
                     .center()
                     .child(label(t!("common-battery"), d * 0.09, muted))

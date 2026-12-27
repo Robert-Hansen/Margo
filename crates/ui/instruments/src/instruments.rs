@@ -50,24 +50,24 @@ impl Part<'_> {
         label(v, 19. * self.u, self.muted)
     }
 
-    fn progress(&self, fraction: f32) -> f32 {
+    fn progress(&self, fraction: f32) -> themes::Glide {
         let key = ("meter", self.kind, self.id, self.n);
-        charts::motion::value(self.s, key, fraction.clamp(0., 1.))
+        charts::motion::glide(self.s, key, fraction.clamp(0., 1.))
     }
 
     fn meter(&self, fraction: f32) -> El {
         let Part { s, width, u, .. } = *self;
         let fraction = self.progress(fraction);
         if self.face == 2 {
-            return faces::segments(s, width, 36. * u, fraction);
+            return faces::segments(s, width, 36. * u, &fraction);
         }
         el().size(width, 16. * u)
             .radius(8. * u)
             .fill(ink(0.36))
             .child(
-                el().size(width * fraction.clamp(0., 1.), 16. * u)
-                    .radius(8. * u)
-                    .fill(charts::accent(s)),
+                fraction.rect(el().radius(8. * u).fill(charts::accent(s)), move |v| {
+                    [0., 0., width * v[0], 16. * u]
+                }),
             )
     }
 

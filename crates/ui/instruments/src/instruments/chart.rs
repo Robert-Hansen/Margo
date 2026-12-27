@@ -32,9 +32,9 @@ pub fn activity(p: &Part) -> El {
             .back()
             .and_then(|v| v[n])
             .map_or("—".into(), |v| format!("{v:.0}%"));
-        let mut trace = samples
+        let trace = samples
             .chunks(3)
-            .map(|a| a.iter().sum::<f32>() / a.len() as f32)
+            .map(|a| Some(a.iter().sum::<f32>() / a.len() as f32))
             .collect::<Vec<_>>();
         return col()
             .gap(6. * u)
@@ -56,8 +56,8 @@ pub fn activity(p: &Part) -> El {
             )
             .child(label(value, 51. * u, ink(0.99)))
             .child({
-                charts::motion::values(s, ("activity", n), &mut trace);
-                studio::line(s, &trace, width, height - 141. * u, u, true)
+                let trace = charts::motion::glides(s, ("activity", n), &trace);
+                studio::line(s, &trace, width, height - 141. * u, u)
             })
             .child(
                 row()
@@ -86,19 +86,17 @@ pub fn activity(p: &Part) -> El {
             continue;
         }
         let (sum, count) = points.fold((0., 0.), |(sum, count), v| (sum + v, count + 1.));
-        let height = (charts::motion::value(
+        let load = charts::motion::glide(
             s,
             ("activity-bars", n, bucket),
             (sum / count).clamp(0., 100.),
-        ) * plot
-            / 100.)
-            .max(2. * u);
-        bars = bars.child(
-            el().absolute(width - (bucket + 1) as f32 * step, plot - height)
-                .size(step * 0.76, height)
-                .radius(3. * u)
-                .fill(charts::accent(s)),
         );
+        let bar = el().radius(3. * u).fill(charts::accent(s));
+        bars = bars.child(load.rect(bar, move |v| {
+            let height = (v[0] * plot / 100.).max(2. * u);
+            let x = width - (bucket + 1) as f32 * step;
+            [x, plot - height, step * 0.76, height]
+        }));
     }
     let value = h
         .back()

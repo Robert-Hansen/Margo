@@ -199,7 +199,7 @@ impl Design for Instrument {
 
 /// A round gauge with a needle.
 fn dial(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
-    let Some(part) = r.part else {
+    let Some(part) = &r.part else {
         let size = (h * 0.3).min(w * 0.3);
         return col()
             .center()
@@ -256,7 +256,7 @@ fn dial(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
         );
     }
     let needle = own(r, i == 0, dark);
-    let hand = motion::layer(d, d, move |t, shape| {
+    let hand = part.layer(d, d, move |t, part, shape| {
         let a = -135. + 270. * tremble(part, t, i);
         shape
             .stroke_with(

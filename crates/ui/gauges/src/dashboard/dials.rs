@@ -7,42 +7,55 @@ pub fn typeface(t: impl Into<String>, size: f32, weight: f32, c: Color) -> El {
         .color(studio::foreground(c))
 }
 
-pub fn gauge_arc(u: f32, stroke: f32, end: f32, base: Color, bands: &thresholds::Bands) -> El {
+pub fn gauge_arc(
+    u: f32,
+    stroke: f32,
+    end: &themes::Glide,
+    base: Color,
+    bands: &thresholds::Bands,
+) -> El {
     let angle = |v: f32| (135. + 270. * v).to_radians();
-    let point = |a: f32, r: f32| [(140. + r * a.cos()) * u, (140. + r * a.sin()) * u];
-    let mut shape = Shape::new();
+    let point = move |a: f32, r: f32| [(140. + r * a.cos()) * u, (140. + r * a.sin()) * u];
     let half = stroke * 0.5;
-    let spans = bands.spans(0., end, base);
-    for &(a, b, color) in &spans {
-        let steps = ((b - a) * end * 96.).ceil().max(1.) as usize;
-        let theta = |j: usize| angle(end * (a + (b - a) * j as f32 / steps as f32));
-        if spans.len() == 1 {
-            let path: Vec<_> = (0..=steps).map(|j| point(theta(j), 122.)).collect();
-            shape = shape.stroke_with(path, false, stroke * u, LineCap::Round, color);
-            continue;
+    let bands = bands.clone();
+    end.shape(280. * u, 280. * u, move |v, mut shape| {
+        let end = v[0];
+        if end <= 0. {
+            return shape;
         }
-        // One filled strip per band avoids seams between individual stroke segments.
-        // Round only the two outside ends, keeping internal joins radial.
-        let cap = |t: f32| {
-            let [x, y] = point(t, 122.);
-            (1..24).map(move |j| {
-                let phi = t + std::f32::consts::PI * j as f32 / 24.;
-                [x + half * u * phi.cos(), y + half * u * phi.sin()]
-            })
-        };
-        let mut path: Vec<_> = (0..=steps).map(|j| point(theta(j), 122. + half)).collect();
-        if b == 1. {
-            path.extend(cap(theta(steps)))
+        let spans = bands.spans(0., end, base);
+        for &(a, b, color) in &spans {
+            let steps = ((b - a) * end * 96.).ceil().max(1.) as usize;
+            let theta = |j: usize| angle(end * (a + (b - a) * j as f32 / steps as f32));
+            if spans.len() == 1 {
+                let path: Vec<_> = (0..=steps).map(|j| point(theta(j), 122.)).collect();
+                shape = shape.stroke_with(path, false, stroke * u, LineCap::Round, color);
+                continue;
+            }
+            // One filled strip per band avoids seams between individual stroke segments.
+            // Round only the two outside ends, keeping internal joins radial.
+            let cap = |t: f32| {
+                let [x, y] = point(t, 122.);
+                (1..24).map(move |j| {
+                    let phi = t + std::f32::consts::PI * j as f32 / 24.;
+                    [x + half * u * phi.cos(), y + half * u * phi.sin()]
+                })
+            };
+            let mut path: Vec<_> = (0..=steps).map(|j| point(theta(j), 122. + half)).collect();
+            if b == 1. {
+                path.extend(cap(theta(steps)))
+            }
+            path.extend((0..=steps).rev().map(|j| point(theta(j), 122. - half)));
+            if a == 0. {
+                let t = theta(0);
+                let [x, y] = point(t, 122.);
+                path.extend(cap(t).map(|[px, py]| [2. * x - px, 2. * y - py]));
+            }
+            shape = shape.fill(path, color);
         }
-        path.extend((0..=steps).rev().map(|j| point(theta(j), 122. - half)));
-        if a == 0. {
-            let t = theta(0);
-            let [x, y] = point(t, 122.);
-            path.extend(cap(t).map(|[px, py]| [2. * x - px, 2. * y - py]));
-        }
-        shape = shape.fill(path, color);
-    }
-    canvas(shape).size(280. * u, 280. * u).absolute(0., 0.)
+        shape
+    })
+    .absolute(0., 0.)
 }
 
 pub fn dial(
@@ -79,20 +92,20 @@ pub fn dial(
         g = g.child(gauge_arc(
             u,
             stroke,
-            1.,
+            &1f32.into(),
             c.alpha(0.23),
             &thresholds::Bands::default(),
         ));
         let bands = thresholds::Bands::new(rules, slot, &source.key, 0., max);
         if let Some(v) = value
             .map(|v| {
-                charts::motion::value(
+                charts::motion::glide(
                     s,
                     ("dial", id, slot, sensor.map(|m| &m.key)),
                     (v / max).clamp(0., 1.),
                 )
             })
-            .filter(|v| *v > 0.)
+            .filter(|v| v.going() || v.end() > 0.)
         {
             let empty = thresholds::Bands::default();
             let fill = if target == thresholds::Target::Number {
@@ -100,19 +113,18 @@ pub fn dial(
             } else {
                 &bands
             };
-            g = g.child(gauge_arc(u, stroke, v, c, fill));
+            g = g.child(gauge_arc(u, stroke, &v, c, fill));
             if studio::marker(s) {
-                let a = (135. + 270. * v).to_radians();
                 let radius = (stroke * 0.5 + 5.) * u;
-                g = g.child(
-                    el().absolute(
+                g = g.child(v.rect(el().radius(radius).fill(ink(1.)), move |v| {
+                    let a = (135. + 270. * v[0]).to_radians();
+                    [
                         (140. + 122. * a.cos()) * u - radius,
                         (140. + 122. * a.sin()) * u - radius,
-                    )
-                    .size(radius * 2., radius * 2.)
-                    .radius(radius)
-                    .fill(ink(1.)),
-                );
+                        radius * 2.,
+                        radius * 2.,
+                    ]
+                }));
             }
         }
         if studio::show_guides(slot) {

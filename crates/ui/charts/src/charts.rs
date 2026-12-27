@@ -5,7 +5,7 @@ pub use margo_ui_kit::charts::accent;
 pub use margo_ui_kit::charts::*;
 
 use super::*;
-use rune::{LineCap, Shape, canvas};
+use rune::LineCap;
 
 pub const BACK: u32 = 0x14161f;
 pub const TRACK: u32 = 0x303443;
@@ -45,77 +45,77 @@ pub fn trace(
     dashed: bool,
     bands: Option<&thresholds::Bands>,
 ) -> El {
-    let mut data: Vec<_> = data
+    let data: Vec<_> = data
         .iter()
         .map(|v| v.map(|x| (x / max).clamp(0., 1.)))
         .collect();
-    motion::tween(s, ("trace", key, period, dashed), &mut data);
+    let line = motion::glides(s, ("trace", key, period, dashed), &data);
     let c = paint(if dashed { GOLD } else { SKY });
-    let mut plot = el().size(width, height);
     let r = (4. * u).max(1.);
     let dx = (width - 2. * r) / (period - 1) as f32;
-    let mut path = Shape::new();
-    let mut previous: Option<([f32; 2], f32)> = None;
-    let mut distance = 0.;
-    let mut last = None;
-    for (i, v) in data.iter().rev().take(period).enumerate() {
-        let Some(v) = v else {
-            previous = None;
-            continue;
-        };
-        let pt = [width - r - i as f32 * dx, r + (height - 2. * r) * (1. - *v)];
-        if i == 0 {
-            last = Some((pt, bands.and_then(|b| b.at(*v)).unwrap_or(c)))
-        }
-        if let Some((p, prev)) = previous {
-            let len = (pt[0] - p[0]).hypot(pt[1] - p[1]);
-            let at = |d: f32| {
-                [
-                    p[0] + (pt[0] - p[0]) * d / len,
-                    p[1] + (pt[1] - p[1]) * d / len,
-                ]
-            };
-            let spans = bands.filter(|b| !b.empty()).map(|b| b.spans(prev, *v, c));
-            let plain = [(0., 1., c)];
-            for &(a, b, stroke) in spans.as_deref().unwrap_or(&plain) {
-                let mut start = a * len;
-                let end = b * len;
-                while start < end {
-                    let phase = distance % (15. * u);
-                    let on = phase < 9. * u;
-                    let step = if dashed {
-                        ((if on { 9. } else { 15. }) * u - phase)
-                            .max(0.01)
-                            .min(end - start)
-                    } else {
-                        end - start
+    let place =
+        move |i: usize, v: f32| [width - r - i as f32 * dx, r + (height - 2. * r) * (1. - v)];
+    let bands = bands.cloned().unwrap_or_default();
+    let inside = bands.clone();
+    let mut plot =
+        el().size(width, height)
+            .child(line.gaps(width, height, move |data, mut path| {
+                let mut previous: Option<([f32; 2], f32)> = None;
+                let mut distance = 0.;
+                for (i, v) in data.iter().rev().take(period).enumerate() {
+                    let Some(v) = v else {
+                        previous = None;
+                        continue;
                     };
-                    if on || !dashed {
-                        path = path.stroke_with(
-                            vec![at(start), at(start + step)],
-                            false,
-                            (3. * u).max(1.),
-                            LineCap::Round,
-                            stroke,
-                        );
+                    let pt = place(i, *v);
+                    if let Some((p, prev)) = previous {
+                        let len = (pt[0] - p[0]).hypot(pt[1] - p[1]);
+                        let at = |d: f32| {
+                            [
+                                p[0] + (pt[0] - p[0]) * d / len,
+                                p[1] + (pt[1] - p[1]) * d / len,
+                            ]
+                        };
+                        for (a, b, stroke) in inside.spans(prev, *v, c) {
+                            let mut start = a * len;
+                            let end = b * len;
+                            while start < end {
+                                let phase = distance % (15. * u);
+                                let on = phase < 9. * u;
+                                let step = if dashed {
+                                    ((if on { 9. } else { 15. }) * u - phase)
+                                        .max(0.01)
+                                        .min(end - start)
+                                } else {
+                                    end - start
+                                };
+                                if on || !dashed {
+                                    path = path.stroke_with(
+                                        vec![at(start), at(start + step)],
+                                        false,
+                                        (3. * u).max(1.),
+                                        LineCap::Round,
+                                        stroke,
+                                    );
+                                }
+                                distance += step;
+                                start += step;
+                            }
+                        }
                     }
-                    distance += step;
-                    start += step;
+                    previous = Some((pt, *v));
                 }
-            }
-        }
-        previous = Some((pt, *v));
-    }
-    plot = plot.child(canvas(path).size(width, height));
-    if s.chart_settings.markers
-        && let Some(([x, y], c)) = last
-    {
-        plot = plot.child(
-            el().absolute(x - r, y - r)
-                .size(2. * r, 2. * r)
-                .radius(if dashed { 0. } else { r })
-                .fill(c),
-        )
+                path
+            }));
+    if s.chart_settings.markers && data.last().is_some_and(Option::is_some) {
+        plot = plot.child(line.part(data.len() - 1..data.len()).dot(
+            el().radius(if dashed { 0. } else { r }),
+            move |v| {
+                let [x, y] = place(0, v[0]);
+                [x - r, y - r, 2. * r, 2. * r]
+            },
+            &|v| bands.at(v[0]).unwrap_or(c),
+        ))
     }
     plot
 }
@@ -304,12 +304,10 @@ fn drives(s: &Deck, n: usize, w: f32, h: f32, u: f32) -> El {
                         .radius(track / 2.)
                         .fill(paint(TRACK))
                         .child(
-                            el().size(
-                                bar * motion::value(s, ("drive", n, name), (value / max) as f32),
-                                track,
-                            )
-                            .radius(track / 2.)
-                            .fill(accent(s)),
+                            motion::glide(s, ("drive", n, name), (value / max) as f32)
+                                .rect(el().radius(track / 2.).fill(accent(s)), move |v| {
+                                    [0., 0., bar * v[0], track]
+                                }),
                         ),
                 )
                 .child(row().w(w * 0.25).child(el().grow(1.)).child(label(

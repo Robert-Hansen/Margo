@@ -1,5 +1,5 @@
 use super::Deck;
-use crate::{profiles, t};
+use crate::{profiles, t, themes::Glide};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
@@ -102,39 +102,20 @@ pub struct Motion(pub Arc<Mutex<Frames>>);
 #[derive(Default)]
 pub struct Frames {
     pub tracks: HashMap<u64, Track>,
-    pub latest: Option<Instant>,
     pub cleaned: Option<Instant>,
 }
 
 pub struct Track {
-    pub from: Vec<Option<f32>>,
-    pub target: Vec<Option<f32>>,
-    pub start: Instant,
+    pub glide: Glide,
     pub seen: Instant,
 }
 
-impl Track {
-    pub fn sample(&self, now: Instant, span: Duration, out: &mut [Option<f32>]) {
-        let t = (now.duration_since(self.start).as_secs_f32() / span.as_secs_f32()).min(1.);
-        if t >= 1. {
-            out.copy_from_slice(&self.target);
-            return;
-        }
-        let ease = t * t * (3. - 2. * t);
-        for ((slot, &a), &b) in out.iter_mut().zip(&self.from).zip(&self.target) {
-            *slot = match (a, b) {
-                (Some(a), Some(b)) => Some(a + (b - a) * ease),
-                _ => b,
-            };
-        }
-    }
-}
-
 impl Frames {
-    pub fn render(&mut self, key: u64, data: &mut [Option<f32>], now: Instant, speed: Speed) {
+    /// The way of the chart `key` to `data`. It starts from what shows right now.
+    pub fn glide(&mut self, key: u64, data: &[Option<f32>], now: Instant, speed: Speed) -> Glide {
         let span = speed.duration();
         if span.is_zero() {
-            return;
+            return Glide::rest(data);
         }
         if self
             .cleaned
@@ -145,46 +126,31 @@ impl Frames {
             self.cleaned = Some(now);
         }
         let track = self.tracks.entry(key).or_insert_with(|| Track {
-            from: data.to_vec(),
-            target: data.to_vec(),
-            start: now,
+            glide: Glide::rest(data),
             seen: now,
         });
         let stale = now.duration_since(track.seen) > Duration::from_secs(2);
         track.seen = now;
-        if track.target != data {
-            // Retarget from the visible frame, keeping the newest samples right aligned.
-            let mut current = vec![None; track.target.len()];
-            track.sample(now, span, &mut current);
-            track.from = data
-                .iter()
-                .enumerate()
-                .map(|(i, &v)| {
-                    if stale {
-                        return v;
-                    }
-                    let index = (i + current.len()).saturating_sub(data.len());
-                    current.get(index).copied().unwrap_or(v)
-                })
-                .collect();
-            track.target = data.to_vec();
-            track.start = now;
-            if !stale {
-                self.latest = Some(now);
+        if *track.glide.to == *data {
+            return track.glide.clone();
+        }
+        track.glide = if stale {
+            Glide::rest(data)
+        } else {
+            // Keep the newest samples right aligned.
+            let current = track.glide.at(now);
+            let from = data.iter().enumerate().map(|(i, &v)| {
+                let index = (i + current.len()).saturating_sub(data.len());
+                current.get(index).copied().unwrap_or(v)
+            });
+            Glide {
+                from: from.collect(),
+                to: data.into(),
+                start: now,
+                span,
             }
-        }
-        track.sample(now, span, data);
-    }
-}
-
-impl Motion {
-    pub fn active(&self, speed: Speed) -> bool {
-        if speed == Speed::Off {
-            return false;
-        }
-        // A little longer, for one last picture at the exact destination in both windows.
-        let latest = self.0.lock().unwrap().latest;
-        latest.is_some_and(|t| t.elapsed() < speed.duration() + Duration::from_millis(60))
+        };
+        track.glide.clone()
     }
 }
 
@@ -197,14 +163,12 @@ mod tests {
         for (speed, ms) in [(Speed::Slow, 600), (Speed::Normal, 320), (Speed::Fast, 160)] {
             let mut f = Frames::default();
             let now = Instant::now();
-            f.render(1, &mut [Some(0.)], now, speed);
-            f.render(1, &mut [Some(100.)], now, speed);
-            let mut mid = [Some(100.)];
-            f.render(1, &mut mid, now + Duration::from_millis(ms / 2), speed);
-            assert_eq!(mid, [Some(50.)]);
-            let mut off = [Some(100.)];
-            f.render(1, &mut off, now + Duration::from_millis(ms / 2), Speed::Off);
-            assert_eq!(off, [Some(100.)]);
+            f.glide(1, &[Some(0.)], now, speed);
+            f.glide(1, &[Some(100.)], now, speed);
+            let mid = now + Duration::from_millis(ms / 2);
+            assert_eq!(f.glide(1, &[Some(100.)], mid, speed).at(mid), [Some(50.)]);
+            let off = f.glide(1, &[Some(100.)], mid, Speed::Off);
+            assert_eq!(off.at(mid), [Some(100.)]);
         }
     }
 
@@ -213,14 +177,8 @@ mod tests {
         let mut f = Frames::default();
         let start = Instant::now();
         let mut draw = |ms, key, x| {
-            let mut a = [Some(x)];
-            f.render(
-                key,
-                &mut a,
-                start + Duration::from_millis(ms),
-                Speed::Normal,
-            );
-            a[0].unwrap()
+            let now = start + Duration::from_millis(ms);
+            f.glide(key, &[Some(x)], now, Speed::Normal).at(now)[0].unwrap()
         };
         assert_eq!(draw(0, 1, 10.), 10.);
         assert_eq!(draw(10, 1, 90.), 10.);
@@ -236,11 +194,10 @@ mod tests {
     fn missing_samples_remain_gaps() {
         let mut f = Frames::default();
         let now = Instant::now();
-        f.render(0, &mut [Some(1.), Some(2.)], now, Speed::Normal);
-        assert!(f.latest.is_none());
-        let mut a = [Some(1.), None, Some(4.)];
-        f.render(0, &mut a, now, Speed::Normal);
-        assert_eq!(a, [Some(1.), None, Some(2.)]);
+        let first = f.glide(0, &[Some(1.), Some(2.)], now, Speed::Normal);
+        assert!(!first.going());
+        let next = f.glide(0, &[Some(1.), None, Some(4.)], now, Speed::Normal);
+        assert_eq!(next.at(now), [Some(1.), None, Some(2.)]);
     }
 
     #[test]

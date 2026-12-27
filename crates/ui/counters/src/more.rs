@@ -68,7 +68,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
                 return faces::ring(
                     s,
                     d,
-                    ratio,
+                    &ratio.into(),
                     col()
                         .center()
                         .gap(d * 0.025)
@@ -84,7 +84,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
                 return card
                     .child(title(name))
                     .child(big(format!("{}%", decimal(ratio * 100., 1))))
-                    .child(faces::segments(s, w * 0.9, 48. * u, ratio));
+                    .child(faces::segments(s, w * 0.9, 48. * u, &ratio.into()));
             }
             card.child(title(name))
                 .child(big(format!("{}%", decimal(ratio * 100., 1))))
