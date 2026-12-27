@@ -2136,6 +2136,7 @@ dependencies = [
  "margo-sensors-game",
  "margo-sensors-hardware",
  "margo-sensors-tasks",
+ "margo-services-agents",
  "margo-services-calendar",
  "margo-services-feeds",
  "margo-services-links",
@@ -2417,6 +2418,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-services-agents"
+version = "0.1.2"
+dependencies = [
+ "margo-platform",
+ "serde_json",
+ "uds_windows",
+]
+
+[[package]]
 name = "margo-services-calendar"
 version = "0.1.2"
 dependencies = [
@@ -2681,6 +2691,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-ui-agents"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
+]
+
+[[package]]
 name = "margo-ui-backup"
 version = "0.1.2"
 dependencies = [
@@ -2703,6 +2723,7 @@ name = "margo-ui-board"
 version = "0.1.2"
 dependencies = [
  "chrono",
+ "margo-ui-agents",
  "margo-ui-battery",
  "margo-ui-clipboard",
  "margo-ui-counters",
@@ -2860,6 +2881,7 @@ dependencies = [
 name = "margo-ui-kit"
 version = "0.1.2"
 dependencies = [
+ "chrono",
  "margo-core",
  "margo-log",
  "rune",
@@ -5095,6 +5117,8 @@ version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
+ "foldhash",
+ "indexmap",
  "itoa",
  "memchr",
  "serde",

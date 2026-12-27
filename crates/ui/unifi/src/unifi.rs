@@ -21,19 +21,16 @@ pub use settings::settings;
 use super::*;
 use pen::Pen;
 use serde_json::json;
+use sheet::Sheet;
 
-/// The smallest side of something to touch, in pixels of the display.
-const TOUCH: f32 = 68.;
 /// Below the title of a widget starts its list.
 const HEAD: f32 = 64.;
 
 /// One widget while it is drawn.
 struct View<'a> {
-    s: &'a Deck,
     t: &'a Unifi,
     item: layout::Widget,
-    /// A picture of the widget, which nobody can touch.
-    still: bool,
+    sheet: Sheet,
 }
 
 fn title(kind: usize) -> &'static str {
@@ -122,10 +119,9 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         return notice(t!("unifi-no-network"), false);
     }
     let v = View {
-        s,
         t,
         item,
-        still: preview,
+        sheet: Sheet::new(s, item.id, preview),
     };
     // Without a size of its own it shows a usual one, and not the smallest.
     let base = if item.w == 0 { USUAL } else { base(kind) };

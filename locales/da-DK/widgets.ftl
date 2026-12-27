@@ -117,6 +117,7 @@ widgets-unifi-home-about = Hvem der er hjemme, ud fra deres telefoner på dit wi
 widgets-unifi-rooms-about = Åbne døre, temperaturer og vand fra dine UniFi-sensorer.
 widgets-unifi-devices-about = Alt på dit netværk: hvor det er, og hvor hurtigt. Bloker en enhed, eller afbryd den.
 widgets-rain-about = Hvornår regnen begynder eller stopper, og en påmindelse inden.
+widgets-agents-about = Se, hvad Claude Code og Codex laver, og tillad eller afvis det, de spørger om.
 
 ## Names
 
@@ -211,6 +212,7 @@ widgets-unifi-home = Hvem er hjemme
 widgets-unifi-rooms = Døre og rum
 widgets-unifi-devices = Enheder
 widgets-rain = Regn på vej
+widgets-agents = Kodeagenter
 
 ## What each widget asks for
 

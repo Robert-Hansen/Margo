@@ -68,7 +68,7 @@ impl View<'_> {
                 glyph: "left",
                 name: t!("common-back"),
                 fill: ink(0.32),
-                key: "unifi-back",
+                key: "sheet-back",
             };
             return self.button(p, [p.w - 104., 16., 88., 88.], &back, self.go(None));
         }

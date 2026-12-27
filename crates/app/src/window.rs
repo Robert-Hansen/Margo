@@ -122,6 +122,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         game::watch(s);
         links::watch(s, tx.window_visible());
         connections::settle(s);
+        agents::watch(s);
         battery::watch(s);
         tasks::watch(s);
         let window = tx.window_visible() && (platform::in_front() || !s.active);
@@ -286,31 +287,32 @@ pub fn screen(s: &Deck, w: f32, h: f32, preview: bool) -> El {
 /// Everything on the touch display, with what may cover it.
 pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
     themes::motion::enter(themes::motion::Place::Display, s.chart_settings.still);
-    let page = overlay_page(s, cx);
+    let (page, whole) = overlay_page(s, cx);
     let (w, h) = cx.window_size();
-    let mut root = el().size(w, h).child(page.absolute(0., 0.));
-    if let Some(messages) = voice::messages(s, w, h) {
-        root = root.child(messages)
-    }
-    if let Some(shade) = strip::shade(s, w, h) {
-        root = root.child(shade)
-    }
-    if let Some(card) = calendar::card(s, w, h) {
-        root = root.child(card)
-    }
-    if let Some(card) = unifi::card(s, w, h) {
-        root = root.child(card)
-    }
-    if let Some(card) = rain::card(s, w, h) {
-        root = root.child(card)
-    }
-    if let Some(card) = timers::card(s, w, h) {
-        root = root.child(card)
-    }
-    root
+    let over = [
+        voice::messages(s, w, h),
+        strip::shade(s, w, h),
+        calendar::card(s, w, h),
+        unifi::card(s, w, h),
+        rain::card(s, w, h),
+        timers::card(s, w, h),
+    ];
+    let hidden = over.iter().any(Option::is_some) || s.quick.open || s.folder.open.is_some();
+    let cover = if whole {
+        agents::Cover::Page
+    } else if hidden {
+        agents::Cover::Over
+    } else {
+        agents::Cover::Nothing
+    };
+    s.agents.lock().unwrap().cover(cover);
+    el().size(w, h)
+        .child(page.absolute(0., 0.))
+        .children(over.into_iter().flatten())
 }
 
-pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> El {
+/// The screen, or a page that takes its place. Says whether it is such a page.
+pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> (El, bool) {
     let delay = news(s);
     if s.music_delay
         .swap(delay, std::sync::atomic::Ordering::Relaxed)
@@ -323,27 +325,35 @@ pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> El {
     let (w, h) = cx.window_size();
     cx.focus_ring(2., 2., controls::focus_color(false));
     if s.access.viewer {
-        return swipe_gesture(screen(s, w, h, false).inert(), layout::unit(w, h), |_| {});
+        let screen = screen(s, w, h, false).inert();
+        return (swipe_gesture(screen, layout::unit(w, h), |_| {}), false);
     }
-    if s.ytm.open {
-        return ytm::shell(s, w, h);
+    if let Some(page) = whole_page(s, w, h) {
+        return (page, true);
     }
-    if s.voice.open {
-        return voice::screen(s, w, h);
-    }
-    if let Some(page) = twitch::screen(s, w, h) {
-        return page;
-    }
-    if s.music.open {
-        return music::player(s, w, h);
-    }
-    if layout::touch::active(s) {
-        return layout::touch::view(s, w, h);
-    }
-    el().size(w, h)
+    let screen = el()
+        .size(w, h)
         .child(folder::layer(s, screen(s, w, h, false), w, h))
         .children(quick::edge(s, w, h))
-        .children(quick::draw(s, w, h))
+        .children(quick::draw(s, w, h));
+    (screen, false)
+}
+
+/// A page that takes the place of the widgets.
+fn whole_page(s: &Deck, w: f32, h: f32) -> Option<El> {
+    if s.ytm.open {
+        return Some(ytm::shell(s, w, h));
+    }
+    if s.voice.open {
+        return Some(voice::screen(s, w, h));
+    }
+    if let Some(page) = twitch::screen(s, w, h) {
+        return Some(page);
+    }
+    if s.music.open {
+        return Some(music::player(s, w, h));
+    }
+    layout::touch::active(s).then(|| layout::touch::view(s, w, h))
 }
 
 pub fn shortcuts(s: &mut Deck, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
@@ -728,6 +738,7 @@ pub fn run() {
         d.bells = state.bells.clone();
         d.rain = state.rain.clone();
         d.links = state.links.clone();
+        d.agents = state.agents.clone();
         let handle = app.overlay(
             OverlaySpec::new(OUTPUT_NAME, (1600., 450.), overlay)
                 .options(OverlayOptions {

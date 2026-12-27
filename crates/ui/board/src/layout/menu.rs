@@ -267,6 +267,8 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
             rows.extend(unifi::settings(s, *r, k, layer))
         } else if r.kind == kinds::RAIN {
             rows.push(rain::source(s))
+        } else if r.kind == kinds::AGENTS {
+            rows.extend(agents::settings(s, k))
         } else if work::asks(r.kind) {
             rows.extend(work::settings(s, *r, w, k, layer));
         } else if r.kind == kinds::DICE && r.face == dice::PIPS {

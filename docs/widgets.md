@@ -14,6 +14,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 - [Time and productivity](#time-and-productivity)
 - [Weather and air](#weather-and-air)
 - [Online data](#online-data)
+- [Coding agents](#coding-agents)
 - [Games and fitness](#games-and-fitness)
 
 ## System and sensors
@@ -144,6 +145,22 @@ Weather, Temperature, Wind, Air quality and Daylight. Set your place in the sett
 | RSS reader | Any RSS or Atom feed |
 | Repository, CI status, Releases, Pull requests | Public projects on GitHub |
 | npm downloads | npm |
+
+## Coding agents
+
+<img src="pictures/agents.png" alt="Three coding agents. One asks whether it may run a command, with buttons to allow and deny it" width="100%">
+
+See what Claude Code and Codex do on this computer, and answer them without going to the terminal. Touch an agent to see its last steps. When one asks for permission, the widget shows all of the command or change, with **Allow** and **Deny**. With a subscription to Claude it can also show how much of your plan is left.
+
+Turn on each program in the settings of the widget. Margo then adds its own commands to the settings of that program, and takes them out again when you turn it off. Agents that are already running need a restart. Codex runs new commands only after you trust them: type `/hooks` there.
+
+**Good to know**
+
+- Questions come to the display only while the widget is in view. At all other times, and whenever Margo is closed, the terminal asks as always.
+- What is too long to read on the display goes back to the terminal with one touch. Questions that need words are always asked there.
+- A request that needs more room can be allowed once you scrolled to its end. You can deny it at any time.
+- Letters that cannot be seen are shown as numbers, so a command cannot look like another one.
+- If Claude Code already has a status line of yours, Margo leaves it alone and does not show how much is left.
 
 ## Games and fitness
 

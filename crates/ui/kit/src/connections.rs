@@ -134,8 +134,12 @@ pub fn stopped(s: &Deck, glyph: &str, title: &str, kind: usize, w: f32, h: f32) 
     page(s, glyph, title, t!("common-not-found"), button, press, w, h)
 }
 
-#[expect(clippy::too_many_arguments, reason = "only the two above call it")]
-fn page(
+/// The page for a widget that needs something first, with a button that leads there.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "all of it differs between the callers"
+)]
+pub fn page(
     s: &Deck,
     glyph: &str,
     title: &str,

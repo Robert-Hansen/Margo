@@ -13,6 +13,7 @@ testing = ["margo-core/testing"]
 [dependencies]
 margo-core.workspace = true
 margo-log.workspace = true
+chrono.workspace = true
 rune.workspace = true
 rune-kit.workspace = true
 rune-text.workspace = true

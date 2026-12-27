@@ -117,6 +117,7 @@ widgets-unifi-home-about = Who is home, by their phones on your WiFi.
 widgets-unifi-rooms-about = Open doors, temperatures and water, from your UniFi sensors.
 widgets-unifi-devices-about = Everything on your network: where it is and how fast. Block a device or disconnect it.
 widgets-rain-about = When rain begins or ends, and a reminder before it.
+widgets-agents-about = See what Claude Code and Codex are doing, and allow or deny what they ask for.
 
 ## Names
 
@@ -211,6 +212,7 @@ widgets-unifi-home = Who is home
 widgets-unifi-rooms = Doors and rooms
 widgets-unifi-devices = Devices
 widgets-rain = Rain ahead
+widgets-agents = Coding agents
 
 ## What each widget asks for
 

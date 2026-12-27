@@ -16,7 +16,6 @@ unifi-no-network = This console has no UniFi Network, or the key may not read it
 ## Time
 
 unifi-yesterday = Yesterday { $time }
-unifi-ago = { $time } ago
 unifi-since = Since { $time }
 unifi-since-word = Since
 unifi-week = 1 week

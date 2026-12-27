@@ -176,7 +176,9 @@ fn hue_rooms_and_lamps() {
     assert_eq!(h.get(&http, "lights"), Err("denied"));
     let asked = asked.lock().unwrap();
     assert!(asked[2].starts_with("PUT /api/me/groups/1/action"));
-    assert!(asked[2].ends_with(r#"{"bri":127,"on":true}"#));
+    let body = asked[2].rsplit("\r\n").next().unwrap();
+    let body: Value = serde_json::from_str(body).unwrap();
+    assert_eq!(body, json!({"on": true, "bri": 127}));
 }
 
 #[test]

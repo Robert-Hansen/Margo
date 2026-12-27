@@ -46,6 +46,7 @@ pub use margo_profiles::{commands, scenes, strip};
 pub use margo_sensors_battery::*;
 pub use margo_sensors_game::*;
 pub use margo_sensors_tasks::*;
+pub use margo_services_agents as agents;
 pub use margo_services_calendar::*;
 pub use margo_services_feeds::*;
 pub use margo_services_links::*;

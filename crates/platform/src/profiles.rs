@@ -125,10 +125,21 @@ pub fn write(id: u64, name: &str, data: &[u8]) -> io::Result<()> {
     replace(&path, data)
 }
 
-/// Writes a file so that a power cut leaves the old one or the new one, never half of it.
+/// Writes a file so that a power cut leaves the old one or the new one, never half of it. The same
+/// people can read it as before, and a new one only this person.
 pub fn replace(path: &Path, data: &[u8]) -> io::Result<()> {
     let temp = beside(path, "tmp");
-    let mut file = fs::File::create(&temp)?;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let mut file = options.open(&temp)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let alone = |_| fs::Permissions::from_mode(0o600);
+        file.set_permissions(fs::metadata(path).map_or_else(alone, |old| old.permissions()))?
+    }
     io::Write::write_all(&mut file, data)?;
     // Without this, the new name can reach the disk before what is in the file.
     file.sync_all()?;
@@ -168,6 +179,22 @@ pub struct Apps {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_is_read_by_the_same_people_as_before() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = std::env::temp_dir().join(format!("margo-modes-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("settings.json");
+        let mode = || fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        replace(&path, b"1").unwrap();
+        assert_eq!(mode(), 0o600);
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o640)).unwrap();
+        replace(&path, b"2").unwrap();
+        assert_eq!(mode(), 0o640);
+        fs::remove_dir_all(&folder).unwrap()
+    }
 
     #[test]
     fn a_file_that_cannot_be_read_is_put_aside() {
