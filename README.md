@@ -178,7 +178,7 @@ Any other monitor works too. The same screen on a touch display, an ultrawide, a
 
 ## Install
 
-Get the newest version from [Releases](../../releases).
+Get the newest version from [Releases](../../releases/latest).
 
 | System | File | How |
 | --- | --- | --- |

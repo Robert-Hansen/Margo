@@ -10,6 +10,31 @@ pub struct Media {
     pub clip: Option<Clip>,
 }
 
+/// Pictures that nothing else holds. ImageCache only has weak references, and one that still
+/// loads is not on the screen, which would hold it.
+#[derive(Default)]
+pub struct Held(Vec<(PathBuf, rune::Image, bool)>);
+
+impl Held {
+    /// More than one screen has room for.
+    const LOADING: usize = 64;
+
+    /// Keeps a picture: all that still load, and the last `limit` of those that were ready.
+    fn keep(&mut self, path: &std::path::Path, image: &rune::Image, limit: usize) {
+        let ready = image.size().is_some() || image.error().is_some();
+        self.0.retain(|h| h.0 != path);
+        self.0.push((path.into(), image.clone(), ready));
+        let limit = if ready { limit } else { Self::LOADING };
+        let mut same = self.0.iter().enumerate().filter(|(_, h)| h.2 == ready);
+        let first = same.next().map(|(i, _)| i);
+        if same.count() >= limit
+            && let Some(first) = first
+        {
+            self.0.remove(first);
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Tools {
     pub profile: u64,
@@ -18,8 +43,8 @@ pub struct Tools {
     pub shift: bool,
     pub sources: [Vec<PathBuf>; 2],
     pub images: Option<ImageCache>,
-    pub thumbnails: std::cell::RefCell<std::collections::VecDeque<rune::Image>>,
-    pub frames: std::cell::RefCell<std::collections::VecDeque<rune::Image>>,
+    pub thumbnails: std::cell::RefCell<Held>,
+    pub frames: std::cell::RefCell<Held>,
     pub media: HashMap<u64, Media>,
     pub posters: std::cell::RefCell<std::collections::HashMap<PathBuf, rune::Thumbnails>>,
     pub recent: Vec<PathBuf>,
@@ -135,32 +160,27 @@ impl Tools {
             return;
         }
 
-        self.frames.get_mut().clear();
-        self.thumbnails.get_mut().clear();
+        self.frames.take();
+        self.thumbnails.take();
 
         self.sources = paths;
         self.images = Some(ImageCache::new(std::sync::Arc::new(|| {})));
     }
 
-    // ImageCache keeps weak references. Keep the current frame and visible
-    // history tiles alive while the background decoder publishes pixels.
+    /// A picture, which loads in the background when it is new.
     pub fn image(
         &self,
         cache: &ImageCache,
         path: &std::path::Path,
         thumbnail: bool,
     ) -> rune::Image {
-        let (size, limit, queue) = if thumbnail {
+        let (size, limit, held) = if thumbnail {
             (240., 8, &self.thumbnails)
         } else {
             (1600., 4, &self.frames)
         };
         let image = cache.file(path, size, 1.);
-        let mut held = queue.borrow_mut();
-        held.push_back(image.clone());
-        if held.len() > limit {
-            held.pop_front();
-        }
+        held.borrow_mut().keep(path, &image, limit);
         image
     }
 
@@ -201,3 +221,43 @@ pub fn decode_gallery(bytes: &[u8]) -> Option<(Sources, Vec<PathBuf>)> {
 }
 
 pub const WALLPAPER: u64 = u64::MAX;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Draws a screen full of pictures again and again, until all of them are there.
+    #[test]
+    fn every_picture_of_a_full_screen_loads() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let files = [
+            "assets/logo-1024.png",
+            "assets/logo-light-1024.png",
+            "assets/margo-light.png",
+            "assets/margo.png",
+            "docs/pictures/automation.png",
+            "docs/pictures/library.png",
+        ]
+        .map(|f| root.join(f));
+        let tools = Tools::default();
+        let cache = ImageCache::new(std::sync::Arc::new(|| {}));
+        // What is on the screen holds its pixels until the next picture of it.
+        let mut screen = Vec::new();
+        let mut draw = || {
+            let images = files.iter().map(|f| tools.image(&cache, f, false));
+            let ready = images.filter(|i| i.size().is_some());
+            screen = ready.map(|i| i.pixels().clone()).collect::<Vec<_>>();
+            screen.len()
+        };
+        let began = Instant::now();
+        while draw() < files.len() {
+            assert!(began.elapsed() < Duration::from_secs(30), "{}", draw());
+            std::thread::sleep(Duration::from_millis(5))
+        }
+        for _ in 0..3 {
+            assert_eq!(draw(), files.len())
+        }
+        // Those on the screen need no more help.
+        assert_eq!(tools.frames.borrow().0.len(), 4);
+    }
+}

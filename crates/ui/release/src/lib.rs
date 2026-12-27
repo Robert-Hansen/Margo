@@ -301,6 +301,14 @@ fn action(k: &Kit, key: &str, name: &str, primary: bool) -> El {
         .key(key.to_owned())
 }
 
+/// Where the versions are. The list of all of them has the nightly builds on top.
+fn downloads(repo: &str, channel: Channel) -> String {
+    match channel {
+        Channel::Stable => format!("{repo}/releases/latest"),
+        Channel::Nightly => format!("{repo}/releases"),
+    }
+}
+
 fn release_link(s: &Deck, k: &Kit, key: &str, primary: bool) -> Option<El> {
     let address = s
         .release
@@ -308,7 +316,10 @@ fn release_link(s: &Deck, k: &Kit, key: &str, primary: bool) -> Option<El> {
         .as_ref()
         .filter(|o| !o.page.is_empty())
         .map(|o| o.page.clone())
-        .or_else(|| s.release.repository.map(|repo| format!("{repo}/releases")))?;
+        .or_else(|| {
+            let repo = s.release.repository?;
+            Some(downloads(repo, s.release.choice.channel))
+        })?;
     Some(
         action(k, key, t!("updates-github"), primary)
             .on_press(move |_: &mut Deck| platform::open_link(&address)),
