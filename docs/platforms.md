@@ -88,6 +88,7 @@ Margo needs a graphics card with Vulkan. These programs add features. Margo work
 
 | Program | For |
 | --- | --- |
+| `curl` | Weather, news, stocks, calendars and updates. The packages bring it along |
 | `pactl` (`pulseaudio-utils`) | Volume and devices, also with PipeWire |
 | `playerctl` | Other music players |
 | `xdotool` | Touchpad, typing and shortcuts on X11 |
@@ -97,7 +98,7 @@ Margo needs a graphics card with Vulkan. These programs add features. Margo work
 On Ubuntu or Debian:
 
 ```sh
-sudo apt install pulseaudio-utils playerctl xdotool xclip libwebkit2gtk-4.1-0 mesa-vulkan-drivers
+sudo apt install curl pulseaudio-utils playerctl xdotool xclip libwebkit2gtk-4.1-0 mesa-vulkan-drivers
 ```
 
 A changed app logo shows in the taskbar after a restart.
