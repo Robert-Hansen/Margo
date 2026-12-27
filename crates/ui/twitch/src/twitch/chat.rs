@@ -231,7 +231,7 @@ impl View<'_> {
             go(s, widget, &c.login)
         });
         let text = match &self.t.live {
-            None => t!("common-connecting"),
+            None => return self.wait(p, |p| p.rows(TOP + whole + 10., &ROWS)),
             Some(live) if live.all.is_empty() => t!("twitch-nobody-live"),
             Some(_) => return,
         };

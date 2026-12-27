@@ -83,10 +83,12 @@ pub fn uses(s: &Deck, service: Service) -> (usize, usize) {
         Service::Calendar => (calendar::KIND, ""),
         Service::Music => (ytm::KIND, ""),
         Service::Twitch => (kinds::TWITCH_LIVE, ""),
+        Service::Unifi => (kinds::UNIFI_INTERNET, ""),
     };
     let uses = |r: &&layout::Widget| {
         r.kind == kind
             || service == Service::Twitch && kinds::is_twitch(r.kind)
+            || service == Service::Unifi && kinds::is_unifi(r.kind)
             || !action.is_empty() && folder::mentions(s, r, action)
     };
     let widgets = s.layouts.iter().flatten().filter(uses).count();

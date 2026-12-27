@@ -135,6 +135,21 @@ connections-twitch-denied-help = Tryk på Forbind igen, og vælg Authorize på T
 connections-twitch-late = Koden er for gammel
 connections-twitch-late-help = Tryk på Forbind igen for at få en ny.
 
+## UniFi
+
+connections-unifi-about = Dit netværk, wi-fi til gæster, kameraer, døre og rum.
+connections-unifi-words = ubiquiti netværk internet wifi wi-fi router switch kamera dørklokke protect sensor gæst
+connections-unifi-step1 = Åbn din UniFi-konsol i browseren.
+connections-unifi-step2 = Lav en API-nøgle under Settings, Control Plane, Integrations.
+connections-unifi-step3 = Kopier den ind i feltet her.
+connections-unifi-address-help = Konsollens adresse på dit eget netværk.
+connections-unifi-key = API-nøgle
+connections-unifi-key-help = Margo gemmer den i computerens adgangskodelager og sender den kun til denne konsol.
+connections-unifi-busy = Leder efter din konsol
+connections-unifi-bad-address = Skriv adressen på dit eget netværk, for eksempel 192.168.1.1.
+connections-unifi-bad-key = UniFi afviste nøglen. Kopier hele nøglen, eller lav en ny.
+connections-unifi-no-answer = Tjek adressen, og at computeren er på samme netværk.
+
 ## Philips Hue and Home Assistant
 
 connections-lights-about = Tænd, sluk og dæmp dit lys.

@@ -102,3 +102,9 @@ player-twitch-refused = Twitch did not do this
 player-twitch-not-sent = Twitch did not send the message
 player-twitch-clip = Clip made
 player-twitch-marker = Marker set
+
+## UniFi
+
+player-unifi-lost = The console does not answer
+player-unifi-not-allowed = This key may not change anything
+player-unifi-refused = The console did not do this

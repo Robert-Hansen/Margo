@@ -1,0 +1,27 @@
+[package]
+name = "margo-ui-unifi"
+description = "The UniFi widgets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-kit/testing"]
+
+[dependencies]
+chrono.workspace = true
+margo-ui-kit.workspace = true
+# Draws the picture that phones read to join a WiFi.
+qrcodegen = "1.8"
+rune.workspace = true
+rune-kit.workspace = true
+rune-text.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-ui-kit = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

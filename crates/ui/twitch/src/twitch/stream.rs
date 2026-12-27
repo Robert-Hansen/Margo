@@ -60,7 +60,10 @@ impl View<'_> {
     pub fn stream(&self, p: &mut Pen) {
         let Some(m) = &self.t.mine else {
             self.head(p, title(self.item.kind), 0.);
-            return p.middle([0., 0., p.w, p.h], t!("common-connecting"), 30., dim());
+            return self.wait(p, |p| {
+                p.bar([4., 60., p.w * 0.3, 110.], 104.);
+                p.bone([4., 190., p.w - 8., p.h - 194.], 24.)
+            });
         };
         let Some(since) = m.since else {
             self.head(p, t!("twitch-not-live"), 0.);
@@ -189,7 +192,11 @@ impl View<'_> {
     pub fn ads(&self, p: &mut Pen) {
         let Some(ads) = &self.t.ads else {
             self.head(p, title(self.item.kind), 0.);
-            return p.middle([0., 0., p.w, p.h], t!("common-connecting"), 30., dim());
+            // Twitch does not always tell, so nothing may move here.
+            return p.waiting(false, |p| {
+                p.bar([4., p.h * 0.36, p.w * 0.5, 100.], 90.);
+                p.bone([4., p.h - 28., p.w - 8., 20.], 10.)
+            });
         };
         if let Some(until) = ads.until.filter(|at| *at > now()) {
             let amber = pen::amber();

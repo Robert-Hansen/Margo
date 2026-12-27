@@ -18,6 +18,7 @@ margo-connections-home-assistant.workspace = true
 margo-connections-hue.workspace = true
 margo-connections-obs.workspace = true
 margo-connections-twitch.workspace = true
+margo-connections-unifi.workspace = true
 margo-connections-youtube-music.workspace = true
 margo-ui-profiles.workspace = true
 rune.workspace = true

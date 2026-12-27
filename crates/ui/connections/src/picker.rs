@@ -64,9 +64,12 @@ pub fn dialog(s: &Deck, k: &Kit, w: f32, h: f32, layer: &mut Vec<El>) {
         .height(42.)
         .on_edit(|s: &mut Deck| &mut s.link_form.query);
     if !query.text.is_empty() {
-        field = field
-            .clear_button()
-            .clear_button_label(t!("common-clear-search"))
+        field = controls::clearable(
+            field,
+            t!("common-clear-search"),
+            "connections-search",
+            |s| s.link_form.query = Default::default(),
+        );
     }
     let search = field.build(k).key("connections-search");
     let found = found(&query.text);
@@ -123,14 +126,16 @@ mod tests {
 
     #[test]
     fn finds_by_purpose() {
-        assert_eq!(found("Lights"), [Hue, Home]);
+        // The name of a group finds everything in it.
+        assert_eq!(found("Lights"), [Hue, Unifi, Home]);
+        assert_eq!(found("doorbell"), [Unifi]);
         assert_eq!(found("disc"), [Discord]);
         assert_eq!(found(" "), ALL.map(|c| c.service()));
         assert!(found("fridge").is_empty());
         // Danish finds its own words and the English ones.
         language::choose("da-DK");
         for query in ["LYS", "lights"] {
-            assert_eq!(found(query), [Hue, Home]);
+            assert_eq!(found(query), [Hue, Unifi, Home]);
         }
         language::choose("en-US")
     }

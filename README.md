@@ -35,6 +35,7 @@ It is a native program written in Rust. There is no browser inside the dashboard
 | **Control** | Volume per app, macro buttons, touchpad, OBS, Philips Hue, Home Assistant |
 | **Discord** | See who talks in your call. Mute, deafen and leave with a tap |
 | **Twitch** | Who is live, chats, and your own stream: polls, ads, clips and raids |
+| **UniFi** | Internet speed, devices, WiFi for guests, cameras, who is home, and open doors |
 | **Automatic scenes** | Change the screen, volume and lights when a game or a call starts |
 
 ## Twitch on your desk
@@ -54,6 +55,26 @@ See who is live and read along, or run your own stream without leaving your game
 <br>
 
 Eight widgets: **Live on Twitch**, **Twitch chat**, **Twitch streamer**, **My Twitch stream**, **What happened on Twitch**, **Twitch polls**, **Twitch ads** and **Twitch raid**. [What each one does](docs/widgets.md#twitch) · [How to connect](docs/connections.md#twitch)
+
+## Your home network with UniFi
+
+Do you have a UniFi console from Ubiquiti? See how fast your internet is, what is connected and who is at the door, without opening an app.
+
+<img src="docs/pictures/unifi.png" alt="The speed of the internet, the devices in the network, the equipment, a new device, a picture for guests to scan and the ports of a switch" width="100%">
+
+<div align="center"><b>Your network.</b> Speed, devices, equipment and switch ports. Guests scan a picture to join the WiFi.</div>
+
+<br>
+
+<img src="docs/pictures/unifi-home.png" alt="The front door with the last rings, four cameras, who is home, and doors and rooms" width="100%">
+
+<div align="center"><b>Your home.</b> The doorbell, cameras, who is home, open doors and temperatures.</div>
+
+<br>
+
+Touch a device to see its speed, block it for an hour or disconnect it. Touch a port to see what is on it, even the virtual machines inside a server. Margo talks to your console directly, not through your Ubiquiti account.
+
+Ten widgets: **Home internet**, **Network equipment**, **Devices**, **New on your network**, **Guest WiFi**, **Switch ports**, **Doorbell**, **Cameras**, **Who is home** and **Doors and rooms**. [What each one does](docs/widgets.md#unifi) · [How to connect](docs/connections.md#unifi)
 
 ## See it move
 
@@ -243,7 +264,7 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Use cases](docs/use-cases.md) | Screens for gaming, work, streaming and more |
 | [Themes and looks](docs/themes.md) | Themes, motion, colours and the logo |
 | [Music](docs/music.md) | YouTube Music, lyrics, sound |
-| [Connections](docs/connections.md) | Discord, Twitch, OBS, lights, calendar |
+| [Connections](docs/connections.md) | Discord, Twitch, UniFi, OBS, lights, calendar |
 | [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
@@ -275,7 +296,7 @@ The app is then in `target/Margo-release`.
 ## Good to know
 
 - YouTube Music has no official way for apps like this. A change on YouTube's side can stop playback until Margo is updated.
-- Margo is not connected to Google, Discord, Twitch, Philips, OBS or any other company named here.
+- Margo is not connected to Google, Discord, Twitch, Ubiquiti, Philips, OBS or any other company named here.
 
 ## License
 

@@ -102,3 +102,9 @@ player-twitch-refused = Twitch gjorde det ikke
 player-twitch-not-sent = Twitch sendte ikke beskeden
 player-twitch-clip = Klip lavet
 player-twitch-marker = Markør sat
+
+## UniFi
+
+player-unifi-lost = Konsollen svarer ikke
+player-unifi-not-allowed = Denne nøgle må ikke ændre noget
+player-unifi-refused = Konsollen gjorde det ikke

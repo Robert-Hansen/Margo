@@ -150,6 +150,8 @@ pub struct Twitch {
     /// None until it was read.
     pub live: Option<Live>,
     pub channels: Vec<Channel>,
+    /// Whether the channels were read.
+    pub named: bool,
     pub chats: HashMap<String, Vec<Line>>,
     pub mine: Option<Mine>,
     pub events: Vec<Event>,
@@ -214,7 +216,10 @@ impl Twitch {
                 "link" => read(v, &mut self.link),
                 "me" => read(v, &mut self.me),
                 "live" => read(v, &mut self.live),
-                "channels" => read(v, &mut self.channels),
+                "channels" => {
+                    read(v, &mut self.channels);
+                    self.named = true
+                }
                 "mine" => read(v, &mut self.mine),
                 "events" => read(v, &mut self.events),
                 "poll" => read(v, &mut self.poll),

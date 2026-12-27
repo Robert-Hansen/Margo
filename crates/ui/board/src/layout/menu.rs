@@ -262,6 +262,9 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         } else if kinds::is_twitch(r.kind) {
             rows.push(connections::line(s, r.kind, k));
             rows.extend(twitch::settings(s, *r, k))
+        } else if kinds::is_unifi(r.kind) {
+            rows.push(connections::line(s, r.kind, k));
+            rows.extend(unifi::settings(s, *r, k, layer))
         } else if work::asks(r.kind) {
             rows.extend(work::settings(s, *r, w, k, layer));
         } else if r.kind == kinds::DICE && r.face == dice::PIPS {

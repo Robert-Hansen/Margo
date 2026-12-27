@@ -412,9 +412,9 @@ fn search(s: &Deck, k: &Kit) -> El {
             clear
         });
     if !s.commands.search.text.is_empty() {
-        input = input
-            .clear_button()
-            .clear_button_label(t!("common-clear-search"))
+        input = controls::clearable(input, t!("common-clear-search"), "shortcuts-search", |s| {
+            s.commands.search = Default::default()
+        });
     }
     input.build(k).key("shortcuts-search")
 }

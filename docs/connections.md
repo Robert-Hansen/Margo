@@ -45,6 +45,18 @@ One sign-in is enough for all eight [Twitch widgets](widgets.md#twitch). Margo a
 
 > Twitch shows the name **Margo App** when you sign in. If you publish a changed Margo of your own, register an app at [dev.twitch.tv](https://dev.twitch.tv/console/apps) with the client type **Public** and put its **Client ID** into `APP` in `crates/services/twitch/src/lib.rs`. It is not a secret.
 
+## UniFi
+
+1. Open your UniFi console in the browser. Under **Settings › Control Plane › Integrations** make an API key.
+2. Add **UniFi** in **Connections**. Enter the address of the console, such as `192.168.1.1`, and the key.
+3. Choose **Connect**.
+
+One key is enough for all ten [UniFi widgets](widgets.md#unifi). It needs a console with a recent UniFi Network, and UniFi Protect for cameras and sensors.
+
+Margo talks to the console directly, not through your Ubiquiti account. It sends the key only to an address in your own network. The key itself could do more than Margo does: Margo reads, and only when you press the button for it does it restart, disconnect or block devices, turn ports and lamps off and on, or make codes for guests. A block that you gave a time ends by itself.
+
+> Consoles make their own certificate. Margo remembers it when you connect, and stops when another one shows up. Connect again if you reset or replaced the console.
+
 ## OBS
 
 1. In OBS 28 or later open **Tools › WebSocket Server Settings**.

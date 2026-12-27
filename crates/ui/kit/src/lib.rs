@@ -1,5 +1,6 @@
 //! Everything that pages and widgets share: controls, gestures, short motions, messages.
 pub mod appearance;
+pub mod bones;
 pub mod charts;
 pub mod connections;
 pub mod controls;

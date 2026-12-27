@@ -2,6 +2,7 @@
 use super::*;
 use layout::DETAILS;
 use layout::name;
+use used::Service;
 
 /// What there is room for on the open screen. Its widgets are worked out.
 pub const FITS: usize = 0;
@@ -17,7 +18,17 @@ pub const WEATHER: usize = 9;
 pub const ONLINE: usize = 10;
 pub const FITNESS: usize = 11;
 pub const DEVELOPERS: usize = 12;
-pub const ALL: usize = 13;
+pub const TWITCH: usize = 13;
+pub const UNIFI: usize = 14;
+pub const YOUTUBE: usize = 15;
+pub const GITHUB: usize = 16;
+pub const STREAMING: usize = 17;
+pub const HOME: usize = 18;
+pub const NETWORK: usize = 19;
+pub const ALL: usize = 20;
+/// Groups that go across the others: a service, or what several of them are for. In the window
+/// they are tags, and more than one can be on.
+pub const TAGS: std::ops::Range<usize> = TWITCH..ALL;
 /// The groups under the screen in the main window.
 pub const SHELF: [usize; 6] = [FITS, TIME, MEDIA, COMPUTER, CALLS, ONLINE];
 pub const GROUPS: &[(&str, &[usize])] = &[
@@ -38,6 +49,8 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::SHARES,
             kinds::TWITCH_LIVE,
             kinds::TWITCH_CHAT,
+            kinds::UNIFI_INTERNET,
+            kinds::UNIFI_CAMERAS,
             kinds::WEEK,
             kinds::SENSORS,
             kinds::CALENDAR,
@@ -209,6 +222,16 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::TWITCH_LIVE,
             kinds::TWITCH_CHANNEL,
             kinds::TWITCH_CHAT,
+            kinds::UNIFI_INTERNET,
+            kinds::UNIFI_EQUIPMENT,
+            kinds::UNIFI_DEVICES,
+            kinds::UNIFI_NEW,
+            kinds::UNIFI_GUEST,
+            kinds::UNIFI_PORTS,
+            kinds::UNIFI_BELL,
+            kinds::UNIFI_CAMERAS,
+            kinds::UNIFI_HOME,
+            kinds::UNIFI_ROOMS,
         ],
     ),
     (
@@ -233,6 +256,76 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::PULLS,
             kinds::NPM,
             kinds::RSS,
+        ],
+    ),
+    (
+        id!("widgets-in-twitch"),
+        &[
+            kinds::TWITCH_LIVE,
+            kinds::TWITCH_CHAT,
+            kinds::TWITCH_CHANNEL,
+            kinds::TWITCH_STREAM,
+            kinds::TWITCH_EVENTS,
+            kinds::TWITCH_ASK,
+            kinds::TWITCH_ADS,
+            kinds::TWITCH_RAID,
+        ],
+    ),
+    (
+        id!("widgets-in-unifi"),
+        &[
+            kinds::UNIFI_INTERNET,
+            kinds::UNIFI_EQUIPMENT,
+            kinds::UNIFI_DEVICES,
+            kinds::UNIFI_NEW,
+            kinds::UNIFI_GUEST,
+            kinds::UNIFI_PORTS,
+            kinds::UNIFI_BELL,
+            kinds::UNIFI_CAMERAS,
+            kinds::UNIFI_HOME,
+            kinds::UNIFI_ROOMS,
+        ],
+    ),
+    (id!("widgets-in-youtube"), &[kinds::MUSIC, kinds::LYRICS]),
+    (
+        id!("widgets-in-github"),
+        &[kinds::REPOSITORY, kinds::CI, kinds::RELEASES, kinds::PULLS],
+    ),
+    (
+        id!("widgets-in-streaming"),
+        &[
+            kinds::OBS,
+            kinds::TWITCH_STREAM,
+            kinds::TWITCH_CHAT,
+            kinds::TWITCH_EVENTS,
+            kinds::TWITCH_ASK,
+            kinds::TWITCH_ADS,
+            kinds::TWITCH_RAID,
+        ],
+    ),
+    (
+        id!("widgets-in-home"),
+        &[
+            kinds::LIGHTS,
+            kinds::UNIFI_HOME,
+            kinds::UNIFI_ROOMS,
+            kinds::UNIFI_BELL,
+            kinds::UNIFI_CAMERAS,
+        ],
+    ),
+    (
+        id!("widgets-in-network"),
+        &[
+            kinds::NETWORK,
+            kinds::TRAFFIC,
+            kinds::TRAFFIC_SPLIT,
+            kinds::SPEED_PEAKS,
+            kinds::UNIFI_INTERNET,
+            kinds::UNIFI_EQUIPMENT,
+            kinds::UNIFI_DEVICES,
+            kinds::UNIFI_NEW,
+            kinds::UNIFI_GUEST,
+            kinds::UNIFI_PORTS,
         ],
     ),
     (id!("widgets-in-all"), &[]),
@@ -291,6 +384,63 @@ pub fn results(s: &Deck, category: usize) -> Vec<usize> {
     list
 }
 
+/// The same, but only what has every tag that is on.
+pub fn tagged(s: &Deck) -> Vec<usize> {
+    let mut list = results(s, s.edit.category);
+    list.retain(|id| s.edit.tags.iter().all(|&tag| GROUPS[tag].1.contains(id)));
+    list
+}
+
+/// The tags that are on, and those that some of these widgets have.
+pub fn tags(s: &Deck, list: &[usize]) -> Vec<usize> {
+    // Nobody looks for a service among a few favourites only, so there every tag is offered.
+    let all = s.edit.category == OFTEN && !searching(s);
+    let some = |tag: usize| all || list.iter().any(|id| GROUPS[tag].1.contains(id));
+    TAGS.filter(|&tag| s.edit.tags.contains(&tag) || some(tag))
+        .collect()
+}
+
+/// Turns a tag on or off. From the widgets that are used often it goes on to all of them.
+pub fn toggle(s: &mut Deck, tag: usize) {
+    let before = s.edit.tags.len();
+    s.edit.tags.retain(|t| *t != tag);
+    if s.edit.tags.len() == before {
+        s.edit.tags.push(tag);
+        if s.edit.category == OFTEN {
+            s.edit.category = ALL
+        }
+    }
+}
+
+/// What a widget belongs to: its tags, then its other groups.
+pub fn of(kind: usize) -> impl Iterator<Item = usize> {
+    TAGS.chain(TIME..TWITCH)
+        .filter(move |&i| GROUPS[i].1.contains(&kind))
+}
+
+/// Shows everything in a group or with a tag.
+pub fn show(s: &mut Deck, group: usize) {
+    s.search = rune::TextEdit::new("");
+    if TAGS.contains(&group) {
+        s.edit.category = ALL;
+        s.edit.tags = vec![group]
+    } else {
+        s.edit.category = group;
+        s.edit.tags.clear()
+    }
+}
+
+/// The groups under the screen, with those of the services that the person connected.
+pub fn shelf(s: &Deck) -> Vec<usize> {
+    let used = &s.links.lock().unwrap().used;
+    let own = [
+        (TWITCH, used.has(Service::Twitch)),
+        (UNIFI, used.has(Service::Unifi)),
+    ];
+    let own = own.into_iter().filter(|(_, on)| *on).map(|(i, _)| i);
+    SHELF.into_iter().chain(own).collect()
+}
+
 pub fn searching(s: &Deck) -> bool {
     !s.search.text.trim().is_empty()
 }
@@ -302,9 +452,9 @@ pub fn search(s: &Deck, k: &Kit) -> El {
         .height(36.)
         .on_edit(|s: &mut Deck| &mut s.search);
     if searching(s) {
-        field = field
-            .clear_button()
-            .clear_button_label(t!("common-clear-search"))
+        field = controls::clearable(field, t!("common-clear-search"), "widget-search", |s| {
+            s.search = Default::default()
+        });
     }
     field.build(k).key("widget-search")
 }
@@ -332,6 +482,63 @@ mod tests {
         }
         s.search = rune::TextEdit::new("chart upload");
         assert!(results(&s, OFTEN).contains(&kinds::TRAFFIC));
+    }
+
+    #[test]
+    fn tags_narrow_the_list() {
+        let mut s = init();
+        show(&mut s, UNIFI);
+        assert_eq!(tagged(&s).len(), 10);
+        // Only tags that lead somewhere are offered.
+        assert_eq!(tags(&s, &tagged(&s)), [UNIFI, HOME, NETWORK]);
+        s.edit.tags.push(HOME);
+        let both = tagged(&s);
+        assert!(both.contains(&kinds::UNIFI_ROOMS) && both.len() == 4);
+        // They also narrow a search, and a topic ends them.
+        s.search = rune::TextEdit::new("doorbell");
+        assert!(tagged(&s).contains(&kinds::UNIFI_BELL));
+        show(&mut s, TIME);
+        assert!(s.edit.tags.is_empty() && !searching(&s));
+        let all: Vec<_> = of(kinds::UNIFI_BELL).collect();
+        assert_eq!(all, [UNIFI, HOME, ONLINE]);
+        for id in catalog() {
+            assert_eq!(kinds::is_twitch(id), GROUPS[TWITCH].1.contains(&id));
+            assert_eq!(kinds::is_unifi(id), GROUPS[UNIFI].1.contains(&id));
+        }
+    }
+
+    #[test]
+    fn a_tag_leads_from_often_used_to_everything() {
+        let mut s = init();
+        s.edit.category = OFTEN;
+        assert!(tags(&s, &tagged(&s)).into_iter().eq(TAGS));
+        toggle(&mut s, TWITCH);
+        assert_eq!(tagged(&s).len(), 8);
+        toggle(&mut s, TWITCH);
+        assert!(s.edit.tags.is_empty() && s.edit.category == ALL);
+        // A topic stays, and shows what it has of it.
+        show(&mut s, CALLS);
+        toggle(&mut s, TWITCH);
+        assert_eq!((s.edit.category, tagged(&s).len()), (CALLS, 6));
+    }
+
+    #[test]
+    fn the_name_of_a_service_finds_all_of_it() {
+        let mut s = init();
+        for (word, group) in [("unifi", UNIFI), ("twitch", TWITCH)] {
+            s.search = rune::TextEdit::new(word);
+            let found = results(&s, OFTEN);
+            assert!(GROUPS[group].1.iter().all(|id| found.contains(id)));
+        }
+    }
+
+    #[test]
+    fn a_connected_service_is_under_the_screen() {
+        let s = init();
+        *s.links.lock().unwrap() = Default::default();
+        assert_eq!(shelf(&s), SHELF);
+        s.links.lock().unwrap().used.add(Service::Unifi);
+        assert_eq!(shelf(&s).last(), Some(&UNIFI));
     }
 
     #[test]

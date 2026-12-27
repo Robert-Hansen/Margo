@@ -14,6 +14,27 @@ fn with(s: &mut Deck, t: Twitch, widgets: &[(usize, [i32; 4])]) {
     s.page = 0
 }
 
+/// Somebody who just signed in, before anything was read.
+pub fn soon(s: &mut Deck) {
+    let t = Twitch {
+        state: "ready".into(),
+        me: Twitch::sample().me,
+        ..Default::default()
+    };
+    with(
+        s,
+        t,
+        &[
+            (kinds::TWITCH_LIVE, [0, 0, 12, 12]),
+            (kinds::TWITCH_CHANNEL, [12, 0, 10, 6]),
+            (kinds::TWITCH_ADS, [12, 6, 10, 6]),
+            (kinds::TWITCH_STREAM, [22, 0, 13, 12]),
+            (kinds::TWITCH_RAID, [35, 0, 13, 12]),
+        ],
+    );
+    choose(s, 1, "bramble")
+}
+
 fn choose(s: &Deck, i: usize, login: &str) {
     s.work.set(s.layouts[0][i].id, login.into(), 0)
 }

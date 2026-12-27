@@ -67,6 +67,15 @@ pub fn base_limits(kind: usize) -> [i32; 4] {
         kinds::TWITCH_ASK => [9, 9, 24, 12],
         kinds::TWITCH_ADS => [8, 5, 18, 9],
         kinds::TWITCH_RAID => [6, 4, 32, 12],
+        kinds::UNIFI_INTERNET => [6, 4, 24, 12],
+        kinds::UNIFI_EQUIPMENT => [6, 5, 32, 12],
+        kinds::UNIFI_NEW => [6, 4, 24, 12],
+        kinds::UNIFI_GUEST => [6, 4, 24, 12],
+        kinds::UNIFI_PORTS => [8, 4, 48, 12],
+        kinds::UNIFI_BELL => [6, 4, 32, 12],
+        kinds::UNIFI_CAMERAS => [5, 4, 48, 12],
+        kinds::UNIFI_HOME | kinds::UNIFI_ROOMS => [6, 4, 32, 12],
+        kinds::UNIFI_DEVICES => [7, 4, 40, 12],
         _ => [0; 4],
     }
 }
@@ -590,6 +599,8 @@ pub struct Editor {
     /// The group in the window with all widgets, and the one under the screen.
     pub category: usize,
     pub shelf: usize,
+    /// The tags that are on in the window with all widgets.
+    pub tags: Vec<usize>,
     pub choice: Choice,
     /// The sensor whose settings are open, unless all are folded.
     pub sensor: usize,
@@ -719,7 +730,7 @@ pub fn fresh_id() -> u64 {
     .fetch_add(1, Ordering::Relaxed)
 }
 
-pub const DETAILS: [&str; 105] = [
+pub const DETAILS: [&str; 115] = [
     id!("widgets-clock-about"),
     id!("widgets-processor-about"),
     id!("widgets-memory-about"),
@@ -825,6 +836,16 @@ pub const DETAILS: [&str; 105] = [
     id!("widgets-twitch-ask-about"),
     id!("widgets-twitch-ads-about"),
     id!("widgets-twitch-raid-about"),
+    id!("widgets-unifi-internet-about"),
+    id!("widgets-unifi-equipment-about"),
+    id!("widgets-unifi-new-about"),
+    id!("widgets-unifi-guest-about"),
+    id!("widgets-unifi-ports-about"),
+    id!("widgets-unifi-bell-about"),
+    id!("widgets-unifi-cameras-about"),
+    id!("widgets-unifi-home-about"),
+    id!("widgets-unifi-rooms-about"),
+    id!("widgets-unifi-devices-about"),
 ];
 
 #[derive(Clone, Copy)]
