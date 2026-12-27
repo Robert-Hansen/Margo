@@ -67,6 +67,7 @@ KINDS = {
 # Screens that are still, so a picture of each is enough.
 QUIET = {
     "agents": "neptune|agents:0,0,48,12",
+    "house": "aurora|house:0,0,48,12",
     "twitch": "night-market|twitch-live:0,0,16,12|twitch-chat.1:16,0,19,12|twitch-channel:35,0,13,6|twitch-channel.1:35,6,13,6",
     "twitch-stream": "night-market|twitch-stream:0,0,13,12|twitch-chat:13,0,14,12|twitch-ask:27,0,11,12|twitch-ads:38,0,10,6|twitch-events:38,6,10,6",
     "rain": "horizon|rain:0,0,48,12",

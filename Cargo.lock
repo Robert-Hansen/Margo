@@ -2501,10 +2501,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-services-house"
+version = "0.1.2"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "margo-services-links"
 version = "0.1.2"
 dependencies = [
  "margo-log",
+ "margo-services-house",
  "margo-services-player",
  "margo-services-twitch",
  "margo-services-unifi",
@@ -2789,6 +2798,7 @@ dependencies = [
  "margo-ui-feeds",
  "margo-ui-folder",
  "margo-ui-game",
+ "margo-ui-house",
  "margo-ui-links",
  "margo-ui-music",
  "margo-ui-now-playing",
@@ -2922,6 +2932,16 @@ dependencies = [
  "rune",
  "rune-kit",
  "rune-text",
+ "serde_json",
+]
+
+[[package]]
+name = "margo-ui-house"
+version = "0.1.2"
+dependencies = [
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
  "serde_json",
 ]
 

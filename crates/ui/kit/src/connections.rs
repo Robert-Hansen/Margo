@@ -43,6 +43,7 @@ pub fn service(s: &Deck, kind: usize) -> Option<Service> {
         OBS => Service::Obs,
         calendar::KIND => Service::Calendar,
         voice::KIND => Service::Discord,
+        kinds::HOUSE => Service::Home,
         ytm::KIND => Service::Music,
         kind if kinds::is_twitch(kind) => Service::Twitch,
         kind if kinds::is_unifi(kind) => Service::Unifi,

@@ -220,6 +220,32 @@ fn home_assistant_lights_and_plugs() {
 }
 
 #[test]
+fn home_assistant_and_the_rest_of_the_house() {
+    let (base, asked) = house(vec![
+        json!([["Hall", ["lock.front"]]]),
+        json!([{"entity_id":"lock.front","state":"locked","attributes":{"friendly_name":"Front door"}}]),
+        json!([]),
+    ]);
+    let h = Home {
+        hue: false,
+        base,
+        token: "secret".into(),
+        print: None,
+    };
+    let http = client(None);
+    let rooms = h.rooms(&http).unwrap();
+    let (lights, rest) = h.look(&http, Some(&rooms)).unwrap();
+    assert!(lights.is_empty());
+    assert_eq!(rest.unwrap()["things"][0]["room"], "Hall");
+    assert!(h.act(&http, &json!({"id":"lock.front","act":"unlock"})));
+    assert!(!h.act(&http, &json!({"id":"lock.front","act":"break"})));
+    let asked = asked.lock().unwrap();
+    assert!(asked[0].starts_with("POST /api/template"));
+    assert!(asked[2].starts_with("POST /api/services/lock/unlock"));
+    assert_eq!(asked.len(), 3);
+}
+
+#[test]
 fn tokens_stay_at_home() {
     assert_eq!(
         address(true, "192.168.1.20").unwrap(),
