@@ -226,6 +226,7 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
     let show = |source: &str, rows| work.show(r.id, source, rows);
     match r.kind {
         kinds::RAIN => rain::pose(s),
+        kinds::POWER => power::pose(s),
         kinds::STOCK => show(
             "MRGO",
             vec![row("MRGO  ·  USD", "128.40", "+1.35%  ·  May be delayed")],

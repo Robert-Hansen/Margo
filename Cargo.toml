@@ -62,6 +62,7 @@ margo-sensors-tasks = { path = "crates/sensors/tasks" }
 margo-services-agents = { path = "crates/services/agents" }
 margo-services-calendar = { path = "crates/services/calendar" }
 margo-services-calls = { path = "crates/services/calls" }
+margo-services-power = { path = "crates/services/power" }
 margo-services-rain = { path = "crates/services/rain" }
 margo-services-release = { path = "crates/services/release" }
 margo-services-feeds = { path = "crates/services/feeds" }
@@ -119,6 +120,7 @@ margo-connections-twitch = { path = "crates/connections/twitch" }
 margo-connections-unifi = { path = "crates/connections/unifi" }
 margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
 margo-ui-connections = { path = "crates/ui/connections" }
+margo-ui-power = { path = "crates/ui/power" }
 margo-ui-quick = { path = "crates/ui/quick" }
 margo-ui-rain = { path = "crates/ui/rain" }
 margo-ui-release = { path = "crates/ui/release" }
@@ -141,6 +143,8 @@ base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 fluent-bundle = "0.16"
 fluent-syntax = "0.12"
+jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff-tzdb = "0.1"
 libc = "0.2"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls"] }
 rodio = { version = "0.21.1", default-features = false, features = ["playback", "symphonia-all"] }

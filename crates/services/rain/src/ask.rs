@@ -57,19 +57,9 @@ pub fn nordic((_, lat, lon): &Place) -> bool {
     (54.0..=72.0).contains(lat) && (4.0..=32.0).contains(lon)
 }
 
-/// MET Norway wants to know which program asks, and where its makers can be found.
-fn agent() -> String {
-    let home = margo_version::repository().unwrap_or_default();
-    format!("Margo/{} {home}", margo_version::current())
-}
-
+/// MET Norway wants to know which program asks.
 fn curl(more: &[&str], url: &str) -> Option<String> {
-    let agent = agent();
-    let mut args = vec!["-q", "-sS", "--proto", "=https", "--max-time", "10"];
-    args.extend(["--max-filesize", "1048576", "--globoff", "-A", &agent]);
-    args.extend(more);
-    args.extend(["--", url]);
-    telemetry::run("curl.exe", &args)
+    telemetry::fetch(&margo_version::agent(), more, url)
 }
 
 /// The number, the headers and the body of a reply. A proxy can put another one before it.
@@ -185,13 +175,6 @@ mod tests {
         let place = |lat, lon| nordic(&(String::new(), lat, lon));
         assert!(place(55.7, 12.6) && place(69.6, 18.9) && place(60.2, 24.9));
         assert!(!place(51.5, -0.1) && !place(41.9, 12.5) && !place(-55.7, 12.6));
-    }
-
-    #[test]
-    fn the_program_says_who_it_is_and_nothing_about_the_person() {
-        let agent = agent();
-        assert!(agent.starts_with("Margo/") && agent.contains(" https://github.com/"));
-        assert!(!agent.contains('@'));
     }
 
     #[test]

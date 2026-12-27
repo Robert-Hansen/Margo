@@ -31,8 +31,5 @@ pub fn tell(s: &mut Deck, told: &rain::Told, now: i64) {
         let [title, about] = card::says(told, now);
         format!("{title} · {about}")
     };
-    s.notices.push(notices::check(text), Instant::now());
-    if let Some(notice) = s.notices.all.last_mut() {
-        notice.until = None
-    }
+    remind::message(s, text)
 }

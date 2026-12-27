@@ -7,8 +7,8 @@
           - crates/content/**
           - crates/kinds/**
           - crates/layout/**
-          - "crates/services/{agents,calendar,calls,feeds,rain,timers}/**"
-          - "crates/ui/{agents,battery,board,calendar,calls,clipboard,counters,dice,feeds,folder,game,media,quick,rain,tasks,timers,twitch,unifi}/**"
+          - "crates/services/{agents,calendar,calls,feeds,power,rain,timers}/**"
+          - "crates/ui/{agents,battery,board,calendar,calls,clipboard,counters,dice,feeds,folder,game,media,power,quick,rain,tasks,timers,twitch,unifi}/**"
 
 "area: music":
   - changed-files:

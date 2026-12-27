@@ -1,0 +1,28 @@
+[package]
+name = "margo-services-power"
+description = "Prices of electricity, the cheapest time to start something, and the reminder for it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-platform/testing"]
+
+[dependencies]
+margo-log.workspace = true
+margo-platform.workspace = true
+margo-version.workspace = true
+chrono.workspace = true
+jiff.workspace = true
+jiff-tzdb.workspace = true
+rune.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+margo-platform = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

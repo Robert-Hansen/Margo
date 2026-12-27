@@ -16,6 +16,7 @@ pub mod logo;
 pub mod music;
 pub mod notices;
 pub mod pen;
+pub mod remind;
 pub mod setup;
 pub mod shapes;
 pub mod sheet;
