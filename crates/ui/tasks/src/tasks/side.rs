@@ -260,7 +260,8 @@ impl View<'_> {
             let fill = warm(self.s);
             let face = p.button([x, y, wide, h], t!("tasks-to-front"), fill, over(fill));
             let app = app.clone();
-            p.add(self.tap(face, p, format!("tasks-front-{id}"), move |_| {
+            let name = format!("tasks-front-{}-{id}", app.key);
+            p.add(self.tap(face, p, name, move |_| {
                 if !reader::front(&app) {
                     refuse(id)
                 }
@@ -276,7 +277,8 @@ impl View<'_> {
             };
             let face = p.button([x, y, wide, h], text, ink(0.27), ink(1.));
             let app = app.clone();
-            p.add(self.tap(face, p, format!("tasks-gentle-{id}"), move |_| {
+            let name = format!("tasks-gentle-{}-{id}", app.key);
+            p.add(self.tap(face, p, name, move |_| {
                 if reader::gentle(&app, on) {
                     let text = if on {
                         t!("tasks-others-first")
@@ -299,7 +301,8 @@ impl View<'_> {
         p.add(self.closing(face, p, app))
     }
 
-    /// A button that closes the app after it was held.
+    /// A button that closes the app after it was held. Its key names the app, so that holding it
+    /// does nothing when another app takes its place meanwhile.
     pub fn closing(&self, face: El, p: &Pen, app: &App) -> El {
         if !self.touch {
             return face;
@@ -308,7 +311,7 @@ impl View<'_> {
         let hint = move |_: &mut Deck| tell(id, t!("tasks-keep-holding"));
         flair::hold(
             gesture(face, p.u, hint),
-            &format!("tasks-close-{id}"),
+            &format!("tasks-close-{}-{id}", app.key),
             16. * p.u,
             move |s| {
                 access::audit(s, "app.close", &app.name);

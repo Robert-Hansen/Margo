@@ -283,3 +283,21 @@ fn a_chat_is_followed_even_when_the_line_moves() {
     go.send(()).unwrap();
     server.join().unwrap();
 }
+
+/// Whatever is due must be taken from the list, or the worker would never rest again.
+#[test]
+fn nothing_that_is_not_shown_keeps_it_awake() {
+    let (web, _all) = serve(answer);
+    let (tx, _rx) = channel();
+    let places = places(&web, "ws://127.0.0.1:1/");
+    let mut worker = Worker::new(tx, places, KNOWN, Box::new(|_| {}));
+    worker.order(&json!({"op":"open","app":"x","wants":{"live":true}}));
+    worker.work();
+    assert!(worker.me.is_some() && worker.follows == 23);
+    worker.order(&json!({"op":"wants","wants":{}}));
+    // Much later, when everything on the list is due.
+    let now = Instant::now();
+    worker.due.values_mut().for_each(|at| *at = now);
+    worker.work();
+    assert!(worker.due.values().all(|at| *at > now), "{:?}", worker.due);
+}
