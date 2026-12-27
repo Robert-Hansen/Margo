@@ -24,6 +24,7 @@ pub mod profiles;
 pub mod race;
 pub mod screens;
 pub mod setup;
+pub mod stacks;
 pub mod startup;
 pub mod support;
 pub use margo_services_rain as rain;

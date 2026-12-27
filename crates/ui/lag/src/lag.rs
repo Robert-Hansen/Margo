@@ -32,7 +32,7 @@ pub fn watch(s: &mut Deck, visible: bool) {
         return;
     }
     let here = s.layouts.get(s.page);
-    let here = here.is_some_and(|page| page.iter().any(|r| r.kind == kinds::LAG));
+    let here = here.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::LAG));
     let seen = here && (visible || s.active && !s.strip.still());
     margo_ui_kit::lag::watch(&s.lag, seen, now())
 }

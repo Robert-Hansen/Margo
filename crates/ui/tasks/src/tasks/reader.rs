@@ -23,7 +23,7 @@ pub fn watch(s: &Deck) {
     let shown = s
         .layouts
         .get(s.page)
-        .is_some_and(|list| list.iter().any(|r| shows(r.kind)));
+        .is_some_and(|list| layout::seen(list).any(|r| shows(r.kind)));
     if cfg!(any(test, feature = "testing")) || !shown || !(s.active || platform::in_front()) {
         return;
     }

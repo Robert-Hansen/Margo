@@ -1,6 +1,8 @@
+mod stack;
 pub mod touch;
 mod turn;
 
+pub use stack::*;
 pub use turn::*;
 
 use super::*;
@@ -104,6 +106,7 @@ pub struct Widget {
     pub tall: bool,
     /// Its place on the other grid, once it had one.
     pub away: Option<[i32; 4]>,
+    pub stack: Stack,
 }
 
 impl Widget {
@@ -137,6 +140,7 @@ pub fn rect(kind: usize, x: i32, y: i32, w: i32, h: i32) -> Widget {
         h,
         tall: false,
         away: None,
+        stack: Stack::default(),
     }
 }
 
@@ -217,6 +221,11 @@ impl Widget {
     }
 
     pub fn bounds(self) -> [i32; 4] {
+        if self.stacked() {
+            let [a, b, c, d] = self.inner().bounds();
+            let most = grid(self.tall).0;
+            return [(a + RAIL).min(most), b, (c + RAIL).min(most), d];
+        }
         let limits = self
             .face_limits()
             .map_or_else(|| base_limits(self.kind), |rule| rule.0);
@@ -233,6 +242,9 @@ impl Widget {
 
     pub fn max_width(self) -> i32 {
         let [min, _, max, _] = self.bounds();
+        if self.stacked() {
+            return (self.inner().max_width() + RAIL).min(max);
+        }
         if let Some((_, _, ratio)) = self.face_limits() {
             return ((self.h * ratio + 50) / 100).clamp(min, max);
         }
@@ -267,6 +279,9 @@ impl Widget {
     }
 
     pub fn max_height(self) -> i32 {
+        if self.stacked() {
+            return self.inner().max_height();
+        }
         let [_, min, _, max] = self.bounds();
         if let Some((_, ratio, _)) = self.face_limits() {
             return ((self.w * 100 + ratio / 2) / ratio).clamp(min, max);
@@ -310,7 +325,12 @@ impl Widget {
     }
 
     pub fn overlaps(self, b: Self) -> bool {
-        self.x < b.x + b.w && b.x < self.x + self.w && self.y < b.y + b.h && b.y < self.y + self.h
+        !self.stack.behind
+            && !b.stack.behind
+            && self.x < b.x + b.w
+            && b.x < self.x + self.w
+            && self.y < b.y + b.h
+            && b.y < self.y + self.h
     }
 
     pub fn fits(self, list: &[Self], skip: Option<usize>) -> bool {
@@ -382,13 +402,16 @@ pub fn encode(layouts: &Layouts, out: &mut Vec<u8>) {
     for list in &mut layouts {
         turn_list(list, false)
     }
-    let turned = layouts.iter().flatten().any(|r| r.away.is_some());
+    let stacked = layouts.iter().flatten().any(|r| r.stacked());
+    let turned = stacked || layouts.iter().flatten().any(|r| r.away.is_some());
     let looks = turned
         || layouts
             .iter()
             .flatten()
             .any(|r| r.look != studio::Look::default());
-    out.extend(if turned {
+    out.extend(if stacked {
+        b"GRID8"
+    } else if turned {
         b"GRID7"
     } else if looks {
         b"GRID6"
@@ -416,12 +439,16 @@ pub fn encode(layouts: &Layouts, out: &mut Vec<u8>) {
             if turned {
                 out.extend(r.away.unwrap_or_default().map(|n| n as u8))
             }
+            if stacked {
+                out.push(r.stack.encode())
+            }
         }
     }
 }
 
 pub fn decode(bytes: &[u8]) -> Option<Layouts> {
-    let turned = bytes.starts_with(b"GRID7");
+    let stacked = bytes.starts_with(b"GRID8");
+    let turned = stacked || bytes.starts_with(b"GRID7");
     let looks = turned || bytes.starts_with(b"GRID6");
     let dynamic = looks || bytes.starts_with(b"GRID5");
     let ids = dynamic || bytes.starts_with(b"GRID4");
@@ -429,7 +456,9 @@ pub fn decode(bytes: &[u8]) -> Option<Layouts> {
     let custom = ids || bytes.starts_with(b"GRID3");
     let styled = custom || bytes.starts_with(b"GRID2");
     let mut data = bytes
-        .strip_prefix(if turned {
+        .strip_prefix(if stacked {
+            b"GRID8"
+        } else if turned {
             b"GRID7"
         } else if looks {
             b"GRID6"
@@ -510,6 +539,9 @@ pub fn decode(bytes: &[u8]) -> Option<Layouts> {
             if turned {
                 let away = [data.next()?, data.next()?, data.next()?, data.next()?];
                 r.away = (away[2] > 0).then(|| away.map(i32::from));
+                if stacked {
+                    r.stack = Stack::decode(data.next()?)
+                }
                 // More may fit on the tall grid than the limits of the wide one allow.
                 if !readable(r, list) {
                     return None;
@@ -522,6 +554,7 @@ pub fn decode(bytes: &[u8]) -> Option<Layouts> {
             }
             list.push(r)
         }
+        settle(list)
     }
     Some(layouts)
 }
@@ -557,6 +590,8 @@ pub enum Place {
     Here,
     Screen(usize),
     Instead(usize),
+    /// In the same place as another one, in front of it.
+    Beside(usize),
     New,
 }
 

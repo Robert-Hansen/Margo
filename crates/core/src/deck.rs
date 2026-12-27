@@ -77,6 +77,7 @@ pub struct Deck {
     pub agents: agents::Shared,
     pub messages: messages::Shared,
     pub needs: needs::Needs,
+    pub stacks: stacks::Stacks,
     pub link_form: links::Form,
     pub scenes: scenes::State,
     /// The page of the first-start guide that is open.
@@ -256,6 +257,7 @@ fn load(profile: u64, used: bool) -> Deck {
         agents: Default::default(),
         messages: Default::default(),
         needs: Default::default(),
+        stacks: Default::default(),
         link_form: Default::default(),
         scenes: scenes::State::load(),
         guide: None,
@@ -407,7 +409,7 @@ pub fn sync(s: &Deck) {
             if d.page != page
                 || layouts
                     .get(page)
-                    .is_none_or(|list| !list.iter().any(|r| r.kind == kinds::NOW_PLAYING))
+                    .is_none_or(|list| !layout::seen(list).any(|r| r.kind == kinds::NOW_PLAYING))
             {
                 d.music.open = false;
             }
@@ -434,7 +436,7 @@ pub fn sync(s: &Deck) {
             let lyrics = d
                 .layouts
                 .get(page)
-                .is_some_and(|list| list.iter().any(|r| r.kind == ytm::lines::KIND));
+                .is_some_and(|list| layout::seen(list).any(|r| r.kind == ytm::lines::KIND));
             d.ytm.follow(lyrics);
             if !d.access.viewer && guard::music_was_on() && !d.ytm.open {
                 d.ytm.prepare()

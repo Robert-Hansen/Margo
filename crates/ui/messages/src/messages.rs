@@ -53,8 +53,10 @@ pub fn watch(s: &Deck) {
         let mut mine = page.iter().filter(|r| r.kind == kinds::MESSAGES);
         mine.any(|r| enabled(s, r.id))
     };
+    let mine = |r: &layout::Widget| r.kind == kinds::MESSAGES && enabled(s, r.id);
     let shown = s.active && !s.strip.still();
-    let here = s.layouts.get(s.page).is_some_and(on);
+    let here = s.layouts.get(s.page);
+    let here = here.is_some_and(|page| layout::seen(page).any(mine));
     let wanted = !s.access.viewer && s.layouts.iter().any(on);
     follow(&s.messages, wanted, shown && here)
 }

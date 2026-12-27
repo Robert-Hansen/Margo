@@ -31,6 +31,9 @@ pub fn select(s: &mut Deck, i: usize) {
     s.edit.ghost = None;
     s.edit.moving = None;
     if let Some(&item) = s.layouts[s.page].get(i) {
+        if item.stack.behind {
+            bring(&mut s.layouts[s.page], i)
+        }
         devices::load_labels(s, item);
         if folder::holds(item.kind) {
             folder::select(s, item.id)

@@ -39,7 +39,7 @@ fn request(action: Action) {
 /// Whether to ask what plays. `seen` says that the display or the window is in view.
 pub fn asks(s: &Deck, seen: bool) -> bool {
     let open = s.layouts.get(s.page);
-    seen && open.is_some_and(|list| list.iter().any(|r| r.kind == kinds::NOW_PLAYING))
+    seen && open.is_some_and(|list| layout::seen(list).any(|r| r.kind == kinds::NOW_PLAYING))
 }
 
 pub fn poll(s: &mut Deck) {

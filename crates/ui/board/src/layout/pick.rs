@@ -5,7 +5,9 @@ use touch::Pick;
 /// The widgets of a group that can go there.
 pub fn choices(s: &Deck, pick: Pick) -> Vec<usize> {
     let mut list = library::group(s, pick.group);
-    if let Some(i) = pick.instead {
+    if let Some(i) = pick.beside {
+        list.retain(|&kind| share(s, i, kind).is_some())
+    } else if let Some(i) = pick.instead {
         let now = s.layouts[s.page].get(i).map(|r| r.kind);
         list.retain(|&kind| Some(kind) != now && instead(s, i, kind).is_some())
     } else {
@@ -23,6 +25,12 @@ fn leave(s: &mut Deck) {
 
 fn take(s: &mut Deck, pick: Pick, kind: usize) {
     leave(s);
+    if let Some(i) = pick.beside {
+        if let Some((list, at)) = share(s, i, kind) {
+            touch::stage(s, list, at)
+        }
+        return;
+    }
     match pick.instead {
         Some(i) => {
             if let Some(list) = instead(s, i, kind) {
@@ -86,6 +94,7 @@ pub fn view(s: &Deck, pick: Pick, w: f32, h: f32) -> El {
     let pad = 18. * u;
     let inner = w - 2. * pad;
     let title = match pick.instead.and_then(|i| s.layouts[s.page].get(i)) {
+        _ if pick.beside.is_some() => t!("stacks-add").to_owned(),
         Some(r) => t!("editor-replace", widget = name(r.kind)),
         None => t!("editor-add-widget").to_owned(),
     };

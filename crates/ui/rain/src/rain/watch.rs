@@ -8,7 +8,7 @@ pub fn watch(s: &mut Deck, visible: bool) {
         return;
     }
     let here = s.layouts.get(s.page);
-    let here = here.is_some_and(|page| page.iter().any(|r| r.kind == kinds::RAIN));
+    let here = here.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::RAIN));
     let seen = here && (visible || s.active && !s.strip.still());
     let now = now();
     rain::watch(&s.rain, telemetry::location(), seen, now);

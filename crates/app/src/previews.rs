@@ -594,6 +594,15 @@ pub const WINDOW: &[Scene] = &[
     ("lag-settings", lag::settings_scene),
     ("race-settings", race::settings_scene),
     ("agents-settings", agents::settings_scene),
+    ("stack-settings", |s| {
+        stacks::scene(s);
+        layout::select(s, 1);
+    }),
+    ("stack-library", |s| {
+        stacks::scene(s);
+        prefs::beside(s, 0);
+        s.edit.choice.kind = kinds::CLOCK;
+    }),
     ("house-settings", house::settings_scene),
     ("messages-settings", messages::settings_scene),
     ("unifi-people-settings", unifi::people_settings),
@@ -743,6 +752,13 @@ pub const DISPLAY: &[Scene] = &[
     ("links-unset", links::unset_scene),
     ("meeting", calendar::alert_scene),
     ("needs", needs_scene),
+    ("stack", stacks::scene),
+    ("stack-timer", stacks::timer_scene),
+    ("stack-touch", |s| {
+        stacks::scene(s);
+        layout::touch::begin(s);
+        s.edit.selected = 1
+    }),
     ("needs-door", needs_door_scene),
     ("needs-long", |s| {
         needs_scene(s);

@@ -43,11 +43,17 @@ pub fn waits(s: &Deck) -> bool {
     !s.agents.lock().unwrap().asks.is_empty()
 }
 
+/// Whether the open screen shows one of them.
+fn here(s: &Deck) -> bool {
+    let page = s.layouts.get(s.page);
+    page.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::AGENTS))
+}
+
 /// Runs once a second on the controller.
 pub fn watch(s: &Deck) {
     let on = |page: &Vec<layout::Widget>| page.iter().any(|r| r.kind == kinds::AGENTS);
     let shown = s.active && !s.access.viewer;
-    let here = s.layouts.get(s.page).is_some_and(on);
+    let here = here(s);
     let wanted = shown && s.layouts.iter().any(on);
     follow(&s.agents, wanted, shown && here, s.strip.agents)
 }

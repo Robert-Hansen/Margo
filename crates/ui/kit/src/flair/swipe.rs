@@ -148,6 +148,7 @@ impl Swipe {
         let mut face = face
             .live_offset(aside.smooth(settle))
             .claims_drag_axis(true)
+            .touch_drag_axis(true)
             .on_drag(move |s: &mut Deck, d, tx| {
                 let up = matches!(d.phase, Phase::Up);
                 let far = d.dx.hypot(d.dy) > (10. * u).clamp(7., 16.);
@@ -224,9 +225,6 @@ impl Swipe {
                 .hover(ink(0.6).alpha(0.12))
                 .press(ink(0.55).alpha(0.28))
                 .feedback()
-        }
-        if !screens {
-            face = face.touch_drag_axis(true)
         }
         // It never slides out of its place, into what is beside it.
         let all = el()

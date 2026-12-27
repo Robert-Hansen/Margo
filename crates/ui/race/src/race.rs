@@ -26,7 +26,7 @@ const PACE: u8 = 100;
 
 fn here(s: &Deck) -> bool {
     let page = s.layouts.get(s.page);
-    page.is_some_and(|page| page.iter().any(|r| r.kind == kinds::RACE))
+    page.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::RACE))
 }
 
 /// Look once a second, on the controller. `visible` says whether its window can be seen.

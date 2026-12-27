@@ -27,7 +27,7 @@ fn clock(at: i64) -> String {
     }
 }
 
-fn write(s: &Deck, id: u64, all: &[Timer]) {
+pub fn write(s: &Deck, id: u64, all: &[Timer]) {
     s.work.set(id, serde_json::to_string(all).unwrap(), 0);
     s.work.save();
 }
