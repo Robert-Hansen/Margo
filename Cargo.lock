@@ -2021,7 +2021,7 @@ dependencies = [
 
 [[package]]
 name = "margo"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "libc",
@@ -2040,7 +2040,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-base"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2048,14 +2048,14 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-calendar"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
 ]
 
 [[package]]
 name = "margo-connections-discord"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2063,7 +2063,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-home-assistant"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2071,7 +2071,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-hue"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2079,7 +2079,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-obs"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2087,7 +2087,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-twitch"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2095,7 +2095,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-unifi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2103,7 +2103,7 @@ dependencies = [
 
 [[package]]
 name = "margo-connections-youtube-music"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "rune",
@@ -2111,7 +2111,7 @@ dependencies = [
 
 [[package]]
 name = "margo-content"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-layout",
@@ -2123,7 +2123,7 @@ dependencies = [
 
 [[package]]
 name = "margo-core"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-content",
@@ -2155,7 +2155,7 @@ dependencies = [
 
 [[package]]
 name = "margo-installer"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-language",
  "margo-version",
@@ -2164,11 +2164,11 @@ dependencies = [
 
 [[package]]
 name = "margo-kinds"
-version = "0.1.2"
+version = "0.1.3"
 
 [[package]]
 name = "margo-language"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "fluent-bundle",
@@ -2178,7 +2178,7 @@ dependencies = [
 
 [[package]]
 name = "margo-layout"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-music",
  "margo-sensors-battery",
@@ -2190,7 +2190,7 @@ dependencies = [
 
 [[package]]
 name = "margo-log"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "regex",
@@ -2198,7 +2198,7 @@ dependencies = [
 
 [[package]]
 name = "margo-look"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
  "rune",
@@ -2209,7 +2209,7 @@ dependencies = [
 
 [[package]]
 name = "margo-music"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-log",
@@ -2228,7 +2228,7 @@ dependencies = [
 
 [[package]]
 name = "margo-platform"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-kinds",
  "margo-language",
@@ -2244,7 +2244,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-player-discord",
  "margo-player-engine",
@@ -2255,7 +2255,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-discord"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64",
  "getrandom 0.4.4",
@@ -2268,7 +2268,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-engine"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "image",
  "keyring",
@@ -2279,7 +2279,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-links"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64",
  "margo-player-engine",
@@ -2294,7 +2294,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-transport"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-player-engine",
  "reqwest",
@@ -2304,7 +2304,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-trust"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "rustls",
  "sha2 0.11.3",
@@ -2312,7 +2312,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-twitch"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-player-engine",
@@ -2324,7 +2324,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-unifi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-player-engine",
@@ -2337,7 +2337,7 @@ dependencies = [
 
 [[package]]
 name = "margo-player-youtube"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64",
  "margo-player-discord",
@@ -2353,7 +2353,7 @@ dependencies = [
 
 [[package]]
 name = "margo-profiles"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-look",
  "margo-savers",
@@ -2366,7 +2366,7 @@ dependencies = [
 
 [[package]]
 name = "margo-savers"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
  "rune",
@@ -2375,7 +2375,7 @@ dependencies = [
 
 [[package]]
 name = "margo-sensors-battery"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-sensors-hardware",
  "windows 0.62.2",
@@ -2383,7 +2383,7 @@ dependencies = [
 
 [[package]]
 name = "margo-sensors-game"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "libc",
@@ -2395,7 +2395,7 @@ dependencies = [
 
 [[package]]
 name = "margo-sensors-hardware"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-log",
  "margo-platform",
@@ -2407,7 +2407,7 @@ dependencies = [
 
 [[package]]
 name = "margo-sensors-tasks"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-platform",
  "rune",
@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-calendar"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-platform",
@@ -2425,7 +2425,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-calls"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-services-player",
  "rune",
@@ -2435,7 +2435,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-feeds"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-log",
@@ -2448,7 +2448,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-links"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-log",
  "margo-services-player",
@@ -2461,14 +2461,14 @@ dependencies = [
 
 [[package]]
 name = "margo-services-playback"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-platform",
 ]
 
 [[package]]
 name = "margo-services-player"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-log",
  "margo-platform",
@@ -2479,7 +2479,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-release"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-log",
  "margo-platform",
@@ -2492,7 +2492,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-support"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-language",
@@ -2504,7 +2504,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-timers"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-platform",
@@ -2513,7 +2513,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-twitch"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-services-player",
  "rune",
@@ -2523,7 +2523,7 @@ dependencies = [
 
 [[package]]
 name = "margo-services-unifi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-services-player",
  "rune",
@@ -2533,7 +2533,7 @@ dependencies = [
 
 [[package]]
 name = "margo-tests"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo",
@@ -2549,7 +2549,7 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-aurora"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
  "rune",
@@ -2557,7 +2557,7 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-base"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-platform",
@@ -2570,7 +2570,7 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-blocks"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
  "rune-text",
@@ -2578,28 +2578,28 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-cassette"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-departures"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-earthrise"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-gallery"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-aurora",
  "margo-themes-base",
@@ -2618,14 +2618,14 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-horizon"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-instrument"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-themes-base",
@@ -2633,28 +2633,28 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-neptune"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-night-drive"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-night-market"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-themes-pixel"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-themes-base",
@@ -2662,14 +2662,14 @@ dependencies = [
 
 [[package]]
 name = "margo-themes-star-chart"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-themes-base",
 ]
 
 [[package]]
 name = "margo-ui-backup"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-profiles",
  "margo-ui-release",
@@ -2679,7 +2679,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-battery"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2687,7 +2687,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-board"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-battery",
@@ -2711,7 +2711,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-calendar"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-gauges",
@@ -2722,7 +2722,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-calls"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2732,7 +2732,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-charts"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2741,7 +2741,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-clipboard"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2751,7 +2751,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-connections"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-connections-base",
  "margo-connections-calendar",
@@ -2769,7 +2769,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-counters"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-gauges",
@@ -2779,7 +2779,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-dice"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2788,7 +2788,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-feeds"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-calendar",
@@ -2798,7 +2798,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-folder"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-timers",
  "rune",
@@ -2809,7 +2809,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-game"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-gauges",
@@ -2821,7 +2821,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-gauges"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-instruments",
@@ -2833,7 +2833,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-instruments"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-charts",
@@ -2844,7 +2844,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-kit"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-core",
  "margo-log",
@@ -2857,7 +2857,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-links"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-calls",
  "rune",
@@ -2867,7 +2867,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-media"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-gauges",
@@ -2878,7 +2878,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-music"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-kit",
@@ -2890,7 +2890,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-now-playing"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-media",
  "rune",
@@ -2899,7 +2899,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-profiles"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-log",
  "margo-ui-unpack",
@@ -2912,7 +2912,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-quick"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-board",
  "rune",
@@ -2920,7 +2920,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-release"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-profiles",
@@ -2931,7 +2931,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-settings"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-backup",
  "margo-ui-connections",
@@ -2945,7 +2945,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-support"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-log",
@@ -2958,7 +2958,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-tasks"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-kit",
  "rune",
@@ -2967,7 +2967,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-theming"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-board",
  "rune",
@@ -2976,7 +2976,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-timers"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-kit",
@@ -2988,7 +2988,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-twitch"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-kit",
@@ -3000,7 +3000,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-unifi"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "chrono",
  "margo-ui-kit",
@@ -3013,7 +3013,7 @@ dependencies = [
 
 [[package]]
 name = "margo-ui-unpack"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "margo-ui-board",
  "margo-ui-theming",
@@ -3024,11 +3024,11 @@ dependencies = [
 
 [[package]]
 name = "margo-upgrade"
-version = "0.1.2"
+version = "0.1.3"
 
 [[package]]
 name = "margo-version"
-version = "0.1.2"
+version = "0.1.3"
 
 [[package]]
 name = "markup5ever"
