@@ -19,5 +19,5 @@ pub use margo_ui_gauges::*;
 
 use chrono::Local;
 use controls::setting;
-use rune::{El, Tx, col, el, row};
+use rune::{El, col, el, row};
 use rune_kit::Kit;

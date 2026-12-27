@@ -14,6 +14,30 @@ fn sample_release() -> release::Offer {
     }
 }
 
+/// Rain comes and an agent asks while people play, and its widget is on another screen.
+pub fn needs_scene(s: &mut Deck) {
+    rain::telling(s);
+    agents::busy(s);
+    let agents = s.layouts[0].clone();
+    guide::ready_scene(s, 0);
+    s.layouts.truncate(1);
+    s.layouts.push(agents);
+    s.names = vec![0; 2];
+    s.page = 0
+}
+
+/// Somebody rings as well.
+fn needs_door_scene(s: &mut Deck) {
+    needs_scene(s);
+    let play = s.layouts.clone();
+    unifi::ringing(s);
+    let doors = s.layouts[0].clone();
+    s.layouts = play;
+    s.layouts.push(doors);
+    s.names = vec![0; 3];
+    s.page = 0
+}
+
 /// As if Margo had come from a release, with a newer one there.
 fn updates_scene(s: &mut Deck) {
     // An address that never belongs to anybody.
@@ -718,6 +742,15 @@ pub const DISPLAY: &[Scene] = &[
     ("links", links::scene),
     ("links-unset", links::unset_scene),
     ("meeting", calendar::alert_scene),
+    ("needs", needs_scene),
+    ("needs-door", needs_door_scene),
+    ("needs-long", |s| {
+        needs_scene(s);
+        let page = s.layouts.clone();
+        agents::long(s);
+        s.layouts = page;
+        s.strip.left = true
+    }),
     ("game-history", game::history_scene),
     ("ready-gaming", |s| guide::ready_scene(s, 0)),
     ("last-game", |s| {

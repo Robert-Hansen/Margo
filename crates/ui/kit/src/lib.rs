@@ -14,6 +14,7 @@ pub mod languages;
 pub mod links;
 pub mod logo;
 pub mod music;
+pub mod needs;
 pub mod notices;
 pub mod pen;
 pub mod remind;

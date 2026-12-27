@@ -1,10 +1,12 @@
 //! What coding agents do: a list of them, what one asks or did, and how much of the plan is left.
 mod ask;
+mod card;
 mod samples;
 mod settings;
 #[cfg(test)]
 mod tests;
 
+pub use card::need;
 pub use margo_ui_kit::agents::*;
 pub use samples::*;
 pub use settings::settings;
@@ -46,7 +48,8 @@ pub fn watch(s: &Deck) {
     let on = |page: &Vec<layout::Widget>| page.iter().any(|r| r.kind == kinds::AGENTS);
     let shown = s.active && !s.access.viewer;
     let here = s.layouts.get(s.page).is_some_and(on);
-    follow(&s.agents, shown && s.layouts.iter().any(on), shown && here)
+    let wanted = shown && s.layouts.iter().any(on);
+    follow(&s.agents, wanted, shown && here, s.strip.agents)
 }
 
 /// Opens the settings of this widget in the main window, from the touch display too.

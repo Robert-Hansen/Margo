@@ -1,6 +1,7 @@
-//! The card at the top of the display before it rains.
+//! What the card says before it rains.
 use super::*;
 use margo_ui_kit::rain::Told;
+use needs::Need;
 
 /// What it is, and where and when.
 pub fn says(told: &Told, now: i64) -> [String; 2] {
@@ -17,10 +18,9 @@ pub fn waits(s: &Deck) -> bool {
     s.rain.lock().unwrap().told(now()).is_some()
 }
 
-pub fn card(s: &Deck, w: f32, h: f32) -> Option<El> {
+pub fn need(s: &Deck) -> Option<Need> {
     let now = now();
-    let [title, about] = says(s.rain.lock().unwrap().told(now)?, now);
+    let words = says(s.rain.lock().unwrap().told(now)?, now);
     let close = |s: &mut Deck| s.rain.lock().unwrap().dismiss();
-    let card = remind::card(s, [w, h], "rain", "rain", [&title, &about], close);
-    Some(card)
+    Some(Need::new("rain", "rain", words).main("rain-dismiss", t!("prefs-dismiss"), close))
 }

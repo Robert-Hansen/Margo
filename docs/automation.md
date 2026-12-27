@@ -51,6 +51,16 @@ The display dims after ten minutes without touch, mouse or keyboard, and wakes a
 
 **Try on the display** shows the chosen one for half a minute, while your widgets are on the display. A ringing timer and a meeting that starts still come through. With the **Static** setting, a screensaver is a picture that only changes with the time.
 
+## When something needs you
+
+<img src="pictures/needs.png" alt="A card at the right side of the display: a coding agent asks whether it may run a command. The widgets beside it stay in place" width="100%">
+
+A ringing timer, a meeting that starts, somebody at the door, rain, cheap power and a coding agent that asks all share one card at the side of the display. You can still use the widgets beside it. When several wait, the card says how many, and the arrow shows the next one.
+
+What cannot wait comes first: water, the doorbell and timers. Everything else waits until you are done with what is on the card. A touch counts only after the card was there for a moment, so nothing is answered by accident.
+
+**Preferences › Displays** moves the card to the left side, and says whether coding agents may use it.
+
 ## Shortcuts
 
 Press `?` in the main window, or open **Preferences › Shortcuts**, to see all shortcuts and change them. The search there finds an action by its name or by its keys, such as `Ctrl D`. If the keys are already in use, Margo says for what. On macOS, use `Cmd` in place of `Ctrl`, and `Option` in place of `Alt`.

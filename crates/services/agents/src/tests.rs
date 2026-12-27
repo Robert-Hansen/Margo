@@ -192,7 +192,7 @@ fn nobody_is_asked_behind_another_screen() {
     let agents = seen();
     let ask = bash("PermissionRequest", "npm test");
     assert!(agents.lock().unwrap().hear(Tool::Claude, &ask).is_some());
-    follow(&agents, false, false);
+    follow(&agents, false, false, false);
     let mut a = agents.lock().unwrap();
     assert!(a.asks.is_empty());
     assert!(a.hear(Tool::Claude, &ask).is_none());

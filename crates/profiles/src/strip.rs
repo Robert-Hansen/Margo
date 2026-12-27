@@ -17,6 +17,10 @@ pub struct Strip {
     pub clock: bool,
     /// Takes the place of the clock.
     pub saver: Option<Saver>,
+    /// On which side the card for what needs somebody is.
+    pub left: bool,
+    /// Coding agents may ask there while their widget is not in view.
+    pub agents: bool,
     #[serde(skip)]
     pub dim: bool,
     /// A scene wants the display dark.
@@ -33,6 +37,8 @@ impl Default for Strip {
             minutes: 10,
             clock: true,
             saver: None,
+            left: false,
+            agents: true,
             dim: false,
             forced: false,
             trying: None,

@@ -300,11 +300,7 @@ pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
     let over = [
         voice::messages(s, w, h),
         strip::shade(s, w, h),
-        calendar::card(s, w, h),
-        unifi::card(s, w, h),
-        rain::card(s, w, h),
-        power::card(s, w, h),
-        timers::card(s, w, h),
+        needs::show(s, waits::all(s, whole), w, h),
     ];
     let hidden = over.iter().any(Option::is_some) || s.quick.open || s.folder.open.is_some();
     let cover = if whole {

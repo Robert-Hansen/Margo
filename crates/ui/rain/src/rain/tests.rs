@@ -10,7 +10,7 @@ fn view(s: &Deck, cx: &mut rune::Cx<Deck>) -> El {
         el().absolute(x, y).child(draw(s, *r, w, h, false))
     });
     let page = el().size(w, h).children(widgets);
-    match card(s, w, h) {
+    match needs::show(s, need(s).into_iter().collect(), w, h) {
         Some(card) => page.child(card),
         None => page,
     }
@@ -91,7 +91,8 @@ fn every_size_has_room_for_fingers() {
 fn the_card_goes_when_somebody_closes_it() {
     let mut rt = run(telling);
     assert!(waits(&rt.state));
-    assert!(rt.find("rain-alert").is_some());
+    assert!(rt.find("need").is_some());
+    rt.state.needs.settle();
     testing::tap(&mut rt, "rain-dismiss");
     assert!(!waits(&rt.state));
 }

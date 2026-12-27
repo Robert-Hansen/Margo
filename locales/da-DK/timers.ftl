@@ -34,7 +34,6 @@ timers-missed-many =
     }
 timers-ready-many = Disse er færdige
 timers-ready = Tiden er gået
-timers-stop = Stop { $names }
 timers-name-length = Brug et navn på 1–24 tegn
 
 ## Settings

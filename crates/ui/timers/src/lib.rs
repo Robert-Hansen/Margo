@@ -9,6 +9,6 @@ use controls::Feedback;
 use controls::body;
 use controls::group;
 use controls::setting;
-use rune::{El, Tx, col, el, oklcha, row};
+use rune::{El, col, el, oklcha, row};
 use rune_kit::Kit;
 use std::fs;

@@ -13,7 +13,7 @@ mod soon;
 #[cfg(test)]
 mod tests;
 
-pub use card::{card, waits};
+pub use card::{needs, waits};
 pub use margo_ui_kit::unifi::*;
 pub use samples::*;
 pub use settings::settings;

@@ -37,15 +37,19 @@ impl Pen {
         }
     }
 
-    /// A part of it with a place of its own.
-    pub fn part(whole: &Pen, w: f32, h: f32) -> Self {
-        let u = whole.u;
+    /// A place of this size in pixels of the display, of which each is `u` on the screen.
+    pub fn at(u: f32, w: f32, h: f32) -> Self {
         Self {
             u,
             w,
             h,
             el: el().size(w * u, h * u),
         }
+    }
+
+    /// A part of it with a place of its own.
+    pub fn part(whole: &Pen, w: f32, h: f32) -> Self {
+        Self::at(whole.u, w, h)
     }
 
     pub fn done(self) -> El {

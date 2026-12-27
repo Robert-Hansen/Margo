@@ -242,7 +242,7 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Themes and looks](docs/themes.md) | Themes, motion, colours and the logo |
 | [Music](docs/music.md) | YouTube Music, lyrics, sound |
 | [Connections](docs/connections.md) | A page for each service: Discord, Twitch, UniFi, OBS and more |
-| [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
+| [Automation](docs/automation.md) | Scenes, macros, profiles, what needs you, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
 | [Languages](docs/languages.md) | What is translated, and how to add yours |

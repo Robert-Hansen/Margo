@@ -91,6 +91,26 @@ pub fn away(s: &Deck, k: &Kit) -> El {
     also(line, t!("prefs-away-words"))
 }
 
+/// Where the card for what needs somebody comes up, and who may use it.
+pub fn needs(s: &Deck, k: &Kit) -> [El; 2] {
+    let v = s.strip;
+    let side = choice_action(
+        k,
+        "needs-side",
+        &[t!("needs-left"), t!("needs-right")],
+        usize::from(!v.left),
+        |s, i| change(s, |v| v.left = i == 0),
+    );
+    let agents = controls::toggle(t!("needs-agents"), v.agents)
+        .on_toggle(|s: &mut Deck| change(s, |v| v.agents = !v.agents))
+        .build(k)
+        .key("needs-agents");
+    [
+        setting(t!("needs-side"), t!("needs-side-help"), side),
+        setting(t!("needs-agents"), t!("needs-agents-help"), agents),
+    ]
+}
+
 /// A screensaver with the time now. It moves in the place `moves`, or shows one picture.
 pub fn picture(s: &Deck, saver: Saver, moves: Option<themes::motion::Place>, w: f32, h: f32) -> El {
     let form = if s.options.twelve { "%-I:%M" } else { "%H:%M" };

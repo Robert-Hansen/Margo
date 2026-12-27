@@ -15,6 +15,7 @@ pub mod identify;
 pub mod instruments;
 pub mod lag;
 pub mod layout;
+pub mod needs;
 pub mod notices;
 pub mod output;
 pub mod playback;
