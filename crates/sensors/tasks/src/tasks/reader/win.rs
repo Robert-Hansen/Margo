@@ -417,7 +417,7 @@ pub fn description(path: &str) -> Option<String> {
         if size < 4 {
             return None;
         }
-        let [a, b] = *at.cast::<[u16; 2]>();
+        let [a, b] = std::ptr::read_unaligned(at.cast::<[u16; 2]>());
         let (at, size) = ask(&format!(
             "\\StringFileInfo\\{a:04x}{b:04x}\\FileDescription"
         ))?;
