@@ -448,6 +448,18 @@ pub const WINDOW: &[Scene] = &[
         automation::scene(s);
         s.scenes.open = Some(0)
     }),
+    ("auto-night", |s| {
+        automation::scene(s);
+        s.scenes.open = Some(2)
+    }),
+    ("auto-sensor", |s| {
+        automation::scene(s);
+        s.scenes.open = Some(3)
+    }),
+    ("auto-new", |s| {
+        automation::scene(s);
+        scenes::add(s)
+    }),
     ("backup", backup_ui::scenes::several),
     ("backup-one", backup_ui::scenes::one),
     ("backup-screens", backup_ui::scenes::some),

@@ -384,7 +384,7 @@ pub fn builder(s: &Deck, k: &Kit, w: f32, layer: &mut Vec<El>) -> El {
 }
 
 /// The name of a program without its ending, the way people say it.
-fn app(file: &str) -> String {
+pub fn app(file: &str) -> String {
     let lower = file.to_lowercase();
     let name = file[..lower.strip_suffix(".exe").map_or(file.len(), str::len)].trim();
     match lower.strip_suffix(".exe").unwrap_or(&lower) {

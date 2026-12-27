@@ -6,7 +6,7 @@ pub fn all(s: &Deck, whole: bool) -> Vec<needs::Need> {
     let mut all = unifi::needs(s);
     all.extend(timers::need(s));
     all.extend(calendar::need(s));
-    let later = [rain::need(s), power::need(s)];
+    let later = [scenes::need(s), rain::need(s), power::need(s)];
     // While something else is on the card, no widget can answer.
     let covered = whole || !all.is_empty() || later.iter().any(Option::is_some);
     all.extend(agents::need(s, covered));

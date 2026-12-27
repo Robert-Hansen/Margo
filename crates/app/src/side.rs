@@ -79,12 +79,10 @@ fn widget(s: &Deck, pane: El, i: usize, kind: usize, kit: &Kit, layer: &mut Vec<
 
 /// When the open screen comes up without anybody choosing it.
 fn opens(s: &Deck) -> String {
-    let names = [t!("scenes-when-game"), t!("scenes-when-call")];
-    let when: Vec<_> = names
-        .into_iter()
-        .zip(&s.scenes.scenes)
-        .filter(|(_, v)| v.on && v.screen == Some(s.page))
-        .map(|(name, _)| name)
+    let all = s.scenes.scenes.iter();
+    let when: Vec<_> = all
+        .filter(|v| v.on && v.screen == Some(s.page))
+        .map(|v| scenes::sentence(s, v))
         .collect();
     if when.is_empty() {
         t!("editor-opens-never").into()

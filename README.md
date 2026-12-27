@@ -36,7 +36,7 @@ It is a native program written in Rust. There is no browser inside the dashboard
 | **Discord** | See who talks in your call. Mute, deafen and leave with a tap |
 | **Twitch** | Who is live, chats, and your own stream: polls, ads, clips and raids |
 | **UniFi** | Internet speed, devices, WiFi for guests, cameras, who is home, and open doors |
-| **Automatic scenes** | Change the screen, volume and lights when a game or a call starts |
+| **Automation** | Change the screen, volume, lights and theme by itself: at sunset, before a meeting, when a game starts or someone comes home |
 
 ## Works with what you use
 
@@ -242,7 +242,7 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Themes and looks](docs/themes.md) | Themes, motion, colours and the logo |
 | [Music](docs/music.md) | YouTube Music, lyrics, sound |
 | [Connections](docs/connections.md) | A page for each service: Discord, Twitch, UniFi, OBS and more |
-| [Automation](docs/automation.md) | Scenes, macros, profiles, what needs you, shortcuts |
+| [Automation](docs/automation.md) | Rules, macros, profiles, what needs you, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
 | [Languages](docs/languages.md) | What is translated, and how to add yours |

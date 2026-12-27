@@ -30,8 +30,10 @@ pub fn on_widget<T>(item: layout::Widget, i: usize, draw: impl FnOnce() -> T) ->
 }
 
 pub fn of(s: &Deck, page: usize) -> Option<Theme> {
+    // What happens by itself can stand in for the theme of every screen.
+    let now = s.scenes.wish.theme;
     TRY.get()
-        .unwrap_or_else(|| s.looks.get(s.names.get(page)?).copied())
+        .unwrap_or_else(|| now.or_else(|| s.looks.get(s.names.get(page)?).copied()))
 }
 
 #[cfg(test)]

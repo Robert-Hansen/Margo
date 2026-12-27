@@ -10,6 +10,7 @@ pub fn initialize(s: &mut Deck) {
         },
         Err(e) => s.profiles.read_only = e.kind() != io::ErrorKind::NotFound,
     }
+    s.profiles.book.fit(s.scenes.scenes.len());
     if s.profiles.read_only {
         s.status = t!("profiles-not-read").into();
         return;
@@ -66,13 +67,14 @@ pub fn poll(s: &mut Deck, tx: &mut Tx) -> bool {
     let m = &s.profiles;
     let auto = m.book.manual.is_none() && !m.book.rules.is_empty();
     let picking = s.panel == PROFILES && m.building;
-    if !auto && !picking && (m.book.manual.is_some() || m.current == m.book.order.rest) {
+    let looking = auto || picking || s.scenes.wants_apps();
+    if !looking && (m.book.manual.is_some() || m.current == m.book.order.rest) {
         s.profiles.scan = None;
         return false;
     }
     tx.wake_after(Duration::from_millis(400));
     let now = Instant::now();
-    if auto || picking {
+    if looking {
         // Only one snapshot may be in flight, even when a platform helper is slow.
         if let Some(scan) = &m.scan {
             if !scan.is_finished() {
@@ -115,6 +117,7 @@ pub fn poll(s: &mut Deck, tx: &mut Tx) -> bool {
         || s.profiles.editing()
         || s.profiles.book.manual.is_some()
         || s.panel == PROFILES && s.profiles.building
+        || s.scenes.choosing()
         || s.font_menu.is_open()
         || s.sensors.iter().any(rune_kit::ComboboxState::is_open)
         || s.lookup.menu.is_open()
@@ -125,8 +128,10 @@ pub fn poll(s: &mut Deck, tx: &mut Tx) -> bool {
         return picking;
     }
     let book = &s.profiles.book;
-    let held = (0..2).any(|i| {
-        s.scenes.active[i]
+    let held = (0..s.scenes.scenes.len()).any(|i| {
+        let now = s.scenes.now[i];
+        now.active
+            && !now.late
             && s.scenes.scenes[i].screen.is_some()
             && !book.above(i, &s.profiles.apps)
     });

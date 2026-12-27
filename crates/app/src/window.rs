@@ -56,7 +56,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
     let looked_up = s.lookup.poll(tx) | layout::poll(s, tx);
     let logged = tx.window_visible() && support::poll(s) | backup_ui::settle(s);
     s.tools.tick();
-    s.work.tick(&s.layouts);
+    s.work.tick(&s.layouts, s.scenes.wants_meetings());
     #[cfg(debug_assertions)]
     let filmed = shows::poll(s);
     let interval = Duration::from_secs(1);

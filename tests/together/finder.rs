@@ -149,7 +149,7 @@ fn settings_that_are_hidden_now_are_found_too() {
 
 fn hidden_is_found() {
     let mut plain = init();
-    profiles::scene(&mut plain);
+    automation::scene(&mut plain);
     let mut s = init();
     full(&mut s);
     for e in entries(&s) {

@@ -6,6 +6,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+/// Stands in for a calendar widget, for what happens by itself before a meeting.
+const SPARE: u64 = u64::MAX;
+
 #[derive(Default, Clone)]
 pub struct Work {
     pub profile: u64,
@@ -191,6 +194,7 @@ impl Work {
         let entries = self.entries.lock().unwrap();
         let data: Config = entries
             .iter()
+            .filter(|(id, _)| **id != SPARE)
             .map(|(&id, e)| (id, (e.source.clone(), e.checked)))
             .collect();
         if data.is_empty() {
@@ -199,14 +203,54 @@ impl Work {
         serde_json::to_vec(&data).is_ok_and(|b| profiles::write(self.profile, PATH, &b).is_ok())
     }
 
-    pub fn tick(&self, layouts: &layout::Layouts) {
+    /// Whether a calendar widget has an address of its own.
+    pub fn own_calendar(&self, layouts: &layout::Layouts) -> bool {
+        let entries = self.entries.lock().unwrap();
+        let mut all = layouts.iter().flatten();
+        all.any(|r| {
+            let own = entries.get(&r.id).is_some_and(|e| !e.source.is_empty());
+            r.kind == calendar::KIND && own
+        })
+    }
+
+    /// The minutes to the beginning and end of each meeting in all calendars. None before one
+    /// of them was read.
+    pub fn meetings(&self, layouts: &layout::Layouts, now: i64) -> Option<Vec<[f32; 2]>> {
+        let entries = self.entries.lock().unwrap();
+        let all = layouts.iter().flatten();
+        let all = all.filter(|r| r.kind == calendar::KIND).map(|r| r.id);
+        let mut known = false;
+        let mut found = Vec::new();
+        for e in all.chain([SPARE]).filter_map(|id| entries.get(&id)) {
+            known |= !e.fetched.is_empty();
+            for (_, start, more) in &e.readings {
+                let mut more = more.split('|');
+                let end = more.next().and_then(|end| end.parse::<i64>().ok());
+                let whole_day = more.next() == Some("1");
+                if let (Ok(start), Some(end), false) = (start.parse::<i64>(), end, whole_day) {
+                    found.push([start, end].map(|at| (at - now) as f32 / 60.))
+                }
+            }
+        }
+        known.then_some(found)
+    }
+
+    /// Asks for what is old. `meetings` says whether something waits for one.
+    pub fn tick(&self, layouts: &layout::Layouts, meetings: bool) {
         if cfg!(any(test, feature = "testing")) {
             return;
         }
         let shared = self.calendar();
         let mut entries = self.entries.lock().unwrap();
         let mut running = entries.values().filter(|e| e.busy).count();
-        for r in layouts.iter().flatten().filter(|r| fetches(r.kind)) {
+        let shown = layouts
+            .iter()
+            .flatten()
+            .filter(|r| fetches(r.kind))
+            .copied();
+        let mut spare = layout::rect(calendar::KIND, 0, 0, 1, 1);
+        spare.id = SPARE;
+        for r in shown.chain(meetings.then_some(spare)) {
             let (id, kind) = (r.id, r.kind);
             let e = entries.entry(id).or_insert_with(|| Entry {
                 source: spec(kind).2.into(),

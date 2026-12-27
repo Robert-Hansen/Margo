@@ -57,8 +57,14 @@ fn events_and_rules_are_one_list() {
     assert_eq!(b.lines(), [Event(0), Event(1), Rule(0)]);
     assert_eq!(b.rules[0].first.pattern, "game.exe");
     // Both events may ask for the same place, and for one that is gone.
-    b.order.events = [9, 9];
+    b.order.events = vec![9, 9];
     assert_eq!(b.lines(), [Event(1), Rule(0), Event(0)]);
+    b.fit(3);
+    assert_eq!(b.lines(), [Event(1), Rule(0), Event(0), Event(2)]);
+    b.drop_event(0);
+    assert_eq!(b.lines(), [Event(0), Rule(0), Event(1)]);
+    b.fit(1);
+    assert_eq!(b.lines(), [Event(0), Rule(0)]);
 }
 
 #[test]

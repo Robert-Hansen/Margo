@@ -21,5 +21,5 @@ pub fn pick_stock(s: &mut Deck, id: u64, key: &str) {
     }
     s.work.set(id, list.join(","), mode);
     save(s);
-    s.work.tick(&s.layouts)
+    s.work.tick(&s.layouts, s.scenes.wants_meetings())
 }

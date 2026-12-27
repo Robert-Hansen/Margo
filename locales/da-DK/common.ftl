@@ -256,7 +256,6 @@ common-shortcut = Genvej
 common-shortcuts = Genveje
 common-appearance = Udseende
 common-when = Når
-common-touch-display = Touchdisplay
 common-show = Vis
 
 ## How long ago something was

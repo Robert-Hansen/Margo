@@ -7,6 +7,9 @@ use super::*;
 /// that a chart has no hole when its screen opens.
 pub fn seen(s: &Deck, window: bool) -> bool {
     window
+        || s.scenes.sensors().next().is_some()
+        || s.scenes
+            .opened(|w| matches!(w, scenes::When::Sensor { .. }))
         || s.active
             && !s.strip.still()
             && s.layouts
