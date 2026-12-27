@@ -130,6 +130,7 @@ kinds! {
     POWER = 117,
     HOUSE = 118,
     MESSAGES = 119,
+    LAG = 120,
 }
 
 /// The widget with a name such as `now-playing`.

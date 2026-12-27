@@ -13,6 +13,7 @@ pub mod folder;
 pub mod guide;
 pub mod identify;
 pub mod instruments;
+pub mod lag;
 pub mod layout;
 pub mod notices;
 pub mod output;

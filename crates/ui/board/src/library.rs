@@ -166,6 +166,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::SENSORS,
             kinds::SENSOR_LIST,
             kinds::GAME,
+            kinds::LAG,
             kinds::BATTERIES,
             kinds::RESOURCES,
             kinds::PROCESSOR,
@@ -329,6 +330,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-network"),
         &[
             kinds::NETWORK,
+            kinds::LAG,
             kinds::TRAFFIC,
             kinds::TRAFFIC_SPLIT,
             kinds::SPEED_PEAKS,

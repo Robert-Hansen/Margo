@@ -6,6 +6,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 
 - [System and sensors](#system-and-sensors)
 - [Task manager](#task-manager)
+- [Is it me or them?](#is-it-me-or-them)
 - [Charts](#charts)
 - [Audio and media](#audio-and-media)
 - [Twitch](#twitch)
@@ -57,6 +58,19 @@ Which sensors exist depends on your hardware. [Platforms](platforms.md#sensors) 
 - Margo looks every two seconds, and only while one of these widgets is on the open screen.
 - Network use is for the whole computer, not for each app.
 - The ready-made **Task manager** screen has five of these widgets on it.
+
+## Is it me or them?
+
+<img src="pictures/lag.png" alt="It is them: the way from the computer over the router and the provider to a game server, which is red and takes 150 milliseconds" width="100%">
+
+A game lags or a call stutters. This says where: at home, at your provider or VPN, or at the other end. It says since when, and **Last hour** shows each minute. Smaller sizes leave out the way and only say it.
+
+- It measures the way to the internet as a whole. Type the address of a game server or a website in its settings to measure that one.
+- Choose there from how many milliseconds on it is slow. Fast games feel it from about 60, calls from about 150.
+- With a VPN it shows the VPN in the place of the provider, because the VPN hides the provider.
+- Some servers never answer a `ping`, though they work. The widget says so and does not blame them.
+- It measures only while you can see it, so the last hour has gaps where you could not. The first answer takes about ten seconds.
+- It cannot find the server of a game by itself. Many games show the address, or their website lists it.
 
 ## Charts
 

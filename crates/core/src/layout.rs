@@ -38,6 +38,8 @@ pub fn select(s: &mut Deck, i: usize) {
             timers::select(s, item.id, 0)
         } else if item.kind == kinds::POWER {
             power::select(s)
+        } else if item.kind == kinds::LAG {
+            lag::select(s)
         } else if work::asks(item.kind) {
             work::select(s, item)
         }

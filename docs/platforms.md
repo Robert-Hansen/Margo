@@ -39,6 +39,7 @@ Reports from Linux and macOS are very welcome.
 | Keep the pointer off the display | ✅ | ➖ X11 only | ✅ |
 | Scene when a game starts | ✅ | ➖ games that use X11 | ✅ |
 | Frames per second | ✅ | ➖ games that use X11 | ❌ |
+| Is it me or them? | ✅ | ✅ `ping` and `ip` | ✅ |
 | Restart after a crash | ✅ | ✅ | ✅ |
 
 ### Task manager
@@ -93,6 +94,7 @@ Margo needs a graphics card with Vulkan. These programs add features. Margo work
 | --- | --- |
 | `curl` | Weather, news, stocks, calendars and updates. The packages bring it along |
 | `pactl` (`pulseaudio-utils`) | Volume and devices, also with PipeWire |
+| `ping` and `ip` (`iputils-ping`, `iproute2`) | Is it me or them? |
 | `playerctl` | Other music players |
 | `xdotool` | Touchpad, typing and shortcuts on X11 |
 | `ydotool` | The same on Wayland |
