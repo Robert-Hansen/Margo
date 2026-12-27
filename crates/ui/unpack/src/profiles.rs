@@ -65,6 +65,7 @@ pub fn activate(s: &mut Deck, i: usize) {
     next.music_delay = s.music_delay.clone();
     next.bells = s.bells.clone();
     next.rain = s.rain.clone();
+    next.power = s.power.clone();
     next.links = s.links.clone();
     next.agents = s.agents.clone();
     next.link_form = std::mem::take(&mut s.link_form);

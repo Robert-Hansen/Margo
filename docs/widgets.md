@@ -13,6 +13,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 - [Controls](#controls)
 - [Time and productivity](#time-and-productivity)
 - [Weather and air](#weather-and-air)
+- [Power price](#power-price)
 - [Online data](#online-data)
 - [Coding agents](#coding-agents)
 - [Games and fitness](#games-and-fitness)
@@ -132,6 +133,27 @@ Weather, Temperature, Wind, Air quality and Daylight. Set your place in the sett
 <img src="pictures/rain.png" alt="Dry for 25 minutes, a graph of the rain in the next two hours, and the hours after" width="100%">
 
 **Rain ahead** says for how long it stays dry, or how long the rain lasts, with a graph of the next two hours and the hours after. Smaller sizes leave out the hours first, then the graph. **Tell me before it rains** shows a card ten minutes before, or five if the rain is closer than that. Touch it again to take it back. Margo has to be running, but the reminder is still there after a restart. The forecast comes from MET Norway in the Nordics and from Open-Meteo everywhere else.
+
+## Power price
+
+<img src="pictures/power.png" alt="The price of power now, bars for the hours until midnight tomorrow, and the best time to start the dishwasher" width="100%">
+
+What power costs now, what comes next, and when to start the dishwasher, the washing machine or the car so that it costs least. **Remind me** shows a card at that time. Touch it again to take it back. Margo has to be running, but the reminder is still there after a restart. Smaller sizes leave out the hours first, then what to start.
+
+Your place decides the prices, the currency and the clock. Prices come by themselves in 30 countries:
+
+| Country | Prices from |
+| --- | --- |
+| Denmark | Energinet |
+| Norway, Sweden | Hva koster strømmen, Elpriset just nu |
+| Great Britain | Octopus Agile, with tax and transport. If you have another tariff, type your own prices |
+| Austria, Belgium, Bulgaria, Croatia, Czechia, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Montenegro, the Netherlands, Northern Ireland, Poland, Portugal, Romania, Serbia, Slovakia, Slovenia, Spain, Switzerland | Energy-Charts |
+
+**It does not work by itself anywhere else**, as Margo knows no free source of what homes pay there. The widget says so. Choose **My own prices** in its settings, and type your price and when it is cheaper, such as at night.
+
+Except in Great Britain these are market prices, so tax and transport are missing. Type both in the settings and the widget adds them. It always says what is in the price. Tomorrow is usually known from the early afternoon.
+
+You can also change how long each of the three runs and how much it uses, and choose an area by hand.
 
 ## Online data
 

@@ -13,7 +13,9 @@ pub use watch::watch;
 
 use super::*;
 use margo_ui_kit::rain::{AHEAD, DRY, Hour, Rain, Source, State, clock, snows};
-use pen::Pen;
+use pen::{Pen, fits};
+use remind::BUTTON;
+use sheet::dim;
 
 /// Where the graph gets room beside the words, and where the hours do.
 const TWO: f32 = 600.;
@@ -23,14 +25,8 @@ const HIGH: f32 = 440.;
 /// Below this height the button is only a bell.
 const LOW: f32 = 250.;
 const GAP: f32 = 36.;
-const BUTTON: f32 = 84.;
 const TITLE: f32 = 42.;
 const LINE: f32 = 38.;
-
-/// For text that matters less.
-fn dim() -> Color {
-    ink(0.78)
-}
 
 fn now() -> i64 {
     themes::clock().timestamp()
@@ -67,18 +63,6 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     let mut p = Pen::new(item, w, h, [300., 200.], 1.25);
     v.all(&mut p);
     p.done()
-}
-
-/// The size at which a text fits in so many lines. Some fonts are much wider than others.
-fn fits(text: &str, size: f32, w: f32, lines: usize, u: f32) -> f32 {
-    let whole = |size: f32| {
-        // `Pen::lines` makes text that takes more than one line this much smaller.
-        let small = size * 0.86 * u;
-        let all = pen::wrap(text, small, w * u, lines);
-        all.iter().all(|line| pen::width(line, small) <= w * u)
-    };
-    let sizes = [1., 0.92, 0.84, 0.76, 0.7].map(|part| size * part);
-    sizes.into_iter().find(|s| whole(*s)).unwrap_or(sizes[4])
 }
 
 /// Whose forecast the graph shows, for the settings of the widget.
@@ -223,24 +207,7 @@ impl View<'_> {
     /// Asks Margo to tell before it rains, or takes that back.
     fn button(&self, p: &mut Pen, area: [f32; 4], small: bool) {
         let on = self.state.reminder().is_some();
-        let fill = if on { blue() } else { ink(0.32) };
-        let color = if on { pen::over(fill) } else { ink(1.) };
-        let glyph = if on { "check" } else { "bell" };
-        let name = self.told();
-        let [x, y, w, h] = area;
-        let mut inside = Pen::part(p, w, h);
-        let icon = 36.;
-        let left = if small { (w - icon) / 2. } else { 22. };
-        inside.symbol([left, (h - icon) / 2.], icon, glyph, color);
-        if !small {
-            inside.fit([74., 0., w - 92., h], &name, 28., color)
-        }
-        let face = p
-            .area(x, y, w, h)
-            .radius(24. * p.u)
-            .fill(fill)
-            .label(name)
-            .child(inside.done());
+        let face = remind::button(p, area, small, on, &self.told());
         p.add(if self.still {
             face
         } else {

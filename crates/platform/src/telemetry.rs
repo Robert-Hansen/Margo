@@ -22,3 +22,13 @@ pub fn run(exe: &str, args: &[&str]) -> Option<String> {
         .success()
         .then(|| String::from_utf8_lossy(&r.stdout).into_owned())
 }
+
+/// Asks a service over HTTPS, for a megabyte and ten seconds at most. `more` are further
+/// arguments for curl.
+pub fn fetch(agent: &str, more: &[&str], url: &str) -> Option<String> {
+    let mut args = vec!["-q", "-sS", "--proto", "=https", "--max-time", "10"];
+    args.extend(["--max-filesize", "1048576", "--globoff", "-A", agent]);
+    args.extend(more);
+    args.extend(["--", url]);
+    run("curl.exe", &args)
+}

@@ -116,6 +116,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         instruments::rollover(s);
         timers::tick(s);
         rain::watch(s, tx.window_visible());
+        power::watch(s, tx.window_visible());
         strip::watch(s);
         clipboard::watch(s);
         logo::follow(s);
@@ -295,6 +296,7 @@ pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
         calendar::card(s, w, h),
         unifi::card(s, w, h),
         rain::card(s, w, h),
+        power::card(s, w, h),
         timers::card(s, w, h),
     ];
     let hidden = over.iter().any(Option::is_some) || s.quick.open || s.folder.open.is_some();
@@ -737,6 +739,7 @@ pub fn run() {
         d.music_delay = state.music_delay.clone();
         d.bells = state.bells.clone();
         d.rain = state.rain.clone();
+        d.power = state.power.clone();
         d.links = state.links.clone();
         d.agents = state.agents.clone();
         let handle = app.overlay(

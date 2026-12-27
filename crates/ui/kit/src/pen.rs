@@ -216,6 +216,18 @@ pub fn wrap(text: &str, size: f32, w: f32, most: usize) -> Vec<String> {
     lines
 }
 
+/// The size at which a text fits in so many lines. Some fonts are much wider than others.
+pub fn fits(text: &str, size: f32, w: f32, lines: usize, u: f32) -> f32 {
+    let whole = |size: f32| {
+        // `Pen::lines` makes text that takes more than one line this much smaller.
+        let small = size * 0.86 * u;
+        let all = wrap(text, small, w * u, lines);
+        all.iter().all(|line| width(line, small) <= w * u)
+    };
+    let sizes = [1., 0.92, 0.84, 0.76, 0.7].map(|part| size * part);
+    sizes.into_iter().find(|s| whole(*s)).unwrap_or(sizes[4])
+}
+
 pub fn light() -> bool {
     themes::contrast(solid(ink(1.)), Color::srgb(0))
         < themes::contrast(solid(ink(1.)), Color::srgb(0xFFFFFF))
@@ -298,5 +310,15 @@ mod tests {
             }
         }
         studio::TYPE.set(old)
+    }
+
+    #[test]
+    fn a_line_that_is_too_long_gets_smaller() {
+        let text = "Then rain until after 16:25, heaviest at 16:20.";
+        assert_eq!(fits(text, 30., 600., 2, 1.), 30.);
+        let size = fits(text, 30., 280., 2, 1.);
+        assert!(size < 30.);
+        let lines = wrap(text, size * 0.86, 280., 2);
+        assert!(lines.iter().all(|l| width(l, size * 0.86) <= 280.));
     }
 }

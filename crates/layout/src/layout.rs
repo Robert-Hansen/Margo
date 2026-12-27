@@ -76,7 +76,7 @@ pub fn base_limits(kind: usize) -> [i32; 4] {
         kinds::UNIFI_CAMERAS => [5, 4, 48, 12],
         kinds::UNIFI_HOME | kinds::UNIFI_ROOMS => [6, 4, 32, 12],
         kinds::UNIFI_DEVICES => [7, 4, 40, 12],
-        kinds::RAIN => [6, 4, 48, 12],
+        kinds::RAIN | kinds::POWER => [6, 4, 48, 12],
         kinds::AGENTS => [7, 5, 48, 12],
         _ => [0; 4],
     }
@@ -732,7 +732,7 @@ pub fn fresh_id() -> u64 {
     .fetch_add(1, Ordering::Relaxed)
 }
 
-pub const DETAILS: [&str; 117] = [
+pub const DETAILS: [&str; 118] = [
     id!("widgets-clock-about"),
     id!("widgets-processor-about"),
     id!("widgets-memory-about"),
@@ -850,6 +850,7 @@ pub const DETAILS: [&str; 117] = [
     id!("widgets-unifi-devices-about"),
     id!("widgets-rain-about"),
     id!("widgets-agents-about"),
+    id!("widgets-power-about"),
 ];
 
 #[derive(Clone, Copy)]

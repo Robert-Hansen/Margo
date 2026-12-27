@@ -25,6 +25,7 @@ pub mod lookup;
 pub mod music;
 pub mod pack;
 pub mod playback;
+pub mod power;
 pub mod prefs;
 pub mod rain;
 pub mod scenes;

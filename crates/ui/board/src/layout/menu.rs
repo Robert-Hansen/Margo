@@ -239,7 +239,12 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         }
         if matches!(
             r.kind,
-            kinds::AIR | kinds::DAYLIGHT | kinds::WIND | kinds::TEMPERATURE | kinds::RAIN
+            kinds::AIR
+                | kinds::DAYLIGHT
+                | kinds::WIND
+                | kinds::TEMPERATURE
+                | kinds::RAIN
+                | kinds::POWER
         ) {
             rows.push(setting(
                 t!("weather-city"),
@@ -267,6 +272,8 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
             rows.extend(unifi::settings(s, *r, k, layer))
         } else if r.kind == kinds::RAIN {
             rows.push(rain::source(s))
+        } else if r.kind == kinds::POWER {
+            rows.extend(power::settings(s, w, k, layer))
         } else if r.kind == kinds::AGENTS {
             rows.extend(agents::settings(s, k))
         } else if work::asks(r.kind) {

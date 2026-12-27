@@ -3,5 +3,4 @@ pub mod rain;
 
 pub use margo_ui_kit::*;
 
-use rune::{Color, El, LineCap, Shape, Tx, canvas, col, el, row};
-use std::time::Instant;
+use rune::{El, LineCap, Shape, canvas};

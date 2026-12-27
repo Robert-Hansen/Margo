@@ -1,5 +1,6 @@
 use super::*;
 use margo_ui_kit::rain::Told;
+use rune::el;
 
 /// The widgets of the open screen, below the card.
 fn view(s: &Deck, cx: &mut rune::Cx<Deck>) -> El {
@@ -118,14 +119,4 @@ fn without_a_display_there_is_a_message() {
     watch::tell(&mut s, &told(at, true), at + 6000);
     assert_eq!(s.notices.all.len(), 2);
     assert!(s.notices.all.iter().all(|n| n.until.is_none()));
-}
-
-#[test]
-fn a_line_that_is_too_long_gets_smaller() {
-    let text = "Then rain until after 16:25, heaviest at 16:20.";
-    assert_eq!(fits(text, 30., 600., 2, 1.), 30.);
-    let size = fits(text, 30., 280., 2, 1.);
-    assert!(size < 30.);
-    let lines = pen::wrap(text, size * 0.86, 280., 2);
-    assert!(lines.iter().all(|l| pen::width(l, size * 0.86) <= 280.));
 }

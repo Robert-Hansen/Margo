@@ -1,0 +1,7 @@
+{
+  "license_info": "CC BY 4.0",
+  "unix_seconds": [1798326000, 1798326900, 1798327800, 1798328700, 1798329600],
+  "price": [92.3, -4.0, null, 17.75, 20.1],
+  "unit": "EUR / MWh",
+  "deprecated": false
+}
