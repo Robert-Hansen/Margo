@@ -398,33 +398,37 @@ pub fn path(id: u32) -> Option<String> {
 /// What the maker calls the program.
 pub fn description(path: &str) -> Option<String> {
     let file = HSTRING::from(path);
-    // SAFETY: `data` is as large as Windows asked for and outlives all that points into it.
-    // The lengths are what Windows says and checked before they are used.
-    unsafe {
-        let size = GetFileVersionInfoSizeW(&file, None);
-        if size == 0 {
-            return None;
-        }
-        let mut data = vec![0u8; size as usize];
-        GetFileVersionInfoW(&file, None, size, data.as_mut_ptr().cast()).ok()?;
-        let ask = |key: &str| {
-            let (mut at, mut size) = (std::ptr::null_mut(), 0);
-            let key = HSTRING::from(key);
-            let found = VerQueryValueW(data.as_ptr().cast(), &key, &mut at, &mut size);
-            (found.as_bool() && !at.is_null() && size > 0).then_some((at, size))
-        };
-        let (at, size) = ask("\\VarFileInfo\\Translation")?;
-        if size < 4 {
-            return None;
-        }
-        let [a, b] = std::ptr::read_unaligned(at.cast::<[u16; 2]>());
-        let (at, size) = ask(&format!(
-            "\\StringFileInfo\\{a:04x}{b:04x}\\FileDescription"
-        ))?;
-        let text = std::slice::from_raw_parts(at.cast::<u16>(), size as usize);
-        let text = String::from_utf16_lossy(text);
-        Some(text.trim_end_matches('\0').trim().to_string())
+    // SAFETY: Windows only reads the name of the file.
+    let size = unsafe { GetFileVersionInfoSizeW(&file, None) };
+    if size == 0 {
+        return None;
     }
+    let mut data = vec![0u8; size as usize];
+    // SAFETY: `data` is as large as Windows asked for.
+    unsafe { GetFileVersionInfoW(&file, None, size, data.as_mut_ptr().cast()) }.ok()?;
+    // Windows answers with a place inside `data`, so it is read from there and never beyond.
+    let ask = |key: &str| {
+        let (mut at, mut size) = (std::ptr::null_mut(), 0);
+        let key = HSTRING::from(key);
+        // SAFETY: `data` is what Windows wrote above, and the rest outlives the call.
+        let found = unsafe { VerQueryValueW(data.as_ptr().cast(), &key, &mut at, &mut size) };
+        let from = (at as usize).checked_sub(data.as_ptr() as usize)?;
+        let rest = data.get(from..)?;
+        (found.as_bool() && size > 0).then_some((rest, size as usize))
+    };
+    let (bytes, size) = ask("\\VarFileInfo\\Translation")?;
+    let &[a, b, c, d, ..] = bytes.get(..size)? else {
+        return None;
+    };
+    let (tongue, signs) = (u16::from_le_bytes([a, b]), u16::from_le_bytes([c, d]));
+    // The size of a text counts its signs, which have two bytes each.
+    let (bytes, size) = ask(&format!(
+        "\\StringFileInfo\\{tongue:04x}{signs:04x}\\FileDescription"
+    ))?;
+    let wide = bytes.get(..size * 2)?.as_chunks::<2>().0;
+    let wide: Vec<_> = wide.iter().map(|c| u16::from_le_bytes(*c)).collect();
+    let text = String::from_utf16_lossy(&wide);
+    Some(text.trim_end_matches('\0').trim().to_string())
 }
 
 pub struct Card {
@@ -901,5 +905,15 @@ mod tests {
         assert_eq!(engine("other"), None);
         // An answer that breaks off is not read past its end.
         assert!(parse(&[0; 100], 100, 0).is_empty());
+    }
+
+    #[test]
+    fn programs_say_what_they_are_called() {
+        let root = std::env::var("SystemRoot").unwrap();
+        let name = description(&format!("{root}\\explorer.exe")).unwrap();
+        assert!(!name.is_empty() && !name.contains('\0'));
+        // A file without a name, and none at all.
+        assert_eq!(description(&format!("{root}\\win.ini")), None);
+        assert_eq!(description("nothing.exe"), None);
     }
 }
