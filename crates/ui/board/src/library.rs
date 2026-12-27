@@ -46,6 +46,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::MACRO,
             kinds::FOLDER,
             kinds::LIGHTS,
+            kinds::HOUSE,
             kinds::OBS,
             kinds::OPEN_APPS,
             kinds::SHARES,
@@ -110,6 +111,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::FOLDER,
             kinds::MACRO,
             kinds::LIGHTS,
+            kinds::HOUSE,
             kinds::LAUNCH,
             kinds::SCREEN_JUMP,
             kinds::TOUCHPAD,
@@ -134,6 +136,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::VOLUME,
             kinds::SWITCH_AUDIO,
             kinds::LIGHTS,
+            kinds::HOUSE,
         ],
     ),
     (
@@ -313,6 +316,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-home"),
         &[
             kinds::LIGHTS,
+            kinds::HOUSE,
             kinds::UNIFI_HOME,
             kinds::UNIFI_ROOMS,
             kinds::UNIFI_BELL,

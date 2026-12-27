@@ -251,6 +251,7 @@ pub fn name(k: usize) -> &'static str {
             t!("widgets-rain"),
             t!("widgets-agents"),
             t!("widgets-power"),
+            t!("widgets-house"),
         ][k - 10]
     }
 }

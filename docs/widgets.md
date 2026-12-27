@@ -112,6 +112,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | Notifications | Open the notifications of your system |
 | OBS control | Record, stream and change scenes, see [OBS](connections/obs.md) |
 | Smart lights | Switch and dim, see [Philips Hue](connections/hue.md) or [Home Assistant](connections/home-assistant.md) |
+| Whole home | Heating, locks, blinds, switches, sensors and scenes, see [Home Assistant](connections/home-assistant.md) |
 
 ## Time and productivity
 

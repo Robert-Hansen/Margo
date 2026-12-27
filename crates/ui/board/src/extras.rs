@@ -164,6 +164,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         kinds::POWER => power::draw(s, item, w, h, preview),
         kinds::RAIN => rain::draw(s, item, w, h, preview),
         kinds::AGENTS => agents::draw(s, item, w, h, preview),
+        kinds::HOUSE => house::draw(s, item, w, h, preview),
         kinds::THREADS..=kinds::BATTERY => instruments::draw(s, item, w, h, preview),
         kinds::NOTIFICATIONS => {
             let b = card.child(icons::symbol("notes", 66. * u, c));

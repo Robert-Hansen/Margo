@@ -119,6 +119,7 @@ widgets-unifi-devices-about = Alt på dit netværk: hvor det er, og hvor hurtigt
 widgets-rain-about = Hvornår regnen begynder eller stopper, og en påmindelse inden.
 widgets-agents-about = Se, hvad Claude Code og Codex laver, og tillad eller afvis det, de spørger om.
 widgets-power-about = Hvad strømmen koster nu, og det billigste tidspunkt at starte opvaskemaskinen, vaskemaskinen eller bilen. Virker af sig selv i 30 lande i Europa, og andre steder med dine egne priser.
+widgets-house-about = Varme, låse, persienner, lys og scener fra Home Assistant, rum for rum.
 
 ## Names
 
@@ -215,6 +216,7 @@ widgets-unifi-devices = Enheder
 widgets-rain = Regn på vej
 widgets-agents = Kodeagenter
 widgets-power = Strømpris
+widgets-house = Hele hjemmet
 
 ## What each widget asks for
 

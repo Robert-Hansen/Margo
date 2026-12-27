@@ -13,9 +13,11 @@ const TOUCH: f32 = 68.;
 /// Which of the two something on the screens needs.
 fn wanted(s: &Deck) -> [bool; 2] {
     let mut need = [false, scenes::uses_lights(s)];
+    let house = s.links.lock().unwrap().used.on(Service::Home);
     for r in s.layouts.iter().flatten() {
         need[0] |= r.kind == OBS || folder::mentions(s, r, "\"Obs");
         need[1] |= r.kind == LIGHTS || folder::mentions(s, r, "\"Lights");
+        need[1] |= house && r.kind == kinds::HOUSE;
     }
     need
 }
@@ -40,6 +42,12 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
             || tried == Some(Service::Discord)
             || leaves,
     ]
+}
+
+/// Whether the rest of the house has to be read, because somebody sees it.
+fn in_house(s: &Deck) -> bool {
+    let here = s.layouts.get(s.page).into_iter().flatten();
+    s.active && !s.strip.still() && here.into_iter().any(|r| r.kind == kinds::HOUSE)
 }
 
 /// What the widgets need of Twitch. None when it should not connect. While it moves, only
@@ -184,6 +192,7 @@ pub fn watch(s: &Deck, visible: bool) {
     let [obs, lights, discord] = needs(s, page && visible);
     let streams = streams(s, page && visible);
     let home = home(s, page && visible);
+    let in_house = in_house(s);
     let mut hub = s.links.lock().unwrap();
     // Only the overlay talks to them.
     let far = matches!(hub.trying(), Some(Service::Discord | Service::Music));
@@ -193,6 +202,7 @@ pub fn watch(s: &Deck, visible: bool) {
     hub.voice = discord;
     hub.streams = streams;
     hub.home = home;
+    hub.in_house = in_house;
     hub.unifi.fahrenheit = s.options.fahrenheit;
     hub.prepare([obs, lights]);
     hub.tick();

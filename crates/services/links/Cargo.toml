@@ -1,6 +1,6 @@
 [package]
 name = "margo-services-links"
-description = "OBS, lights, Twitch and UniFi"
+description = "OBS, lights, the home, Twitch and UniFi"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,7 @@ publish.workspace = true
 testing = ["margo-services-player/testing", "margo-services-twitch/testing", "margo-services-unifi/testing"]
 
 [dependencies]
+margo-services-house.workspace = true
 margo-services-player.workspace = true
 margo-services-twitch.workspace = true
 margo-services-unifi.workspace = true

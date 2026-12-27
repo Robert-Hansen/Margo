@@ -128,6 +128,7 @@ kinds! {
     RAIN = 115,
     AGENTS = 116,
     POWER = 117,
+    HOUSE = 118,
 }
 
 /// The widget with a name such as `now-playing`.

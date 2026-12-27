@@ -96,6 +96,10 @@ pub struct Hub {
     pub orders: Vec<Value>,
     pub studio: Studio,
     pub lamps: Lamps,
+    pub house: house::House,
+    /// Whether somebody sees the rest of the house, and what the helper was told about it.
+    pub in_house: bool,
+    pub housed: bool,
     pub twitch: twitch::Twitch,
     /// What the screens need of Twitch. None while it should not connect.
     pub streams: Option<twitch::Wants>,
@@ -224,6 +228,10 @@ impl Hub {
             self.send(json!({"to":"lights","op":op}));
         }
         self.open = need;
+        if self.in_house != self.housed {
+            self.housed = self.in_house;
+            self.send(json!({"to":"lights","op":"house","on":self.housed}));
+        }
         self.tell_twitch();
         self.tell_unifi()
     }
@@ -253,6 +261,7 @@ impl Hub {
         self.started = Some(Instant::now());
         self.engine = Engine::launch("connections", ["--links"]).ok();
         self.open = [false; 2];
+        self.housed = false;
         self.twitch.wants = None;
         self.unifi.wants = None
     }
@@ -379,6 +388,7 @@ impl Hub {
             self.sure = None;
             news = true
         }
+        news |= self.house.tick();
         news |= self.twitch.tick();
         news |= self.unifi.tick();
         for mac in self.unifi.due() {
@@ -421,6 +431,9 @@ impl Hub {
                 self.met[1] = false
             }
             self.log(LIGHTS, &new.state);
+            if new.hue == Some(true) || new.state == "setup" {
+                self.house.forget()
+            }
             if self.attempt.is_none() && (new.hue.is_some() || new.state == "setup") {
                 self.used.met_lights(new.hue);
             }
@@ -442,6 +455,12 @@ impl Hub {
             if let Some(state) = new["state"].as_str() {
                 self.log(kinds::UNIFI_INTERNET, state)
             }
+        }
+        if let Some(new) = v.get("house") {
+            self.house.receive(new)
+        }
+        if let Some(id) = v["house_failed"].as_str() {
+            self.house.refuse(id)
         }
         self.follow(v);
         for key in ["obs_note", "lights_note"] {
@@ -482,6 +501,7 @@ impl Hub {
             }
         } else {
             match self.lamps.state.as_str() {
+                "ready" if kind == kinds::HOUSE => (t!("common-connected"), ""),
                 "ready" => {
                     let count = t!("lights-count", count = self.lamps.rows.len());
                     return (t!("common-connected").into(), count);
@@ -519,6 +539,14 @@ impl Hub {
         } else {
             self.sure = Some(Instant::now());
             self.busy = self.sure
+        }
+    }
+
+    /// Tells the helper what the house should do.
+    pub fn to_house(&mut self, order: Option<Value>) {
+        if let Some(mut order) = order {
+            order["to"] = json!("lights");
+            self.send(order)
         }
     }
 
@@ -616,6 +644,7 @@ impl Hub {
                     lamp("Fan", false, true, None),
                 ],
             },
+            house: house::House::sample(),
             twitch: twitch::Twitch::sample(),
             unifi: unifi::Unifi::sample(),
             ..Default::default()

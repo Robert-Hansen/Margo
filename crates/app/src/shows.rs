@@ -294,6 +294,7 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
         clipboard::KIND => clipboard::show(s, r.id),
         timers::KIND => timers::show(s, r.id, moment()),
         folder::MACRO => folder::show(s, r.id),
+        kinds::HOUSE => s.links.lock().unwrap().house = house::House::sample(),
         kinds::AGENTS => *s.agents.lock().unwrap() = agents::Agents::sample(),
         _ => {}
     }

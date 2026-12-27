@@ -17,6 +17,7 @@ pub mod faces;
 pub mod folder;
 pub mod game;
 pub mod guide;
+pub mod house;
 pub mod instruments;
 pub mod layout;
 pub mod library;

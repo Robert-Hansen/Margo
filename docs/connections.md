@@ -9,7 +9,7 @@
 | [UniFi](connections/unifi.md) | Your network, cameras and who is home, in ten widgets |
 | [OBS](connections/obs.md) | Record, stream, change scenes and mute the microphone |
 | [Philips Hue](connections/hue.md) | Switch and dim your lights |
-| [Home Assistant](connections/home-assistant.md) | The same for lights in Home Assistant |
+| [Home Assistant](connections/home-assistant.md) | The same for lights in Home Assistant, and your whole home: heating, locks, blinds and scenes |
 | [YouTube Music](connections/youtube-music.md) | Your own playlists and likes |
 | [Calendar](connections/calendar.md) | Your events from Google, Outlook or any iCal link |
 

@@ -66,6 +66,7 @@ margo-services-power = { path = "crates/services/power" }
 margo-services-rain = { path = "crates/services/rain" }
 margo-services-release = { path = "crates/services/release" }
 margo-services-feeds = { path = "crates/services/feeds" }
+margo-services-house = { path = "crates/services/house" }
 margo-services-links = { path = "crates/services/links" }
 margo-services-playback = { path = "crates/services/playback" }
 margo-services-player = { path = "crates/services/player" }
@@ -103,6 +104,7 @@ margo-ui-game = { path = "crates/ui/game" }
 margo-ui-gauges = { path = "crates/ui/gauges" }
 margo-ui-instruments = { path = "crates/ui/instruments" }
 margo-ui-kit = { path = "crates/ui/kit" }
+margo-ui-house = { path = "crates/ui/house" }
 margo-ui-links = { path = "crates/ui/links" }
 margo-ui-media = { path = "crates/ui/media" }
 margo-ui-music = { path = "crates/ui/music" }

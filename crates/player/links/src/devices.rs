@@ -1,5 +1,6 @@
 //! Talks to OBS Studio on this computer and to smart lights at home. Passwords go to
 //! the credential store of the system and are never sent back to the app.
+use crate::house::{self, Rooms};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use margo_player_engine::{emit, follow_language, id, language, t, tries::Tries, vault::Vault};
 use margo_player_trust::Trust;
@@ -425,6 +426,8 @@ fn pause(app: &Receiver<Value>, wait: Duration) -> Result<Option<Value>, ()> {
 const ROWS: usize = 60;
 /// How often to look whether someone used a switch on the wall.
 const LOOK: Duration = Duration::from_secs(4);
+/// How often to look whether something moved to another room.
+const MOVED: Duration = Duration::from_mins(10);
 
 #[derive(Clone, Debug, PartialEq)]
 struct Home {
@@ -558,6 +561,16 @@ impl Home {
     }
 
     fn rows(&self, http: &reqwest::blocking::Client) -> Result<Vec<Value>, &'static str> {
+        Ok(self.look(http, None)?.0)
+    }
+
+    /// The lights, and the rest of the house where somebody wants to see it.
+    fn look(
+        &self,
+        http: &reqwest::blocking::Client,
+        rooms: Option<&Rooms>,
+    ) -> Result<(Vec<Value>, Option<Value>), &'static str> {
+        let mut rest = None;
         let mut rows = if self.hue {
             let mut rows = Vec::new();
             for (path, mark) in [("groups", "g"), ("lights", "l")] {
@@ -582,6 +595,7 @@ impl Home {
             rows
         } else {
             let all = self.get(http, "states")?;
+            rest = rooms.map(|rooms| house::read(&all, rooms));
             all.as_array()
                 .into_iter()
                 .flatten()
@@ -617,7 +631,31 @@ impl Home {
             )
         });
         rows.truncate(ROWS);
-        Ok(rows)
+        Ok((rows, rest))
+    }
+
+    /// None when there was no answer. Without the right to ask there are no rooms.
+    fn rooms(&self, http: &reqwest::blocking::Client) -> Option<Rooms> {
+        let request = http
+            .post(format!("{}/api/template", self.base))
+            .bearer_auth(&self.token)
+            .json(&json!({"template":house::ROOMS}));
+        let reply = send(request)?;
+        Some(Rooms::read(&reply.json().unwrap_or_default()))
+    }
+
+    /// Does something with a thing in the house.
+    fn act(&self, http: &reqwest::blocking::Client, m: &Value) -> bool {
+        let text = |key: &str| m[key].as_str().unwrap_or_default();
+        let call = house::call(text("id"), text("act"), m["value"].as_f64());
+        let Some((path, body)) = call.filter(|_| !self.hue) else {
+            return false;
+        };
+        let request = http
+            .post(format!("{}/api/services/{path}", self.base))
+            .bearer_auth(&self.token)
+            .json(&body);
+        send(request).is_some_and(|r| r.status().is_success())
     }
 
     fn set(
@@ -736,6 +774,10 @@ fn lights(
     let mut told = Value::Null;
     let mut trust = None;
     let mut http = client(None);
+    // The rest of the house is only read while somebody sees it.
+    let mut wide = false;
+    let mut rooms: Option<(Rooms, Instant)> = None;
+    let mut shown = Value::Null;
     loop {
         let message = match (next.take(), &home) {
             (Some(m), _) => Some(m),
@@ -750,7 +792,12 @@ fn lights(
             },
         };
         if let Some(m) = &message {
-            follow(m)
+            follow(m);
+            // Another home may follow, and the app forgets what it knew.
+            if steers(m) {
+                rooms = None;
+                shown = Value::Null
+            }
         }
         match message.as_ref().and_then(|m| m["op"].as_str()) {
             Some("quit") => return,
@@ -850,13 +897,24 @@ fn lights(
                     }
                 }
             }
-            Some("set") => {
+            Some("house") => {
+                wide = message.as_ref().is_some_and(|m| m["on"] == true);
+                shown = Value::Null
+            }
+            Some(op @ ("set" | "do")) => {
                 let (Some(h), Some(m)) = (&home, &message) else {
                     continue;
                 };
-                let id = m["id"].as_str().unwrap_or_default();
-                if !h.set(&http, id, m["on"] == true, m["level"].as_u64()) {
-                    let _ = emit(json!({"lights_note":t!("player-lights-unchanged")}));
+                if op == "do" {
+                    shown = Value::Null;
+                    if !h.act(&http, m) {
+                        let _ = emit(json!({"house_failed":m["id"]}));
+                    }
+                } else {
+                    let id = m["id"].as_str().unwrap_or_default();
+                    if !h.set(&http, id, m["on"] == true, m["level"].as_u64()) {
+                        let _ = emit(json!({"lights_note":t!("player-lights-unchanged")}));
+                    }
                 }
                 // Lamps need a moment to report their new state.
                 match app.recv_timeout(Duration::from_millis(350)) {
@@ -872,8 +930,23 @@ fn lights(
             _ => {}
         }
         let Some(h) = &mut home else { continue };
-        let now = match h.rows(&http) {
-            Ok(rows) => {
+        if wide
+            && !h.hue
+            && rooms.as_ref().is_none_or(|r| r.1.elapsed() > MOVED)
+            && let Some(found) = h.rooms(&http)
+        {
+            rooms = Some((found, Instant::now()))
+        }
+        let none = Rooms::default();
+        let known = rooms.as_ref().map_or(&none, |r| &r.0);
+        let now = match h.look(&http, wide.then_some(known)) {
+            Ok((rows, rest)) => {
+                if let Some(rest) = rest.filter(|rest| *rest != shown) {
+                    shown = rest;
+                    if tell(json!({"house":shown})).is_err() {
+                        return;
+                    }
+                }
                 tries.reset();
                 wait = LOOK;
                 if h.print.is_none()
