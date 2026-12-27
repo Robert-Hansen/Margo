@@ -301,3 +301,37 @@ fn nothing_that_is_not_shown_keeps_it_awake() {
     worker.work();
     assert!(worker.due.values().all(|at| *at > now), "{:?}", worker.due);
 }
+
+#[test]
+fn a_chat_that_nobody_sees_ends_and_comes_back() {
+    let (web, all) = serve(answer);
+    let door = TcpListener::bind("127.0.0.1:0").unwrap();
+    let socket = format!("ws://{}/", door.local_addr().unwrap());
+    let (over, ended) = channel::<()>();
+    let server = std::thread::spawn(move || {
+        let mut first = tungstenite::accept(door.accept().unwrap().0).unwrap();
+        let welcome = |id| message("session_welcome", &json!({"id":id}));
+        says(&mut first, &welcome("one"));
+        // Nothing comes from the helper but the end.
+        while first.read().is_ok_and(|m| !m.is_close()) {}
+        over.send(()).unwrap();
+        let mut second = tungstenite::accept(door.accept().unwrap().0).unwrap();
+        says(&mut second, &welcome("two"));
+        let _ = second.read();
+    });
+    let (orders, _told) = work(places(&web, &socket), KNOWN);
+    let follows = |session: &str| {
+        for _ in 0..4 {
+            let (_, body) = asked(&all, "/eventsub");
+            assert_eq!(body["transport"]["session_id"], session);
+        }
+    };
+    orders.send(json!({"op":"open","app":"x","wants":{"chats":["nova"]}}));
+    follows("one");
+    orders.send(json!({"op":"wants","wants":{}}));
+    ended.recv_timeout(Duration::from_secs(10)).unwrap();
+    orders.send(json!({"op":"wants","wants":{"chats":["nova"]}}));
+    follows("two");
+    orders.send(json!({"op":"close"}));
+    server.join().unwrap();
+}

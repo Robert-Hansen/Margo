@@ -45,6 +45,7 @@ One sign-in is enough for all eight [Twitch widgets](#widgets). Margo asks for w
 - Tap the picture or name on top of a chat to change to somebody else who is live.
 - Scroll a chat with a finger to read older messages. A button takes you back to the newest.
 - Tap a message to see what else its writer said, answer it or open their page on Twitch. In your own chat you can also delete it or give the writer a break of ten minutes. The chat waits meanwhile.
+- A chat pauses after 5 minutes out of view, and goes on when you come back. What was written meanwhile is missing. Your own chat keeps going. Choose what each chat does in the main window, under **Out of view**.
 - A chat says so when you are in a timeout there, or banned from it.
 - The button in the corner of a chat opens your messages. Add your own in the main window. Each chat keeps up to 30.
 - Write your own questions for polls in the main window. Each widget keeps up to eight.

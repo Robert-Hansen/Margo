@@ -11,6 +11,7 @@ pub fn settings(s: &Deck, r: layout::Widget, k: &Kit) -> Vec<El> {
     match r.kind {
         kinds::TWITCH_CHAT => {
             let mut rows = vec![channel(s, r, k, t!("twitch-ask-chat-help"))];
+            rows.push(away(s, r.id, k));
             rows.extend(messages(s, r.id, k));
             rows
         }
@@ -74,6 +75,26 @@ fn keep_chat(s: &mut Deck, id: u64, chat: &Kept) {
     s.work.set(id, chat.saved(), 0);
     s.status.clear();
     save(s)
+}
+
+/// What the chat does while nobody sees it.
+fn away(s: &Deck, id: u64, k: &Kit) -> El {
+    let goes_on = s.links.lock().unwrap().twitch.goes_on(&chat_of(s, id));
+    setting(
+        t!("twitch-away"),
+        &t!("twitch-away-help", minutes = links::AWAY.as_secs() / 60),
+        controls::choice(
+            k,
+            "twitch-away",
+            &[t!("common-pause"), t!("twitch-goes-on")],
+            usize::from(goes_on),
+            move |s, n| {
+                let mut chat = chat_of(s, id);
+                chat.goes_on = Some(n == 1);
+                keep_chat(s, id, &chat)
+            },
+        ),
+    )
 }
 
 fn add_message(s: &mut Deck, id: u64) {

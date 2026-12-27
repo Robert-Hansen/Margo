@@ -63,6 +63,7 @@ impl View<'_> {
         let Kept {
             channel: mut login,
             messages,
+            ..
         } = Kept::read(&self.login());
         if self.still && login.is_empty() {
             login = "bramble".into()

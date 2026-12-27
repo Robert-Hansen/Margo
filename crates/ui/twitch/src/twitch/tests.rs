@@ -470,7 +470,11 @@ fn messages_are_added_and_removed_in_the_settings() {
     testing::tap(&mut rt, "twitch-message-add");
     testing::tap(&mut rt, "twitch-forget-GG");
     let kept = Kept::read(&rt.state.work.config(id).unwrap().0);
+    assert_eq!(kept.goes_on, None);
+    testing::tap(&mut rt, "twitch-away/segment1");
+    let kept = Kept::read(&rt.state.work.config(id).unwrap().0);
     assert_eq!(kept.channel, "nova");
+    assert_eq!(kept.goes_on, Some(true));
     assert_eq!(kept.messages.last().unwrap(), "Drink some water!");
     assert!(!kept.messages.contains(&"GG".into()));
     assert!(rt.state.question.message.text.is_empty());
