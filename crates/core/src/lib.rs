@@ -22,6 +22,7 @@ pub mod screens;
 pub mod setup;
 pub mod startup;
 pub mod support;
+pub use margo_services_rain as rain;
 pub use margo_services_release as release;
 pub mod telemetry;
 #[cfg(any(test, feature = "testing"))]

@@ -68,10 +68,11 @@ pub fn idle() -> Duration {
 
 /// Look once a second, on the controller.
 pub fn watch(s: &mut Deck) {
-    // A ringing timer, a meeting and somebody at the door must be seen.
+    // A ringing timer, a meeting, rain and somebody at the door must be seen.
     s.strip.dim = (s.strip.forced || s.strip.tried() || s.strip.minutes > 0 && s.strip.due(idle()))
         && !timers::ringing(s)
         && calendar::alert(s).is_none()
+        && !rain::waits(s)
         && !unifi::waits(s)
 }
 

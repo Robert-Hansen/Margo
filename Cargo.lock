@@ -2140,6 +2140,7 @@ dependencies = [
  "margo-services-feeds",
  "margo-services-links",
  "margo-services-playback",
+ "margo-services-rain",
  "margo-services-release",
  "margo-services-support",
  "margo-services-timers",
@@ -2478,6 +2479,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-services-rain"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-log",
+ "margo-platform",
+ "margo-version",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "margo-services-release"
 version = "0.1.2"
 dependencies = [
@@ -2700,6 +2713,7 @@ dependencies = [
  "margo-ui-links",
  "margo-ui-music",
  "margo-ui-now-playing",
+ "margo-ui-rain",
  "margo-ui-tasks",
  "margo-ui-twitch",
  "margo-ui-unifi",
@@ -2916,6 +2930,16 @@ version = "0.1.2"
 dependencies = [
  "margo-ui-board",
  "rune",
+]
+
+[[package]]
+name = "margo-ui-rain"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
 ]
 
 [[package]]

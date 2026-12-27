@@ -1,0 +1,8 @@
+{
+  "properties": {
+    "meta": { "updated_at": "2026-12-27T17:42:12Z", "radar_coverage": "temporarily unavailable" },
+    "timeseries": [
+      { "time": "2026-12-27T17:45:00Z", "data": { "instant": { "details": { "air_temperature": 5.6 } } } }
+    ]
+  }
+}

@@ -239,7 +239,7 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         }
         if matches!(
             r.kind,
-            kinds::AIR | kinds::DAYLIGHT | kinds::WIND | kinds::TEMPERATURE
+            kinds::AIR | kinds::DAYLIGHT | kinds::WIND | kinds::TEMPERATURE | kinds::RAIN
         ) {
             rows.push(setting(
                 t!("weather-city"),
@@ -265,6 +265,8 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         } else if kinds::is_unifi(r.kind) {
             rows.push(connections::line(s, r.kind, k));
             rows.extend(unifi::settings(s, *r, k, layer))
+        } else if r.kind == kinds::RAIN {
+            rows.push(rain::source(s))
         } else if work::asks(r.kind) {
             rows.extend(work::settings(s, *r, w, k, layer));
         } else if r.kind == kinds::DICE && r.face == dice::PIPS {

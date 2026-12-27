@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "meta": { "updated_at": "2026-12-27T17:42:12Z", "radar_coverage": "ok" },
+    "timeseries": [
+      {
+        "time": "2026-12-27T17:45:00Z",
+        "data": {
+          "instant": { "details": { "air_temperature": 0.6, "precipitation_rate": 0.0 } },
+          "next_1_hours": { "summary": { "symbol_code": "lightsnow" }, "details": { "precipitation_amount": 0.7 } }
+        }
+      },
+      { "time": "2026-12-27T17:50:00Z", "data": { "instant": { "details": { "precipitation_rate": 0.0 } } } },
+      { "time": "2026-12-27T17:55:00Z", "data": { "instant": { "details": { "precipitation_rate": 1.2 } } } },
+      { "time": "2026-12-27T18:00:00Z", "data": { "instant": { "details": { "precipitation_rate": 2.4 } } } },
+      { "time": "2026-12-27T18:05:00Z", "data": { "instant": { "details": { "precipitation_rate": 0.4 } } } }
+    ]
+  }
+}
