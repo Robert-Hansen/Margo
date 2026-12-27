@@ -2086,6 +2086,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-connections-twitch"
+version = "0.1.1"
+dependencies = [
+ "margo-connections-base",
+ "rune",
+]
+
+[[package]]
 name = "margo-connections-youtube-music"
 version = "0.1.1"
 dependencies = [
@@ -2267,6 +2275,7 @@ version = "0.1.1"
 dependencies = [
  "base64",
  "margo-player-engine",
+ "margo-player-twitch",
  "reqwest",
  "serde_json",
  "sha2 0.11.3",
@@ -2281,6 +2290,18 @@ dependencies = [
  "reqwest",
  "rodio",
  "serde_json",
+]
+
+[[package]]
+name = "margo-player-twitch"
+version = "0.1.1"
+dependencies = [
+ "chrono",
+ "margo-player-engine",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tungstenite",
 ]
 
 [[package]]
@@ -2400,6 +2421,7 @@ version = "0.1.1"
 dependencies = [
  "margo-log",
  "margo-services-player",
+ "margo-services-twitch",
  "rune",
  "serde",
  "serde_json",
@@ -2455,6 +2477,16 @@ dependencies = [
  "chrono",
  "margo-platform",
  "serde",
+]
+
+[[package]]
+name = "margo-services-twitch"
+version = "0.1.1"
+dependencies = [
+ "margo-services-player",
+ "rune",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2627,6 +2659,7 @@ dependencies = [
  "margo-ui-music",
  "margo-ui-now-playing",
  "margo-ui-tasks",
+ "margo-ui-twitch",
  "rune",
  "rune-kit",
  "serde_json",
@@ -2683,6 +2716,7 @@ dependencies = [
  "margo-connections-home-assistant",
  "margo-connections-hue",
  "margo-connections-obs",
+ "margo-connections-twitch",
  "margo-connections-youtube-music",
  "margo-ui-profiles",
  "rune",
@@ -2906,6 +2940,18 @@ dependencies = [
  "rune-kit",
  "serde_json",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "margo-ui-twitch"
+version = "0.1.1"
+dependencies = [
+ "chrono",
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
+ "rune-text",
+ "serde_json",
 ]
 
 [[package]]
@@ -5798,6 +5844,9 @@ dependencies = [
  "httparse",
  "log",
  "rand 0.10.5",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-pki-types",
  "sha1 0.11.0",
  "thiserror 2.0.21",
 ]

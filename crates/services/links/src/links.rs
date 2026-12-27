@@ -88,10 +88,13 @@ pub struct Hub {
     /// What was removed, and when.
     pub leaving: Vec<(Service, Instant)>,
     /// Every order for the helper program.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub orders: Vec<Value>,
     pub studio: Studio,
     pub lamps: Lamps,
+    pub twitch: twitch::Twitch,
+    /// What the screens need of Twitch. None while it should not connect.
+    pub streams: Option<twitch::Wants>,
     pub note: Option<(Instant, String)>,
     pub busy: Option<Instant>,
     pub sure: Option<Instant>,
@@ -113,10 +116,10 @@ pub struct Hub {
     pub music: Option<bool>,
     /// The song that the display should play does not play.
     pub music_failed: bool,
-    /// What the log was last told about OBS and the lights.
-    pub told: [String; 2],
-    /// Which of the two were connected since Margo started.
-    pub met: [bool; 2],
+    /// What the log was last told about OBS, the lights and Twitch.
+    pub told: [String; 3],
+    /// Which of them were connected since Margo started.
+    pub met: [bool; 3],
     /// Whose lights they were when that was last known, as in `Lamps`.
     pub hue: Option<bool>,
 }
@@ -184,7 +187,8 @@ impl Hub {
             Some(s) if s.lights() => need[1] = self.open[1],
             _ => {}
         }
-        if need == [false; 2] && !self.leaves(|s| s == Service::Obs || s.lights()) {
+        let twitch = self.streams.is_some() || self.trying() == Some(Service::Twitch);
+        if need == [false; 2] && !twitch && !self.leaves(Service::helped) {
             self.stop();
             return;
         }
@@ -209,13 +213,15 @@ impl Hub {
             let op = if need[1] { "open" } else { "close" };
             self.send(json!({"to":"lights","op":op}));
         }
-        self.open = need
+        self.open = need;
+        self.tell_twitch()
     }
 
     /// Nobody needs the helper program now.
     fn stop(&mut self) {
         self.engine = None;
         self.launches = 0;
+        self.twitch.rest();
         // Buttons in folders must not think that somebody still listens.
         let [obs, lights] = std::mem::take(&mut self.open);
         if obs {
@@ -234,7 +240,8 @@ impl Hub {
         self.launches += 1;
         self.started = Some(Instant::now());
         self.engine = Engine::launch("connections", ["--links"]).ok();
-        self.open = [false; 2]
+        self.open = [false; 2];
+        self.twitch.wants = None
     }
 
     /// Starts the helper program now if it does not run, because somebody waits for it.
@@ -270,21 +277,31 @@ impl Hub {
             self.lamps.state = "stopped".into();
             self.log(LIGHTS, "stopped")
         }
+        if self.streams.is_some() {
+            self.twitch.state = "stopped".into();
+            self.log(kinds::TWITCH_LIVE, "stopped")
+        }
     }
 
-    /// Logs when OBS or the lights come or go, but not each try.
+    /// Logs when OBS, the lights or Twitch come or go, but not each try.
     fn log(&mut self, kind: usize, state: &str) {
-        let at = usize::from(kind == LIGHTS);
+        let at = match kind {
+            OBS => 0,
+            LIGHTS => 1,
+            _ => 2,
+        };
         self.met[at] |= state == "ready";
         let what = match state {
             "ready" => "is connected",
             "password" => "refuses the password",
+            "expired" => "wants a new sign-in",
             "closed" | "lost" | "stopped" if self.met[at] => "is gone",
             "closed" | "lost" | "stopped" => "does not answer",
             _ => return,
         };
         let name = match self.hue {
             _ if kind == OBS => "OBS",
+            _ if kind != LIGHTS => "Twitch",
             Some(true) => "Hue",
             Some(false) => "Home Assistant",
             None => "The light system",
@@ -304,12 +321,16 @@ impl Hub {
 
     /// Look once more for something that was given up.
     pub fn again(&mut self, kind: usize) {
-        if kind == OBS {
-            self.studio = Default::default()
+        if kinds::is_twitch(kind) {
+            self.twitch.wants = None;
+            self.twitch.state.clear()
+        } else if kind == OBS {
+            self.studio = Default::default();
+            self.open[0] = false
         } else {
-            self.lamps = Default::default()
+            self.lamps = Default::default();
+            self.open[1] = false
         }
-        self.open[usize::from(kind == LIGHTS)] = false;
         self.launches = 0;
         self.busy = Some(Instant::now())
     }
@@ -333,6 +354,7 @@ impl Hub {
             self.sure = None;
             news = true
         }
+        news |= self.twitch.tick();
         self.look();
         news
     }
@@ -345,10 +367,9 @@ impl Hub {
             }
             self.studio = Default::default();
             self.lamps = Default::default();
-            if self
-                .trying()
-                .is_some_and(|s| s == Service::Obs || s.lights())
-            {
+            self.twitch.wants = None;
+            self.twitch.state.clear();
+            if self.trying().is_some_and(Service::helped) {
                 self.fail(Fault::Part)
             }
             return;
@@ -377,6 +398,12 @@ impl Hub {
                 self.lamps = new
             }
         }
+        if let Some(new) = v.get("twitch") {
+            self.twitch.receive(new);
+            if let Some(state) = new["state"].as_str() {
+                self.log(kinds::TWITCH_LIVE, state)
+            }
+        }
         self.follow(v);
         for key in ["obs_note", "lights_note"] {
             if let Some(note) = v[key].as_str() {
@@ -391,7 +418,7 @@ impl Hub {
 
     pub fn send(&mut self, v: Value) {
         self.busy = Some(Instant::now());
-        #[cfg(test)]
+        #[cfg(any(test, feature = "testing"))]
         self.orders.push(v.clone());
         if let Some(e) = &mut self.engine
             && writeln!(e.input, "{v}").is_err()
@@ -401,7 +428,9 @@ impl Hub {
     }
 
     pub fn state(&self, kind: usize) -> (String, String) {
-        let (a, b) = if kind == OBS {
+        let (a, b) = if kinds::is_twitch(kind) {
+            streams::state(&self.twitch)
+        } else if kind == OBS {
             match self.studio.state.as_str() {
                 "ready" => (t!("common-connected"), self.host.as_str()),
                 "password" => (t!("obs-wrong-password"), t!("obs-enter-password")),
@@ -545,6 +574,7 @@ impl Hub {
                     lamp("Fan", false, true, None),
                 ],
             },
+            twitch: twitch::Twitch::sample(),
             ..Default::default()
         }
     }

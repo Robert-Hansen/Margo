@@ -282,6 +282,11 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
         kinds::COUNTER => instruments::Sessions::set_number(s, r.id, 7),
         kinds::DICE => instruments::Sessions::set_number(s, r.id, 304),
         kinds::COIN => instruments::Sessions::set_number(s, r.id, 0b110_1001_1101),
+        kinds::TWITCH_CHAT if r.mode == 1 => show("bramble", vec![]),
+        kinds::TWITCH_CHANNEL => show(
+            ["pixelfern", "kofi_plays"][usize::from(r.mode == 1)],
+            vec![],
+        ),
         kinds::NOTE => show("Order new cables before Friday", vec![]),
         calendar::KIND => show("https://example.com/a.ics", calendar::show()),
         clipboard::KIND => clipboard::show(s, r.id),

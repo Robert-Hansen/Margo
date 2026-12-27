@@ -90,3 +90,15 @@ player-no-account = YouTube Music åbnede uden en konto. Prøv igen.
 player-sign-in-timeout = Google svarede ikke i tide. Prøv at logge ind igen.
 player-no-sign-in-window = Kunne ikke åbne vinduet til login.
 player-sign-in-canceled = Login blev annulleret.
+
+## Twitch
+
+player-twitch-somebody = Nogen
+player-twitch-offline = Twitch svarer ikke
+player-twitch-not-allowed = Twitch tillader ikke dette for din kanal
+player-twitch-not-live = Virker kun, mens du er live
+player-twitch-too-soon = For tidligt. Prøv igen om lidt.
+player-twitch-refused = Twitch gjorde det ikke
+player-twitch-not-sent = Twitch sendte ikke beskeden
+player-twitch-clip = Klip lavet
+player-twitch-marker = Markør sat

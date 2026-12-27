@@ -146,7 +146,10 @@ pub fn insert(s: &mut Deck, d: &mut rune::Drag, k: usize) {
             ];
             let last = next.len() - 1;
             commit(s, next, last);
-            prefs::close(s)
+            // Whoever searched may want another one of what was found.
+            let search = std::mem::take(&mut s.search);
+            prefs::close(s);
+            s.search = search
         } else if inside {
             s.status = notices::check(t!("editor-make-space"))
         }

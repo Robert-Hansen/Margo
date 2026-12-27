@@ -82,9 +82,12 @@ pub fn uses(s: &Deck, service: Service) -> (usize, usize) {
         Service::Discord => (voice::KIND, "\"Discord"),
         Service::Calendar => (calendar::KIND, ""),
         Service::Music => (ytm::KIND, ""),
+        Service::Twitch => (kinds::TWITCH_LIVE, ""),
     };
     let uses = |r: &&layout::Widget| {
-        r.kind == kind || !action.is_empty() && folder::mentions(s, r, action)
+        r.kind == kind
+            || service == Service::Twitch && kinds::is_twitch(r.kind)
+            || !action.is_empty() && folder::mentions(s, r, action)
     };
     let widgets = s.layouts.iter().flatten().filter(uses).count();
     let scenes = s.scenes.scenes.iter();
@@ -257,6 +260,8 @@ pub fn page(s: &Deck, c: &'static dyn Connection, w: f32, k: &Kit) -> El {
     for (part, f) in [(Spot::Address, c.address()), (Spot::Secret, c.secret())] {
         form = form.children(f.map(|f| field(k, service, f, part, s, at(part))))
     }
+    let code = service == Service::Twitch && step == Some(Step::Authorize);
+    form = form.children(code.then(|| sign_in(s, k)));
     let mut press = row().w_full().center_y().flex_wrap().gap(12.);
     if let Some(busy) = busy {
         press = press
@@ -321,6 +326,31 @@ pub fn page(s: &Deck, c: &'static dyn Connection, w: f32, k: &Kit) -> El {
         .child(card)
         .children(has.then(|| removal(k, c, off)))
         .child(el().h(16.))
+}
+
+/// Only this site is opened, whatever the answer says.
+pub const TWITCH: &str = "https://www.twitch.tv/";
+
+/// The code to compare on the page of Twitch, and the way there.
+fn sign_in(s: &Deck, k: &Kit) -> El {
+    let (code, link) = {
+        let t = &s.links.lock().unwrap().twitch;
+        (t.code.clone(), t.link.clone())
+    };
+    let shown = rune::text(code)
+        .font(rune::TextStyle::new(30., 700.))
+        .color(ui(0.98))
+        .key("connection-code");
+    let open = link.starts_with(TWITCH).then(|| {
+        button(k, "connection-open", t!("connections-twitch-open"), true)
+            .on_press(move |_: &mut Deck| platform::open_link(&link))
+    });
+    col()
+        .w_full()
+        .gap(10.)
+        .child(muted(t!("connections-twitch-code")))
+        .child(shown)
+        .child(row().children(open))
 }
 
 /// Only the overlay can forget what it knows about its services.

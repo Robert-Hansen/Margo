@@ -118,6 +118,23 @@ connections-obs-refused-help = OBS refused this password. Copy it again from Sho
 connections-obs-lost = OBS does not answer
 connections-obs-lost-help = Check that OBS is open and that its WebSocket server is on.
 
+## Twitch
+
+connections-twitch-about = See who is live, read chats and run your own stream.
+connections-twitch-words = stream chat live raid poll ads clip
+connections-twitch-step1 = Press Connect here. A code shows up.
+connections-twitch-step2 = Open the page of Twitch and sign in there.
+connections-twitch-step3 = Check that the code is the same, then choose Authorize.
+connections-twitch-busy = Waiting for you on Twitch
+connections-twitch-code = Twitch asks for this code:
+connections-twitch-open = Open Twitch
+connections-twitch-app = This version cannot sign in to Twitch
+connections-twitch-app-help = It was built without the number that Twitch gives to apps. The document about connections says how to get one.
+connections-twitch-denied = Twitch did not give permission
+connections-twitch-denied-help = Press Connect again and choose Authorize on the page of Twitch.
+connections-twitch-late = The code is too old
+connections-twitch-late-help = Press Connect again to get a new one.
+
 ## Philips Hue and Home Assistant
 
 connections-lights-about = Switch and dim your lights.

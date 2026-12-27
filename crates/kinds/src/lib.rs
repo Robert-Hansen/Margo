@@ -107,6 +107,14 @@ kinds! {
     ONE_APP = 94,
     STUCK = 95,
     APP_ICONS = 96,
+    TWITCH_LIVE = 97,
+    TWITCH_CHAT = 98,
+    TWITCH_CHANNEL = 99,
+    TWITCH_STREAM = 100,
+    TWITCH_EVENTS = 101,
+    TWITCH_ASK = 102,
+    TWITCH_ADS = 103,
+    TWITCH_RAID = 104,
 }
 
 /// The widget with a name such as `now-playing`.
@@ -128,6 +136,11 @@ pub fn is_sensors(kind: usize) -> bool {
 /// Shows a file of the person: a picture, a video or a folder with pictures.
 pub fn is_picture(kind: usize) -> bool {
     matches!(kind, IMAGE | SLIDESHOW)
+}
+
+/// Shows something from Twitch.
+pub fn is_twitch(kind: usize) -> bool {
+    matches!(kind, TWITCH_LIVE..=TWITCH_RAID)
 }
 
 /// Can be drawn as any chart.
