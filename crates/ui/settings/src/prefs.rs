@@ -29,6 +29,12 @@ const GROUPS: [(&str, &[Page]); 4] = [
                 id!("prefs-appearance-words"),
             ),
             (
+                GALLERY,
+                id!("prefs-others"),
+                "compass",
+                id!("prefs-others-words"),
+            ),
+            (
                 SAVERS,
                 id!("savers-screensaver"),
                 "moon",
@@ -109,6 +115,13 @@ fn pages() -> impl Iterator<Item = &'static Page> {
     listed.chain(std::iter::once(&LIBRARY))
 }
 
+/// The pages with settings. Widgets and lines of the log are none, and have their own search.
+pub fn searched() -> impl Iterator<Item = usize> {
+    pages()
+        .map(|p| p.0)
+        .filter(|id| ![WIDGETS, LOG].contains(id))
+}
+
 /// Name and symbol of a page.
 pub fn page_name(id: usize) -> (&'static str, &'static str) {
     let page = pages().find(|p| p.0 == id);
@@ -137,6 +150,7 @@ pub fn go(s: &mut Deck, id: usize) {
     s.panel = id;
     // The other profiles too.
     backup_ui::settle(s);
+    others::settle(s);
     // The log is there with the first picture, and gone when its page is.
     support::poll(s);
 }
@@ -160,8 +174,7 @@ pub fn entries(s: &Deck, k: &Kit, w: f32, h: f32) -> Vec<finder::Entry> {
                 key: String::new(),
             },
         });
-        // Widgets and lines of the log are no settings, and have their own search.
-        if id != WIDGETS && id != LOG {
+        if searched().any(|page| page == id) {
             all.extend(finder::read(id, &root(id), || {
                 content(s, k, id, w, h, &mut Vec::new())
             }))
@@ -178,7 +191,7 @@ fn page(s: &Deck) -> usize {
 /// One page in the list, with what needs attention at its end.
 fn entry(s: &Deck, id: usize, name: &'static str, glyph: &str, on: bool) -> El {
     let c = ui(if on { 0.98 } else { 0.81 });
-    let line = row().w_full().h(38.).center_y().gap(12.).px(12.);
+    let line = row().w_full().h(35.).center_y().gap(12.).px(12.);
     // Otherwise the search would have the keyboard from the start, with a blinking caret.
     let line = if on { line.autofocus() } else { line };
     let news = id == UPDATES && s.release.available().is_some();
@@ -363,6 +376,7 @@ fn content(s: &Deck, k: &Kit, page: usize, w: f32, h: f32, layer: &mut Vec<El>) 
         CONNECTIONS => connections::panel(s, w, k).h_full(),
         PROFILES => automation::page(s, w, k, layer),
         SHORTCUTS => shortcuts::page(s, w, k),
+        GALLERY => others::page(s, w, k),
         BACKUP => backup_ui::page(s, w, h, k),
         LOG => margo_ui_support::log_page(s, w, h, k),
         UPDATES => release_ui::page(s, w, k),

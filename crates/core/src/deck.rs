@@ -30,6 +30,7 @@ pub struct Deck {
     pub remove: Option<usize>,
     pub screen_hover: Option<usize>,
     pub backup: backup::Form,
+    pub others: others::Form,
     pub search: rune::TextEdit,
     pub finder: finder::Finder,
     pub work: work::Work,
@@ -208,6 +209,7 @@ fn load(profile: u64, used: bool) -> Deck {
         remove: None,
         screen_hover: None,
         backup: Default::default(),
+        others: Default::default(),
         search: rune::TextEdit::new(""),
         finder: Default::default(),
         arrows: Default::default(),
@@ -673,7 +675,8 @@ impl Swipe {
 }
 
 // Every number from 2 up to `SETUP` is a screen.
-pub const SETUP: usize = usize::MAX - 11;
+pub const SETUP: usize = usize::MAX - 12;
+pub const GALLERY: usize = usize::MAX - 11;
 pub const SAVERS: usize = usize::MAX - 10;
 pub const SHORTCUTS: usize = usize::MAX - 9;
 pub const UPDATES: usize = usize::MAX - 8;

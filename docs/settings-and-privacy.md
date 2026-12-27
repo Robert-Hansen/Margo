@@ -35,7 +35,9 @@ Keep a backup of everything to yourself. It contains file paths, notes, and priv
 
 ## Share a screen
 
-Right-click a screen and choose **Export screen**, or choose several under **Preferences › Backup › Only some screens**. File paths, history, calendar links and shortcuts are left out.
+Right-click a screen and choose **Export screen**, or choose several under **Preferences › Backup › Only some screens**. File paths, history, calendar links and shortcuts are left out. The names of your profile, your screen and your buttons are in the file.
+
+[Screens from others](getting-started.md#start-from-a-screen-that-somebody-else-made) are such files. Margo throws away what does not belong in one, such as addresses, before it shows a screen.
 
 ## What goes online
 
@@ -57,6 +59,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | Discord | The Discord app on your computer, and Discord for pictures, once you added it |
 | Twitch | Twitch, once you added it |
 | UniFi | The console in your network, once you added it. When nothing comes in from the internet, Margo checks whether `www.ui.com` can be reached |
+| Screens from others | GitHub, when you open that page |
 | Updates, once a day | GitHub. Turn it off in **Preferences › Updates** |
 
 ## What stays on your computer

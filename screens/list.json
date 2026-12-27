@@ -1,0 +1,56 @@
+[
+  {
+    "file": "sim-racing",
+    "group": "gaming",
+    "name": { "en-US": "Sim racing", "da-DK": "Simracing" },
+    "about": {
+      "en-US": "Gear, speed and lap times while you drive, with your music and voice channel beside them.",
+      "da-DK": "Gear, fart og omgangstider, mens du kører, med din musik og talekanal ved siden af."
+    }
+  },
+  {
+    "file": "home-office",
+    "group": "work",
+    "name": { "en-US": "Home office", "da-DK": "Hjemmekontor" },
+    "about": {
+      "en-US": "Your next meetings, a focus timer and a list for the day. One button mutes your microphone.",
+      "da-DK": "Dine næste møder, en fokustimer og en liste til dagen. Én knap slår din mikrofon fra."
+    }
+  },
+  {
+    "file": "kitchen",
+    "group": "home",
+    "name": { "en-US": "Kitchen", "da-DK": "Køkken" },
+    "about": {
+      "en-US": "Large timers for the oven and the pasta, the rain ahead, music and the lights.",
+      "da-DK": "Store timere til ovnen og pastaen, regnen på vej, musik og lyset."
+    }
+  },
+  {
+    "file": "quiet-pc",
+    "group": "home",
+    "name": { "en-US": "Quiet PC", "da-DK": "Stille pc" },
+    "about": {
+      "en-US": "Shows what makes the fans spin up: temperatures, and which apps use the most.",
+      "da-DK": "Viser, hvad der får blæserne op i fart: temperaturer, og hvilke apps der bruger mest."
+    }
+  },
+  {
+    "file": "render-farm",
+    "group": "work",
+    "name": { "en-US": "Render farm", "da-DK": "Rendering" },
+    "about": {
+      "en-US": "For long renders and builds: how hard the computer works, what works the most, and a timer.",
+      "da-DK": "Til lange renderinger og builds: hvor hårdt computeren arbejder, hvad der arbejder mest, og en timer."
+    }
+  },
+  {
+    "file": "stream-night",
+    "group": "streaming",
+    "name": { "en-US": "Stream night", "da-DK": "Streamaften" },
+    "about": {
+      "en-US": "Chat, viewers and events on one side, OBS and your voice channel on the other. Four buttons for what you do most.",
+      "da-DK": "Chat, seere og hændelser på den ene side, OBS og din talekanal på den anden. Fire knapper til det, du gør mest."
+    }
+  }
+]

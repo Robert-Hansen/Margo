@@ -27,6 +27,19 @@ The display can also stand upright. Turn it in the settings of your system, and 
 
 On a small or strongly scaled screen the window gets smaller as a whole, so nothing is cut off.
 
+## Start from a screen that somebody else made
+
+<img src="pictures/screens-from-others.png" alt="Screens from others in Preferences: sim racing, home office, kitchen, quiet PC, render farm and stream night" width="100%">
+
+**Preferences › Screens from others** shows screens that people shared. An empty screen leads there too.
+
+- Under each one is what you have to connect first. The contents in the pictures are made up.
+- **Try on the display** shows it on your display at once. Then keep it, or remove it again.
+- **Add to my screens** puts it behind your other screens.
+- Buttons that press keys or open apps come empty. You set them up yourself.
+
+You need no account to use them. To share one of yours, see [Contributing](../CONTRIBUTING.md#share-a-screen).
+
 ## Add and arrange widgets
 
 <img src="pictures/arrange.gif" alt="A widget is dragged to another place" width="100%">

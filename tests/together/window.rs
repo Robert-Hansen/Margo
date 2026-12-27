@@ -117,6 +117,7 @@ fn every_page_of_preferences_opens_and_closes() {
         ("connections", CONNECTIONS),
         ("automation", PROFILES),
         ("backup", BACKUP),
+        ("others", GALLERY),
         ("log", LOG),
     ] {
         reach(&mut rt, &format!("prefs-{key}"));

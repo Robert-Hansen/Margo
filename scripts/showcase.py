@@ -87,6 +87,7 @@ STILLS = {
     "library": "library",
     "theme-picker": "show-themes",
     "automation": "automation",
+    "screens-from-others": "others",
     "equalizer": "music-equalizer",
     "log": "prefs-log",
     "report": "prefs-report",

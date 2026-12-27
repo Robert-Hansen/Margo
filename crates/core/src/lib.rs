@@ -17,6 +17,7 @@ pub mod lag;
 pub mod layout;
 pub mod needs;
 pub mod notices;
+pub mod others;
 pub mod output;
 pub mod own;
 pub mod playback;

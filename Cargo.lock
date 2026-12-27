@@ -2185,6 +2185,7 @@ dependencies = [
  "margo-services-lag",
  "margo-services-links",
  "margo-services-messages",
+ "margo-services-others",
  "margo-services-own",
  "margo-services-playback",
  "margo-services-power",
@@ -2565,6 +2566,17 @@ name = "margo-services-messages"
 version = "0.1.2"
 dependencies = [
  "windows 0.62.2",
+]
+
+[[package]]
+name = "margo-services-others"
+version = "0.1.2"
+dependencies = [
+ "margo-log",
+ "margo-platform",
+ "margo-version",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3113,6 +3125,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-ui-others"
+version = "0.1.2"
+dependencies = [
+ "margo-connections-base",
+ "margo-ui-connections",
+ "margo-ui-profiles",
+ "margo-version",
+ "rune",
+ "rune-kit",
+ "serde_json",
+]
+
+[[package]]
 name = "margo-ui-own"
 version = "0.1.2"
 dependencies = [
@@ -3191,6 +3216,7 @@ dependencies = [
  "chrono",
  "margo-ui-backup",
  "margo-ui-connections",
+ "margo-ui-others",
  "margo-ui-profiles",
  "margo-ui-release",
  "margo-ui-support",

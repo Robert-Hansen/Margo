@@ -64,6 +64,7 @@ margo-services-agents = { path = "crates/services/agents" }
 margo-services-calendar = { path = "crates/services/calendar" }
 margo-services-calls = { path = "crates/services/calls" }
 margo-services-lag = { path = "crates/services/lag" }
+margo-services-others = { path = "crates/services/others" }
 margo-services-power = { path = "crates/services/power" }
 margo-services-race = { path = "crates/services/race" }
 margo-services-own = { path = "crates/services/own" }
@@ -129,6 +130,7 @@ margo-connections-obs = { path = "crates/connections/obs" }
 margo-connections-twitch = { path = "crates/connections/twitch" }
 margo-connections-unifi = { path = "crates/connections/unifi" }
 margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
+margo-ui-others = { path = "crates/ui/others" }
 margo-ui-connections = { path = "crates/ui/connections" }
 margo-ui-lag = { path = "crates/ui/lag" }
 margo-ui-power = { path = "crates/ui/power" }

@@ -515,7 +515,10 @@ pub fn open(s: &mut Deck, path: &Path) {
     s.backup.undo = None
 }
 
-pub fn opened(name: String, file: Result<File, backup::Wrong>) -> Opened {
+pub fn opened(name: String, mut file: Result<File, backup::Wrong>) -> Opened {
+    for part in file.iter_mut().flat_map(|f| &mut f.profiles) {
+        empty_buttons(&mut part.content)
+    }
     let mut o = Opened {
         name,
         file,
@@ -538,6 +541,18 @@ pub fn opened(name: String, file: Result<File, backup::Wrong>) -> Opened {
         o.lost = lost(file)
     }
     o
+}
+
+/// Takes the apps, shortcuts and channels away from buttons. Already drawing the symbol of an app
+/// would touch the path that a stranger wrote into the file.
+fn empty_buttons(content: &mut Backup) {
+    let buttons = content.layouts.iter().flatten();
+    for r in buttons.filter(|r| folder::holds(r.kind)) {
+        if let Some(config) = content.configs.get_mut(r.id.to_string()) {
+            let raw = config[0].as_str().map(folder::portable);
+            *config = raw.map_or(serde_json::Value::Null, |raw| serde_json::json!([raw, 0]))
+        }
+    }
 }
 
 /// Empties a profile that something else takes the place of.
