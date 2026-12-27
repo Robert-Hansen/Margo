@@ -122,6 +122,7 @@ widgets-power-about = What power costs now, and the cheapest time to start the d
 widgets-house-about = Heating, locks, blinds, lights and scenes from Home Assistant, by room.
 widgets-messages-about = Read what other programs tell you, such as a chat or your mail.
 widgets-lag-about = Why a game or a call stutters: your WiFi, your provider or the server at the other end.
+widgets-race-about = Your lap against your best one, gear, speed, tyres and fuel, from F1 25.
 
 ## Names
 
@@ -221,6 +222,7 @@ widgets-power = Power price
 widgets-house = Whole home
 widgets-messages = Messages
 widgets-lag = Is it me or them?
+widgets-race = Racing
 
 ## What each widget asks for
 

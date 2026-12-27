@@ -2186,6 +2186,7 @@ dependencies = [
  "margo-services-messages",
  "margo-services-playback",
  "margo-services-power",
+ "margo-services-race",
  "margo-services-rain",
  "margo-services-release",
  "margo-services-support",
@@ -2577,6 +2578,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-services-race"
+version = "0.1.2"
+dependencies = [
+ "margo-log",
+ "margo-platform",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "margo-services-rain"
 version = "0.1.2"
 dependencies = [
@@ -2826,6 +2837,7 @@ dependencies = [
  "margo-ui-music",
  "margo-ui-now-playing",
  "margo-ui-power",
+ "margo-ui-race",
  "margo-ui-rain",
  "margo-ui-tasks",
  "margo-ui-twitch",
@@ -3084,6 +3096,15 @@ version = "0.1.2"
 dependencies = [
  "margo-ui-board",
  "rune",
+]
+
+[[package]]
+name = "margo-ui-race"
+version = "0.1.2"
+dependencies = [
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
 ]
 
 [[package]]

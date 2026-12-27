@@ -79,6 +79,7 @@ pub fn base_limits(kind: usize) -> [i32; 4] {
         kinds::RAIN | kinds::POWER | kinds::LAG => [6, 4, 48, 12],
         kinds::AGENTS | kinds::MESSAGES => [7, 5, 48, 12],
         kinds::HOUSE => [6, 4, 48, 12],
+        kinds::RACE => [6, 6, 48, 12],
         _ => [0; 4],
     }
 }
@@ -733,7 +734,7 @@ pub fn fresh_id() -> u64 {
     .fetch_add(1, Ordering::Relaxed)
 }
 
-pub const DETAILS: [&str; 121] = [
+pub const DETAILS: [&str; 122] = [
     id!("widgets-clock-about"),
     id!("widgets-processor-about"),
     id!("widgets-memory-about"),
@@ -855,6 +856,7 @@ pub const DETAILS: [&str; 121] = [
     id!("widgets-house-about"),
     id!("widgets-messages-about"),
     id!("widgets-lag-about"),
+    id!("widgets-race-about"),
 ];
 
 #[derive(Clone, Copy)]

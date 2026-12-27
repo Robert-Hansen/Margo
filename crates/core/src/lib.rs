@@ -20,6 +20,7 @@ pub mod output;
 pub mod playback;
 pub mod power;
 pub mod profiles;
+pub mod race;
 pub mod screens;
 pub mod setup;
 pub mod startup;

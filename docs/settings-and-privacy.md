@@ -68,6 +68,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - Messages of other programs, once you turned that widget on. Margo reads them from the notifications of Windows, only while the widget is in view. They stay in memory, are never written to a file or the log, and are never sent anywhere. Margo forgets them when you turn the widget off or remove it, and when it closes. Pictures of the editor show made-up ones.
 - What you chose for the power price, and the reminders you set there, in `power.json`.
 - The server you typed for “Is it me or them?”, in `lag.json`. What was measured stays in memory.
+- What you chose for races, in `race.json`. The race itself stays in memory. While the racing widget is in view, Margo listens to one port. Only programs on this computer can reach it, unless you say that the game runs on something else.
 - Your Google sign-in, in `music-login` and the password store of your system. **Sign out** erases it.
 
 Never share `music-login`.

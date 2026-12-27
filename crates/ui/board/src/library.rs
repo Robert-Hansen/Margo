@@ -167,6 +167,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::SENSOR_LIST,
             kinds::GAME,
             kinds::LAG,
+            kinds::RACE,
             kinds::BATTERIES,
             kinds::RESOURCES,
             kinds::PROCESSOR,

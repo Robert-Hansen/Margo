@@ -122,6 +122,7 @@ widgets-power-about = Hvad strømmen koster nu, og det billigste tidspunkt at st
 widgets-house-about = Varme, låse, persienner, lys og scener fra Home Assistant, rum for rum.
 widgets-messages-about = Læs, hvad andre programmer fortæller dig, såsom en chat eller din mail.
 widgets-lag-about = Hvorfor et spil eller et opkald hakker: din WiFi, din udbyder eller serveren i den anden ende.
+widgets-race-about = Din omgang mod din bedste, gear, fart, dæk og brændstof fra F1 25.
 
 ## Names
 
@@ -221,6 +222,7 @@ widgets-power = Strømpris
 widgets-house = Hele hjemmet
 widgets-messages = Beskeder
 widgets-lag = Er det mig eller dem?
+widgets-race = Racerløb
 
 ## What each widget asks for
 

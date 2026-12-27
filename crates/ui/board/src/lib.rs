@@ -30,6 +30,7 @@ pub mod pack;
 pub mod playback;
 pub mod power;
 pub mod prefs;
+pub mod race;
 pub mod rain;
 pub mod scenes;
 pub mod screens;
