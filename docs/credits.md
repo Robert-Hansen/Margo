@@ -20,6 +20,7 @@ All licenses in full are in **Preferences › About › Open source licenses**, 
 | Data | Source |
 | --- | --- |
 | Weather | [Open-Meteo](https://open-meteo.com), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Rain in the Nordics | [MET Norway](https://api.met.no), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Air quality | [CAMS](https://atmosphere.copernicus.eu) through Open-Meteo |
 | Lyrics | [LRCLIB](https://lrclib.net) |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) |

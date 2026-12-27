@@ -66,6 +66,7 @@ pub struct Deck {
     /// The timer that is being edited.
     pub timer: usize,
     pub bells: timers::Shared,
+    pub rain: rain::Shared,
     pub links: links::Shared,
     pub link_form: links::Form,
     pub scenes: scenes::State,
@@ -235,6 +236,7 @@ fn load(profile: u64, used: bool) -> Deck {
         strip: strip::Strip::load(),
         timer: 0,
         bells: Default::default(),
+        rain: Default::default(),
         links: Default::default(),
         link_form: Default::default(),
         scenes: scenes::State::load(),

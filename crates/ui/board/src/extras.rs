@@ -161,6 +161,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         ytm::lines::KIND => ytm::lines::tile(s, w, h, preview),
         kinds::TWITCH_LIVE..=kinds::TWITCH_RAID => twitch::draw(s, item, w, h, preview),
         kinds::UNIFI_INTERNET..=kinds::UNIFI_DEVICES => unifi::draw(s, item, w, h, preview),
+        kinds::RAIN => rain::draw(s, item, w, h, preview),
         kinds::THREADS..=kinds::BATTERY => instruments::draw(s, item, w, h, preview),
         kinds::NOTIFICATIONS => {
             let b = card.child(icons::symbol("notes", 66. * u, c));

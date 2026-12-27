@@ -128,6 +128,10 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 
 Weather, Temperature, Wind, Air quality and Daylight. Set your place in the settings of any of them.
 
+<img src="pictures/rain.png" alt="Dry for 25 minutes, a graph of the rain in the next two hours, and the hours after" width="100%">
+
+**Rain ahead** says for how long it stays dry, or how long the rain lasts, with a graph of the next two hours and the hours after. Smaller sizes leave out the hours first, then the graph. **Tell me before it rains** shows a card ten minutes before, or five if the rain is closer than that. Touch it again to take it back. Margo has to be running, but the reminder is still there after a restart. The forecast comes from MET Norway in the Nordics and from Open-Meteo everywhere else.
+
 ## Online data
 
 <img src="pictures/online.gif" alt="A stock, a cryptocurrency, an exchange rate, news, a repository and downloads on a departure board" width="100%">

@@ -116,6 +116,7 @@ widgets-unifi-cameras-about = Your UniFi cameras. Touch one to see it large.
 widgets-unifi-home-about = Who is home, by their phones on your WiFi.
 widgets-unifi-rooms-about = Open doors, temperatures and water, from your UniFi sensors.
 widgets-unifi-devices-about = Everything on your network: where it is and how fast. Block a device or disconnect it.
+widgets-rain-about = When rain begins or ends, and a reminder before it.
 
 ## Names
 
@@ -209,6 +210,7 @@ widgets-unifi-cameras = Cameras
 widgets-unifi-home = Who is home
 widgets-unifi-rooms = Doors and rooms
 widgets-unifi-devices = Devices
+widgets-rain = Rain ahead
 
 ## What each widget asks for
 

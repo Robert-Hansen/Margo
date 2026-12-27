@@ -64,3 +64,73 @@ weather-no-forecast = Forecast unavailable
 
 weather-unavailable = Weather unavailable
 weather-wind-in = { $city } · Wind
+
+## Rain in the next two hours
+
+weather-dry-for = Dry for
+# $kind is rain or snow. A number and its unit stand below: "Rain for 40 min".
+weather-rain-for =
+    { $kind ->
+        [snow] Snow for
+       *[rain] Rain for
+    }
+weather-rain-minutes = min
+# It stands after a large 2.
+weather-rain-hours = hours
+# $peak is the time when it rains most, or none.
+weather-rain-then =
+    { $kind ->
+        [snow] Then snow
+       *[rain] Then rain
+    } until { $time }{ $peak ->
+        [none] .
+       *[other] , heaviest at { $peak }.
+    }
+weather-rain-past =
+    { $kind ->
+        [snow] Then snow
+       *[rain] Then rain
+    } until after { $time }{ $peak ->
+        [none] .
+       *[other] , heaviest at { $peak }.
+    }
+weather-rain-none =
+    { $kind ->
+        [snow] No snow
+       *[rain] No rain
+    } before { $time }.
+weather-rain-stops =
+    It stops at { $time }{ $peak ->
+        [none] .
+       *[other] , heaviest at { $peak }.
+    }
+weather-rain-goes-on =
+    It goes on after { $time }{ $peak ->
+        [none] .
+       *[other] , heaviest at { $peak }.
+    }
+weather-rain-graph = Rain in the next two hours
+# How hard it rains, beside two lines of the graph.
+weather-rain-light = light
+weather-rain-heavy = heavy
+weather-rain-dry = dry
+weather-rain-mm = { $amount } mm
+weather-rain-no-place = Choose your city in the settings of this widget.
+weather-rain-silent = The weather services do not answer. Margo keeps trying.
+weather-rain-tell = Tell me before it rains
+weather-rain-tells-at = Margo tells you at { $time }
+weather-rain-tells = Margo tells you before it rains
+# On the card that tells it.
+weather-rain-in =
+    { $kind ->
+        [snow] Snow in { $count } min
+       *[rain] Rain in { $count } min
+    }
+weather-rain-now =
+    { $kind ->
+        [snow] It snows now
+       *[rain] It rains now
+    }
+weather-rain-missed = It was going to rain in { $city } at { $time }. Margo was not there to tell you.
+weather-rain-source = Forecast from
+weather-rain-source-help = MET Norway in the Nordics, Open-Meteo everywhere else and for the hours after. Times are those of your computer.

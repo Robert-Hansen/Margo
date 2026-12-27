@@ -61,6 +61,7 @@ margo-sensors-hardware = { path = "crates/sensors/hardware" }
 margo-sensors-tasks = { path = "crates/sensors/tasks" }
 margo-services-calendar = { path = "crates/services/calendar" }
 margo-services-calls = { path = "crates/services/calls" }
+margo-services-rain = { path = "crates/services/rain" }
 margo-services-release = { path = "crates/services/release" }
 margo-services-feeds = { path = "crates/services/feeds" }
 margo-services-links = { path = "crates/services/links" }
@@ -117,6 +118,7 @@ margo-connections-unifi = { path = "crates/connections/unifi" }
 margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
 margo-ui-connections = { path = "crates/ui/connections" }
 margo-ui-quick = { path = "crates/ui/quick" }
+margo-ui-rain = { path = "crates/ui/rain" }
 margo-ui-release = { path = "crates/ui/release" }
 margo-ui-support = { path = "crates/ui/support" }
 margo-ui-tasks = { path = "crates/ui/tasks" }

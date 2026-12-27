@@ -64,6 +64,7 @@ pub fn activate(s: &mut Deck, i: usize) {
     // The display holds on to its copies of these.
     next.music_delay = s.music_delay.clone();
     next.bells = s.bells.clone();
+    next.rain = s.rain.clone();
     next.links = s.links.clone();
     next.link_form = std::mem::take(&mut s.link_form);
     next.backup = std::mem::take(&mut s.backup);

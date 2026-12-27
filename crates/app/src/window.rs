@@ -115,6 +115,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         s.last = Instant::now();
         instruments::rollover(s);
         timers::tick(s);
+        rain::watch(s, tx.window_visible());
         strip::watch(s);
         clipboard::watch(s);
         logo::follow(s);
@@ -298,6 +299,9 @@ pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
         root = root.child(card)
     }
     if let Some(card) = unifi::card(s, w, h) {
+        root = root.child(card)
+    }
+    if let Some(card) = rain::card(s, w, h) {
         root = root.child(card)
     }
     if let Some(card) = timers::card(s, w, h) {
@@ -722,6 +726,7 @@ pub fn run() {
         setup::listen(&mut state, app.handle());
         d.music_delay = state.music_delay.clone();
         d.bells = state.bells.clone();
+        d.rain = state.rain.clone();
         d.links = state.links.clone();
         let handle = app.overlay(
             OverlaySpec::new(OUTPUT_NAME, (1600., 450.), overlay)

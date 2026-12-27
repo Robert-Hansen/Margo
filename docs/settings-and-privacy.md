@@ -44,6 +44,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | Feature | Talks to |
 | --- | --- |
 | Weather, air, place search | Open-Meteo |
+| Rain ahead | Open-Meteo, and MET Norway in the Nordics |
 | YouTube Music | YouTube, Google sign-in |
 | Lyrics | LRCLIB, YouTube Music |
 | Stock, Crypto, Exchange rate | Yahoo Finance, Coinbase, Frankfurter |

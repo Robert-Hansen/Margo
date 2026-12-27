@@ -38,6 +38,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         &[
             kinds::CLOCK_FACE,
             kinds::WEATHER,
+            kinds::RAIN,
             kinds::EVENTS,
             kinds::MIXER,
             kinds::TIMERS,
@@ -204,6 +205,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-weather"),
         &[
             kinds::WEATHER,
+            kinds::RAIN,
             kinds::TEMPERATURE,
             kinds::DAYLIGHT,
             kinds::WIND,
@@ -218,6 +220,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::CRYPTO,
             kinds::EXCHANGE,
             kinds::WEATHER,
+            kinds::RAIN,
             kinds::EVENTS,
             kinds::TWITCH_LIVE,
             kinds::TWITCH_CHANNEL,
