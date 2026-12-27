@@ -65,11 +65,26 @@ fn sensors_fit_from_one_to_four() {
             let mut s = init();
             let mut item = layout::placed(kinds::SENSORS, 0, 0, w, h);
             item.mode = mode;
-            s.layouts[0] = vec![item];
+            s.layouts = vec![vec![item], vec![], vec![]];
             s.looks.insert(s.names[0], theme);
             let mut rt = rune::Runtime::new(s, overlay, (2560., 720.), rune::Env::new(true, 1.));
             rt.frame(0.);
             rt.frame(0.1);
+            let [x, y, w, h] = rt.presented("widget0").unwrap().0;
+            let shown = rt
+                .elements()
+                .into_iter()
+                .filter(|e| e.path.contains("widget0/"));
+            for e in shown.filter(|e| e.text.as_ref().is_some_and(|t| !t.is_empty())) {
+                let [a, b, c, d] = e.rect;
+                assert!(
+                    a > x - 1.5 && b > y - 1.5 && a + c < x + w + 1.5 && b + d < y + h + 1.5,
+                    "{theme:?} {mode}: {:?} at {:?} in {:?}",
+                    e.text,
+                    e.rect,
+                    [x, y, w, h]
+                );
+            }
         }
     }
 }

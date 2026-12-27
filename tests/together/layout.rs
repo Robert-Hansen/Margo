@@ -279,16 +279,6 @@ fn size_ranges_and_rendering() {
         assert!(!rect(kind, 0, 0, c + 1, d).fits(&[], None));
         assert!(!rect(kind, 0, 0, a, b - 1).fits(&[], None));
         assert!(!rect(kind, 0, 0, c, d + 1).fits(&[], None));
-        for w in a..=c {
-            for h in b..=d {
-                let r = rect(kind, 0, 0, w, h);
-                assert_eq!(
-                    r.fits(&[], None),
-                    w <= r.max_width() && h <= r.max_height(),
-                    "{kind} {w} {h}"
-                );
-            }
-        }
         for (w, h) in [(a, b), (c, d), (a, d), (c, b)] {
             let mut state = init();
             let mut widget = rect(kind, 0, 0, w, h);

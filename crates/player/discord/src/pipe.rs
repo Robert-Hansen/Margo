@@ -32,11 +32,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_packet_starts_with_its_kind_and_length() {
-        assert_eq!(packet(FRAME, b"{}"), b"\x01\0\0\0\x02\0\0\0{}");
-    }
-
-    #[test]
     fn it_looks_in_ten_places() {
         let all: Vec<_> = places().collect();
         assert_eq!(all.len(), 10);

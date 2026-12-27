@@ -10,7 +10,7 @@ const PICTURE: [u32; 2] = [640, 360];
 /// Consoles take about ten questions a second.
 const STILLS: usize = 4;
 
-const FLOW: Duration = Duration::from_secs(5);
+pub const FLOW: Duration = Duration::from_secs(5);
 const STILL: Duration = Duration::from_secs(3);
 const OFTEN: Duration = Duration::from_secs(10);
 const CLIENTS: Duration = Duration::from_secs(15);
@@ -79,7 +79,7 @@ impl Worker {
             }
             let (done, wait) = match what {
                 "gear" => (self.read_gear(&api), OFTEN),
-                "flow" => (self.read_flow(&api), FLOW),
+                "flow" => (self.read_flow(&api), self.ways.flow),
                 "clients" => (self.read_clients(&api), CLIENTS),
                 "traffic" => (self.read_traffic(&api), CLIENTS),
                 "uplinks" => (self.read_uplinks(&api), SELDOM),

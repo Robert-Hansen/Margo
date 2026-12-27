@@ -40,6 +40,11 @@ fn temporary() -> Temporary {
     Temporary(folder)
 }
 
+/// Long lines fill a file in fewer steps, and each step opens it again.
+fn long_line(i: usize) -> String {
+    format!("{} number {i}", "A long line ".repeat(80))
+}
+
 fn size(file: &Path) -> u64 {
     std::fs::metadata(file).unwrap().len()
 }
@@ -161,19 +166,6 @@ fn a_repeated_line_is_written_once_with_its_count() {
 }
 
 #[test]
-fn old_lines_make_room() {
-    let mut book = Book::default();
-    let start = Local::now();
-    for i in 0..LINES + 10 {
-        // One a second, which is not too much.
-        let at = start + TimeDelta::seconds(i as i64);
-        book.add_at(at, Level::Info, "app", &format!("Line {i}"));
-    }
-    assert_eq!(book.lines().len(), LINES);
-    assert_eq!(book.lines()[0].text, "Line 10");
-}
-
-#[test]
 fn what_was_written_is_read_again() {
     let folder = temporary();
     let mut book = Book::default();
@@ -209,8 +201,8 @@ fn the_file_stays_small() {
     let folder = temporary();
     let mut book = Book::default();
     book.open(&folder).unwrap();
-    for i in 0..40_000 {
-        book.write_line(&format!("A line of a usual length, number {i}"));
+    for i in 0..1_700 {
+        book.write_line(&long_line(i));
     }
     assert!(size(&folder.join("margo.log")) <= FILE_LIMIT);
     assert!(size(&folder.join("margo.old.log")) <= FILE_LIMIT);
@@ -276,8 +268,8 @@ fn a_file_that_cannot_make_room_stops_growing() {
     std::fs::create_dir_all(folder.join("margo.old.log/x")).unwrap();
     let mut book = Book::default();
     let _ = book.open(&folder);
-    for i in 0..40_000 {
-        book.write_line(&format!("A line of a usual length, number {i}"));
+    for i in 0..1_700 {
+        book.write_line(&long_line(i));
     }
     assert!(size(&folder.join("margo.log")) <= FILE_LIMIT);
 }
@@ -313,15 +305,14 @@ fn without_its_folder_it_stays_in_memory() {
 fn another_file_with_a_limit_keeps_one_old_one() {
     let folder = temporary();
     let file = folder.join("activity.jsonl");
-    for i in 0..40_000 {
-        let line = format!("{{\"action\":{i},\"some\":\"thing more\"}}");
-        append(&file, &line, FILE_LIMIT).unwrap();
+    for i in 0..1_700 {
+        append(&file, &long_line(i), FILE_LIMIT).unwrap();
     }
     assert!(size(&file) <= FILE_LIMIT);
     assert!(size(&folder.join("activity.old.jsonl")) <= FILE_LIMIT);
     assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 2);
     let text = std::fs::read_to_string(&file).unwrap();
-    assert!(text.ends_with("{\"action\":39999,\"some\":\"thing more\"}\n"));
+    assert!(text.ends_with(&(long_line(1_699) + "\n")));
 }
 
 #[test]

@@ -60,34 +60,6 @@ fn a_window_that_answers_does_not_hang() {
     assert!(asker.silent(&[good]).is_empty());
 }
 
-/// Prints what other programs do now: `cargo test live_windows -- --ignored --nocapture`.
-#[test]
-#[ignore = "needs a desktop with open windows"]
-fn live_windows() {
-    for p in panes() {
-        println!("window {:x} of {} hidden {}", p.window, p.process, p.hidden)
-    }
-    println!("in front: {:?}, titles: {:?}", front(), titles());
-    let (all, mut asker) = (panes(), Asker::open());
-    let list: Vec<_> = all.iter().map(|p| p.window).collect();
-    asker.silent(&list);
-    std::thread::sleep(PATIENCE + Duration::from_secs(1));
-    println!("silent: {:x?}", asker.silent(&list));
-    let counter = Counter::open();
-    for p in &all {
-        println!("raise {:x}: {}", p.window, raise(p.window));
-        std::thread::sleep(Duration::from_millis(500));
-        println!("now in front: {:x?}", front());
-        if let Some(c) = &counter {
-            c.add(p.window, p.process)
-        }
-    }
-    std::thread::sleep(Duration::from_secs(2));
-    let mut pictures = 0;
-    counter.map(|c| c.read(|_, _| pictures += 1));
-    println!("{pictures} pictures in two seconds");
-}
-
 #[test]
 fn knows_its_own_window() {
     let Some(other) = Server::open() else { return };

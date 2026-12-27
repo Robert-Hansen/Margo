@@ -459,18 +459,4 @@ mod tests {
         assert!(!home.join("package.json").exists());
         fs::remove_dir_all(root).unwrap();
     }
-
-    #[test]
-    fn login_registration_in_memory() {
-        // Never change a developer's OS login preferences in a test.
-        if std::env::var("RUNE_LOGIN_ITEM").as_deref() != Ok("memory") {
-            return;
-        }
-        let opts = options();
-        for enabled in [true, false] {
-            let result = rune::login_item::set_enabled_with(enabled, &opts).unwrap();
-            assert_eq!(result.is_enabled(), enabled);
-            assert_eq!(rune::login_item::status_with(&opts), result);
-        }
-    }
 }

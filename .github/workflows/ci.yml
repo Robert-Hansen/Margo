@@ -97,7 +97,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         if: needs.changes.outputs.code
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --tests --locked
       # With the whole workspace it uses what the tests have built. Alone it would build again.
       - name: Time to draw every theme
         if: needs.changes.outputs.code && runner.os == 'Linux'

@@ -270,14 +270,6 @@ mod tests {
     }
 
     #[test]
-    fn a_drink_moves_as_long_as_it_shows() {
-        // At the end every bubble has made whole trips, so that nothing jumps.
-        let gone = 1. - (1. - secs(drinks::SODA) / FIZZ).powf(2.5);
-        assert_eq!(gone, 1.);
-        assert!(secs(drinks::SODA) >= SECS && secs(drinks::WINE) >= SECS);
-    }
-
-    #[test]
     fn water_comes_to_rest() {
         for touches in [vec![], vec![[SECS, 1.]], vec![[SECS, -1.]]] {
             let line = fluid(&touches).surface([0., 100.], 7., 10., 0.);

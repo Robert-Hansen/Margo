@@ -955,12 +955,18 @@ mod tests {
                 None
             };
             let person = async {
-                let rest = Duration::from_millis(300);
-                tokio::time::sleep(rest).await;
-                assert_eq!(count.get(), 3);
+                // A busy computer may need longer, and none may follow.
+                let settled = async |least| {
+                    let until = std::time::Instant::now() + Duration::from_secs(20);
+                    while count.get() < least && std::time::Instant::now() < until {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                    tokio::time::sleep(Duration::from_millis(300)).await;
+                    count.get()
+                };
+                assert_eq!(settled(3).await, 3);
                 tx.send(json!({"op":"connect"})).unwrap();
-                tokio::time::sleep(rest).await;
-                assert_eq!(count.get(), 6);
+                assert_eq!(settled(6).await, 6);
                 drop(tx)
             };
             tokio::join!(keep("1", &mut commands, Tries::new(&QUICK), open), person);

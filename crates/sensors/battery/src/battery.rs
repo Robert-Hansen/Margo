@@ -216,12 +216,4 @@ mod tests {
         assert_eq!(names, ["WH-1000", "Mouse"]);
         assert_eq!(all[0].charge, Charge::Percent(40));
     }
-
-    #[cfg(windows)]
-    #[test]
-    #[ignore = "lists the devices of this computer"]
-    fn reads_this_computer() {
-        let start = Instant::now();
-        println!("{:?} in {:?}", look(), start.elapsed());
-    }
 }
