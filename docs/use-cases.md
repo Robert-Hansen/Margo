@@ -26,7 +26,7 @@ The next meeting, the list for today and a timer for the tea.
 
 - **Widgets:** Calendar events, Checklist, Timers & alarms, Weather, Week strip
 - **Theme:** Horizon, which gets dark when the day ends
-- **Connect first:** your [calendar](connections.md)
+- **Connect first:** your [calendar](connections/calendar.md)
 
 ## Streaming
 
@@ -36,7 +36,7 @@ Start, mute and change scenes with a finger instead of a shortcut.
 
 - **Widgets:** OBS control, Discord call, Macro button, Smart lights
 - **Theme:** Night market
-- **Connect first:** [OBS, Discord and your lights](connections.md)
+- **Connect first:** [OBS](connections/obs.md), [Discord](connections/discord.md) and [your lights](connections.md)
 
 ## Music
 
@@ -74,7 +74,7 @@ A panel for the shelf in the hall or the kitchen.
 
 - **Widgets:** Smart lights, Weather, Air quality, Daylight, World clock, Calendar events
 - **Theme:** Aurora
-- **Connect first:** [Philips Hue or Home Assistant](connections.md)
+- **Connect first:** [Philips Hue](connections/hue.md) or [Home Assistant](connections/home-assistant.md)
 
 ## Racing
 

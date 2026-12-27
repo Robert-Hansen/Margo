@@ -28,7 +28,12 @@ pub fn asks(kind: usize) -> bool {
     fetches(kind)
         || matches!(
             kind,
-            kinds::CHECKLIST..=kinds::DEADLINE | kinds::TWITCH_CHAT | kinds::TWITCH_CHANNEL
+            kinds::CHECKLIST
+                ..=kinds::DEADLINE
+                    | kinds::TWITCH_CHAT
+                    | kinds::TWITCH_CHANNEL
+                    | kinds::UNIFI_PORTS
+                    | kinds::UNIFI_CAMERAS
         )
 }
 
@@ -84,6 +89,8 @@ pub fn spec(kind: usize) -> (&'static str, &'static str, &'static str) {
         calendar::KIND => (t!("widgets-calendar"), t!("feeds-ask-calendar"), ""),
         kinds::TWITCH_CHAT => (t!("widgets-twitch-chat"), t!("twitch-ask-channel"), ""),
         kinds::TWITCH_CHANNEL => (t!("widgets-twitch-channel"), t!("twitch-ask-channel"), ""),
+        kinds::UNIFI_PORTS => (t!("widgets-unifi-ports"), t!("unifi-which-switch"), ""),
+        kinds::UNIFI_CAMERAS => (t!("widgets-unifi-cameras"), t!("unifi-which-camera"), ""),
         _ => (t!("widgets-deadline"), t!("feeds-ask-date"), ""),
     }
 }

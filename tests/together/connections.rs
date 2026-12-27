@@ -188,7 +188,7 @@ fn nothing_found_can_be_cleared() {
     testing::tap(&mut rt, "connections-clear");
     rt.frame(0.1);
     for key in [
-        "discord", "calendar", "hue", "music", "obs", "home", "twitch",
+        "discord", "calendar", "hue", "music", "obs", "home", "twitch", "unifi",
     ] {
         assert!(rt.find(&format!("pick-{key}")).is_some(), "{key}");
     }

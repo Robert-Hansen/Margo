@@ -121,14 +121,19 @@ impl Engine {
 }
 
 pub fn decode_art(v: &Value, size: u32) -> Option<rune::Pixels> {
+    decode_picture(v, size, size)
+}
+
+/// The same for a picture of any shape.
+pub fn decode_picture(v: &Value, w: u32, h: u32) -> Option<rune::Pixels> {
     let encoded = v["cover"]
         .as_str()
-        .filter(|x| x.len() == (size * size * 8) as usize && x.is_ascii())?;
+        .filter(|x| x.len() == (w * h * 8) as usize && x.is_ascii())?;
     let rgba: Result<Vec<_>, _> = (0..encoded.len())
         .step_by(2)
         .map(|i| u8::from_str_radix(&encoded[i..i + 2], 16))
         .collect();
-    Some(rune::Pixels::from_rgba(size, size, rgba.ok()?))
+    Some(rune::Pixels::from_rgba(w, h, rgba.ok()?))
 }
 
 #[cfg(test)]

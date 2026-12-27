@@ -19,9 +19,9 @@ pub fn field(s: &Deck, k: &Kit, found: &[Entry]) -> El {
         })
         .on_key_preview(move |s: &mut Deck, ev, tx| key(s, ev, tx, &places));
     if s.finder.on(s.panel) {
-        input = input
-            .clear_button()
-            .clear_button_label(t!("common-clear-search"))
+        input = controls::clearable(input, t!("common-clear-search"), "prefs-search", |s| {
+            s.finder.clear()
+        });
     }
     row()
         .w_full()

@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod fields;
 pub mod guard;
 pub mod guide;
 pub mod previews;

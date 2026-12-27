@@ -100,28 +100,39 @@ impl Pen {
         self.sized(area, text, size, c, Side::Middle)
     }
 
+    /// How wide text is. Many fonts have relatively wider letters in small sizes, so it is
+    /// measured as large as it is drawn.
+    fn width(&self, text: &str, size: f32) -> f32 {
+        width(text, size * self.u) / self.u
+    }
+
+    fn wrap(&self, text: &str, size: f32, w: f32, most: usize) -> Vec<String> {
+        wrap(text, size * self.u, w * self.u, most)
+    }
+
     pub fn sized(&mut self, area: [f32; 4], text: &str, size: f32, c: Color, side: Side) {
         let [x, y, w, h] = area;
         if w <= 1. || text.is_empty() {
             return;
         }
         let small = size * 0.78;
-        let wide = width(text, size);
+        let wide = self.width(text, size);
         if wide <= w {
             return self.place(area, side, label(text, size * self.u, c));
         }
         if wide * 0.78 <= w {
-            // A little less, because letters do not shrink evenly.
             let size = size * (w / wide) * 0.985;
+            // Smaller letters may be relatively wider.
+            let size = size * (w / self.width(text, size)).min(1.);
             return self.place(area, side, label(text, size * self.u, c));
         }
         // Then it takes two lines, where there is room for them.
         let lines = if h >= small * 2.2 {
-            wrap(text, small, w, 2)
+            self.wrap(text, small, w, 2)
         } else {
             Vec::new()
         };
-        if lines.len() == 2 && lines.iter().all(|l| width(l, small) <= w) {
+        if lines.len() == 2 && lines.iter().all(|l| self.width(l, small) <= w) {
             let line = small * 1.15;
             let top = y + (h - line * 2.) / 2.;
             for (i, text) in lines.iter().enumerate() {
@@ -145,13 +156,13 @@ impl Pen {
         c: Color,
         most: usize,
     ) -> f32 {
-        if width(text, size) <= w || most < 2 {
+        if self.width(text, size) <= w || most < 2 {
             self.fit([x, y, w, h], text, size, c);
             return h;
         }
         let size = size * 0.86;
         let line = size * 1.18;
-        let lines = wrap(text, size, w, most);
+        let lines = self.wrap(text, size, w, most);
         for (i, text) in lines.iter().enumerate() {
             self.fit([x, y + i as f32 * line, w, line], text, size, c)
         }
@@ -169,7 +180,7 @@ impl Pen {
     }
 
     pub fn button(&self, [x, y, w, h]: [f32; 4], text: &str, fill: Color, c: Color) -> El {
-        let size = 25. * ((w - 16.) / width(text, 25.)).clamp(0.6, 1.);
+        let size = 25. * ((w - 16.) / self.width(text, 25.)).clamp(0.6, 1.);
         let font = studio::font(size * self.u, 600.);
         self.area(x, y, w, h)
             .center()
@@ -247,5 +258,45 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
         g: a.g + (b.g - a.g) * t,
         b: a.b + (b.b - a.b) * t,
         a: a.a + (b.a - a.a) * t,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn small_text_stays_inside_in_every_font() {
+        let text = "This console has no gateway, so it does not know how fast the internet is.";
+        let old = studio::TYPE.get();
+        // Letters that change with their size, and some without a bold weight of their own.
+        let names = [
+            "",
+            "Segoe UI Variable",
+            "Segoe UI Symbol",
+            "Arial Rounded MT",
+        ];
+        for name in names.map(studio::resolve) {
+            if !name.is_empty() {
+                studio::TYPE.set((rune::Family::intern(&name), false))
+            }
+            for u in [0.2, 0.25, 0.28, 0.35, 0.5, 1.] {
+                let p = Pen::part(
+                    &Pen {
+                        u,
+                        w: 1.,
+                        h: 1.,
+                        el: el(),
+                    },
+                    640.,
+                    400.,
+                );
+                for line in p.wrap(text, 25.8, 560., 3) {
+                    let drawn = width(&line, 25.8 * u);
+                    assert!(drawn <= 560. * u + 0.01, "{line} at {u} in {name}");
+                }
+            }
+        }
+        studio::TYPE.set(old)
     }
 }

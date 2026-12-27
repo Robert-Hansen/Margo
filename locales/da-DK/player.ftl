@@ -43,6 +43,7 @@ player-lights-locked = Dit systems adgangskodelager kan ikke åbnes
 player-lights-token-refused = Adgangstokenet blev afvist
 player-lights-unchanged = Kunne ikke ændre denne lampe
 player-lights-removed = Margo blev fjernet. Forbind igen.
+player-lights-changed = En anden enhed svarer på denne adresse. Forbind igen, hvis du har udskiftet eller nulstillet din bridge.
 
 ## Discord calls
 
@@ -102,3 +103,9 @@ player-twitch-refused = Twitch gjorde det ikke
 player-twitch-not-sent = Twitch sendte ikke beskeden
 player-twitch-clip = Klip lavet
 player-twitch-marker = Markør sat
+
+## UniFi
+
+player-unifi-lost = Konsollen svarer ikke
+player-unifi-not-allowed = Denne nøgle må ikke ændre noget
+player-unifi-refused = Konsollen gjorde det ikke

@@ -8,7 +8,7 @@
           - crates/kinds/**
           - crates/layout/**
           - "crates/services/{calendar,calls,feeds,timers}/**"
-          - "crates/ui/{battery,board,calendar,calls,clipboard,counters,dice,feeds,folder,game,media,quick,tasks,timers,twitch}/**"
+          - "crates/ui/{battery,board,calendar,calls,clipboard,counters,dice,feeds,folder,game,media,quick,tasks,timers,twitch,unifi}/**"
 
 "area: music":
   - changed-files:
@@ -35,7 +35,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - crates/connections/**
-          - "crates/services/{links,twitch}/**"
+          - "crates/services/{links,twitch,unifi}/**"
           - "crates/ui/{connections,links}/**"
 
 "area: preferences":

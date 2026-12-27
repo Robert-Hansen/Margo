@@ -7,7 +7,7 @@
 - [Use cases](use-cases.md): screens for gaming, work, streaming and more
 - [Themes and looks](themes.md): themes, motion, colours and the logo
 - [Music](music.md): YouTube Music, lyrics, sound and local files
-- [Connections](connections.md): Discord, OBS, lights, YouTube Music and the calendar
+- [Connections](connections.md): a page for each service, such as Discord, Twitch, UniFi, OBS and lights
 - [Automation](automation.md): scenes, macros, profiles and shortcuts
 
 **Good to know**

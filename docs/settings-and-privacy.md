@@ -52,6 +52,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | Hue, Home Assistant, OBS | Devices in your network, once you added them. Hue asks Philips once where the bridge is |
 | Discord | The Discord app on your computer, and Discord for pictures, once you added it |
 | Twitch | Twitch, once you added it |
+| UniFi | The console in your network, once you added it. When nothing comes in from the internet, Margo checks whether `www.ui.com` can be reached |
 | Updates, once a day | GitHub. Turn it off in **Preferences › Updates** |
 
 ## What stays on your computer
@@ -59,6 +60,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - Songs you played, in `music-stats.json`. If you are signed in, plays are also added to your YouTube history. You can turn that off under **Account**.
 - Game sessions, in `game-history.json`.
 - The services you added under **Connections**, with their addresses, in `links.json`. Passwords and tokens are in the password store of your system. **Remove** erases both.
+- For the UniFi widgets, in the same file: the addresses of devices you know, the names you gave to people and ports, who is home and since when, which devices are blocked for a while, and what Margo should tell you.
 - Your Google sign-in, in `music-login` and the password store of your system. **Sign out** erases it.
 
 Never share `music-login`.

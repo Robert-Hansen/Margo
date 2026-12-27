@@ -18,13 +18,14 @@ use rune::{El, col, el, oklcha, row};
 use rune_kit::{ButtonVariant, Kit};
 
 /// Every service, in the order in which they pass by on the empty page.
-static ALL: [&dyn Connection; 7] = [
+static ALL: [&dyn Connection; 8] = [
     &margo_connections_discord::Discord,
     &margo_connections_calendar::Calendar,
     &margo_connections_hue::Hue,
     &margo_connections_youtube_music::YouTubeMusic,
     &margo_connections_obs::Obs,
     &margo_connections_twitch::Twitch,
+    &margo_connections_unifi::Unifi,
     &margo_connections_home_assistant::HomeAssistant,
 ];
 

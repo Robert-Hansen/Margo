@@ -1,6 +1,6 @@
 //! Made-up moments of the page, for pictures and tests.
 use super::*;
-use Service::{Calendar, Discord, Home, Hue, Music, Obs, Twitch};
+use Service::{Calendar, Discord, Home, Hue, Music, Obs, Twitch, Unifi};
 use attempt::Fields;
 
 fn using(s: &mut Deck, services: &[Service]) {
@@ -63,6 +63,12 @@ pub fn code(s: &mut Deck) {
     }
     hub.twitch.code = "MKQZPTWH".into();
     hub.twitch.link = format!("{}activate", setup::TWITCH)
+}
+
+/// UniFi, before anything was written.
+pub fn console(s: &mut Deck) {
+    using(s, &[]);
+    set_up(s, Unifi)
 }
 
 /// Home Assistant while Hue is used.

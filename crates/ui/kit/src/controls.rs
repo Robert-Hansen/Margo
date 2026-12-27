@@ -159,6 +159,24 @@ pub fn field(name: impl Into<String>, edit: &rune::TextEdit) -> rune_kit::TextIn
     rune_kit::TextInput::new(edit).label(name).width(None)
 }
 
+/// Puts a small x into a field that has text. The kit only draws it, so what it does is said
+/// here: `empty` takes the text away, and the field called `key` keeps the keyboard.
+pub fn clearable(
+    field: rune_kit::TextInput,
+    name: &str,
+    key: impl Into<String>,
+    empty: impl Fn(&mut Deck) + 'static,
+) -> rune_kit::TextInput {
+    let key = key.into();
+    field
+        .clear_button()
+        .clear_button_label(name)
+        .on_action(move |s: &mut Deck, tx| {
+            empty(s);
+            tx.focus(key.clone(), false)
+        })
+}
+
 pub fn button(name: impl Into<String>) -> Button {
     Button::new(name).control_size(ControlSize::Regular)
 }
@@ -371,6 +389,32 @@ pub fn setting(name: &str, desc: &str, action: El) -> El {
         level(name, desc, action)
     };
     finder::line(line, name)
+}
+
+/// One line of a list, with a small button to take it out.
+pub fn entry(title: &str, about: &str, key: String, remove: impl Fn(&mut Deck) + 'static) -> El {
+    let mut text = col().min_w(0.).shrink().child(body(title).wrap());
+    if !about.is_empty() {
+        text = text.child(muted(about).wrap())
+    }
+    let button = icon_button(t!("common-remove"), "close", ui(0.74));
+    row()
+        .w_full()
+        .min_h(36.)
+        .pl(12.)
+        .pr(4.)
+        .py(4.)
+        .gap(8.)
+        .center_y()
+        .justify_between()
+        .child(text)
+        .child(button.on_press(remove).key(key))
+}
+
+/// The lines below each other.
+pub fn entries(lines: Vec<El>) -> El {
+    let list = col().w_full().py(4.).radius(10.).fill(ui(0.34));
+    col().w_full().py(8.).child(list.children(lines))
 }
 
 fn level(name: &str, desc: &str, action: El) -> El {

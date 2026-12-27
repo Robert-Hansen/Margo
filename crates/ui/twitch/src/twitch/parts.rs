@@ -62,6 +62,11 @@ impl View<'_> {
         !self.s.access.viewer
     }
 
+    /// Draws the shapes of what is on its way. Without a connection nothing is, so they rest.
+    pub fn wait(&self, p: &mut Pen, draw: impl FnOnce(&mut Pen)) {
+        p.waiting(self.t.ready() && !self.still, draw)
+    }
+
     pub fn touch(
         &self,
         p: &Pen,
@@ -227,6 +232,13 @@ fn row_height(room: f32, rows: usize) -> f32 {
 
 const ROW: f32 = 92.;
 const ROW_GAP: f32 = 10.;
+/// The shapes in the place of a list.
+pub const ROWS: bones::Rows = bones::Rows {
+    high: ROW,
+    gap: ROW_GAP,
+    column: COLUMN,
+    round: true,
+};
 /// The least width of a channel with its name, game and viewers.
 const COLUMN: f32 = 400.;
 

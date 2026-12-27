@@ -59,6 +59,8 @@ pub struct Lamps {
     /// ready, lost, stopped, setup, search or press. Empty while connecting.
     pub state: String,
     pub note: String,
+    /// The name of that text.
+    pub why: String,
     /// Philips Hue, or else Home Assistant, once that is known.
     pub hue: Option<bool>,
     /// Where Home Assistant or the bridge is.
@@ -95,6 +97,9 @@ pub struct Hub {
     pub twitch: twitch::Twitch,
     /// What the screens need of Twitch. None while it should not connect.
     pub streams: Option<twitch::Wants>,
+    pub unifi: unifi::Unifi,
+    /// The same for the UniFi console.
+    pub home: Option<unifi::Wants>,
     pub note: Option<(Instant, String)>,
     pub busy: Option<Instant>,
     pub sure: Option<Instant>,
@@ -116,10 +121,10 @@ pub struct Hub {
     pub music: Option<bool>,
     /// The song that the display should play does not play.
     pub music_failed: bool,
-    /// What the log was last told about OBS, the lights and Twitch.
-    pub told: [String; 3],
+    /// What the log was last told about OBS, the lights, Twitch and UniFi.
+    pub told: [String; 4],
     /// Which of them were connected since Margo started.
-    pub met: [bool; 3],
+    pub met: [bool; 4],
     /// Whose lights they were when that was last known, as in `Lamps`.
     pub hue: Option<bool>,
 }
@@ -188,7 +193,8 @@ impl Hub {
             _ => {}
         }
         let twitch = self.streams.is_some() || self.trying() == Some(Service::Twitch);
-        if need == [false; 2] && !twitch && !self.leaves(Service::helped) {
+        let unifi = self.home.is_some() || self.trying() == Some(Service::Unifi);
+        if need == [false; 2] && !twitch && !unifi && !self.leaves(Service::helped) {
             self.stop();
             return;
         }
@@ -214,7 +220,8 @@ impl Hub {
             self.send(json!({"to":"lights","op":op}));
         }
         self.open = need;
-        self.tell_twitch()
+        self.tell_twitch();
+        self.tell_unifi()
     }
 
     /// Nobody needs the helper program now.
@@ -222,6 +229,7 @@ impl Hub {
         self.engine = None;
         self.launches = 0;
         self.twitch.rest();
+        self.unifi.rest();
         // Buttons in folders must not think that somebody still listens.
         let [obs, lights] = std::mem::take(&mut self.open);
         if obs {
@@ -241,7 +249,8 @@ impl Hub {
         self.started = Some(Instant::now());
         self.engine = Engine::launch("connections", ["--links"]).ok();
         self.open = [false; 2];
-        self.twitch.wants = None
+        self.twitch.wants = None;
+        self.unifi.wants = None
     }
 
     /// Starts the helper program now if it does not run, because somebody waits for it.
@@ -281,13 +290,18 @@ impl Hub {
             self.twitch.state = "stopped".into();
             self.log(kinds::TWITCH_LIVE, "stopped")
         }
+        if self.home.is_some() {
+            self.unifi.state = "stopped".into();
+            self.log(kinds::UNIFI_INTERNET, "stopped")
+        }
     }
 
-    /// Logs when OBS, the lights or Twitch come or go, but not each try.
+    /// Logs when OBS, the lights, Twitch or UniFi come or go, but not each try.
     fn log(&mut self, kind: usize, state: &str) {
         let at = match kind {
             OBS => 0,
             LIGHTS => 1,
+            kinds::UNIFI_INTERNET => 3,
             _ => 2,
         };
         self.met[at] |= state == "ready";
@@ -295,12 +309,16 @@ impl Hub {
             "ready" => "is connected",
             "password" => "refuses the password",
             "expired" => "wants a new sign-in",
+            "refused" => "refuses the key",
+            "changed" => "has another certificate",
+            "old" => "is too old",
             "closed" | "lost" | "stopped" if self.met[at] => "is gone",
             "closed" | "lost" | "stopped" => "does not answer",
             _ => return,
         };
         let name = match self.hue {
             _ if kind == OBS => "OBS",
+            _ if kind == kinds::UNIFI_INTERNET => "UniFi",
             _ if kind != LIGHTS => "Twitch",
             Some(true) => "Hue",
             Some(false) => "Home Assistant",
@@ -324,6 +342,9 @@ impl Hub {
         if kinds::is_twitch(kind) {
             self.twitch.wants = None;
             self.twitch.state.clear()
+        } else if kinds::is_unifi(kind) {
+            self.unifi.wants = None;
+            self.unifi.state.clear()
         } else if kind == OBS {
             self.studio = Default::default();
             self.open[0] = false
@@ -355,6 +376,12 @@ impl Hub {
             news = true
         }
         news |= self.twitch.tick();
+        news |= self.unifi.tick();
+        for mac in self.unifi.due() {
+            self.to_unifi(json!({"op":"allow","id":mac}));
+            news = true
+        }
+        self.keep_unifi();
         self.look();
         news
     }
@@ -369,6 +396,8 @@ impl Hub {
             self.lamps = Default::default();
             self.twitch.wants = None;
             self.twitch.state.clear();
+            self.unifi.wants = None;
+            self.unifi.state.clear();
             if self.trying().is_some_and(Service::helped) {
                 self.fail(Fault::Part)
             }
@@ -404,6 +433,12 @@ impl Hub {
                 self.log(kinds::TWITCH_LIVE, state)
             }
         }
+        if let Some(new) = v.get("unifi") {
+            self.unifi.receive(new);
+            if let Some(state) = new["state"].as_str() {
+                self.log(kinds::UNIFI_INTERNET, state)
+            }
+        }
         self.follow(v);
         for key in ["obs_note", "lights_note"] {
             if let Some(note) = v[key].as_str() {
@@ -430,6 +465,8 @@ impl Hub {
     pub fn state(&self, kind: usize) -> (String, String) {
         let (a, b) = if kinds::is_twitch(kind) {
             streams::state(&self.twitch)
+        } else if kinds::is_unifi(kind) {
+            console::state(&self.unifi)
         } else if kind == OBS {
             match self.studio.state.as_str() {
                 "ready" => (t!("common-connected"), self.host.as_str()),
@@ -564,6 +601,7 @@ impl Hub {
             lamps: Lamps {
                 state: "ready".into(),
                 note: String::new(),
+                why: String::new(),
                 hue: Some(true),
                 address: "http://192.168.1.20".into(),
                 rows: vec![
@@ -575,6 +613,7 @@ impl Hub {
                 ],
             },
             twitch: twitch::Twitch::sample(),
+            unifi: unifi::Unifi::sample(),
             ..Default::default()
         }
     }

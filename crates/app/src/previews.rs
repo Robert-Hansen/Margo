@@ -347,6 +347,12 @@ pub const WINDOW: &[Scene] = &[
         prefs::library(s);
         s.edit.category = library::CONTROLS;
     }),
+    ("library-tags", |s| {
+        layout::chart_scene(s);
+        prefs::library(s);
+        library::show(s, library::UNIFI);
+        s.edit.choice.kind = kinds::UNIFI_CAMERAS;
+    }),
     ("library", |s| {
         prefs::library(s);
     }),
@@ -437,6 +443,7 @@ pub const WINDOW: &[Scene] = &[
     ("connections-nothing", connections::scenes::nothing),
     ("connections-refused", connections::scenes::refused),
     ("connections-twitch", connections::scenes::code),
+    ("connections-unifi", connections::scenes::console),
     ("connections-instead", connections::scenes::instead),
     ("connections-overlay", connections::scenes::overlay_off),
     ("connections-remove", connections::scenes::removing),
@@ -556,6 +563,9 @@ pub const WINDOW: &[Scene] = &[
     ("timer-settings", timers::settings_scene),
     ("twitch-chat-settings", twitch::chat_settings),
     ("twitch-question-settings", twitch::question_settings),
+    ("unifi-people-settings", unifi::people_settings),
+    ("unifi-port-settings", unifi::port_settings),
+    ("unifi-guest-settings", unifi::guest_settings),
     ("compact", layout::network_scene),
     ("showcase", layout::instruments_scene),
     ("themes", themes::page_scene),
@@ -595,6 +605,25 @@ pub const DISPLAY: &[Scene] = &[
     ("twitch-chats", twitch::chats),
     ("twitch-choosing", twitch::choosing),
     ("twitch-writing", twitch::writing),
+    ("unifi-network", unifi::network),
+    ("unifi-network-soon", unifi::network_soon),
+    ("unifi-open-soon", unifi::open_soon),
+    ("unifi-home-soon", unifi::home_soon),
+    ("unifi-small-soon", unifi::small_soon),
+    ("twitch-soon", twitch::soon),
+    ("unifi-network-open", unifi::network_open),
+    ("unifi-network-more", unifi::network_more),
+    ("unifi-trouble", unifi::trouble),
+    ("unifi-home", unifi::home),
+    ("unifi-home-open", unifi::home_open),
+    ("unifi-urgent", unifi::urgent),
+    ("unifi-ringing", unifi::ringing),
+    ("unifi-small", unifi::small),
+    ("unifi-internet-sizes", unifi::internet_sizes),
+    ("unifi-quiet", unifi::quiet),
+    ("unifi-devices", unifi::devices),
+    ("unifi-homelab", unifi::homelab),
+    ("unifi-devices-more", unifi::devices_more),
     ("show", shows::scene),
     ("aurora", |s| themes::dress(s, "aurora")),
     ("blocks", |s| themes::dress(s, "blocks")),

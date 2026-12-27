@@ -135,9 +135,11 @@ fn search(s: &Deck, k: &Kit) -> El {
             go
         });
     if !log.search.text.is_empty() {
-        input = input
-            .clear_button()
-            .clear_button_label(t!("common-clear-search"))
+        input = controls::clearable(input, t!("common-clear-search"), "log-search", |s| {
+            s.support.search = Default::default();
+            s.support.page.lines_folded = false;
+            support::poll(s);
+        });
     }
     input.build(k).key("log-search")
 }

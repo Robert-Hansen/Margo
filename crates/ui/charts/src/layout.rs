@@ -238,6 +238,16 @@ pub fn name(k: usize) -> &'static str {
             t!("widgets-twitch-ask"),
             t!("widgets-twitch-ads"),
             t!("widgets-twitch-raid"),
+            t!("widgets-unifi-internet"),
+            t!("widgets-unifi-equipment"),
+            t!("widgets-unifi-new"),
+            t!("widgets-unifi-guest"),
+            t!("widgets-unifi-ports"),
+            t!("widgets-unifi-bell"),
+            t!("widgets-unifi-cameras"),
+            t!("widgets-unifi-home"),
+            t!("widgets-unifi-rooms"),
+            t!("widgets-unifi-devices"),
         ][k - 10]
     }
 }

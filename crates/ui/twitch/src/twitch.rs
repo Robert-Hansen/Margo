@@ -96,7 +96,14 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         item,
         still: preview,
     };
-    let mut p = Pen::new(item, w, h, base(kind), 1.);
+    // Without a size of its own it shows a usual one, and not the smallest.
+    let [bw, bh] = base(kind);
+    let base = if item.w == 0 {
+        [bw, bh.max(450.)]
+    } else {
+        [bw, bh]
+    };
+    let mut p = Pen::new(item, w, h, base, 1.);
     match kind {
         kinds::TWITCH_LIVE => v.live(&mut p),
         kinds::TWITCH_CHAT => v.chat(&mut p),

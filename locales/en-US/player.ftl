@@ -43,6 +43,7 @@ player-lights-locked = The password store of your system does not open
 player-lights-token-refused = The access token was refused
 player-lights-unchanged = Could not change this light
 player-lights-removed = Margo was removed. Connect again.
+player-lights-changed = Another device answers at this address. Connect again if you replaced or reset the bridge.
 
 ## Discord calls
 
@@ -102,3 +103,9 @@ player-twitch-refused = Twitch did not do this
 player-twitch-not-sent = Twitch did not send the message
 player-twitch-clip = Clip made
 player-twitch-marker = Marker set
+
+## UniFi
+
+player-unifi-lost = The console does not answer
+player-unifi-not-allowed = This key may not change anything
+player-unifi-refused = The console did not do this

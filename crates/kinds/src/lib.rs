@@ -115,6 +115,16 @@ kinds! {
     TWITCH_ASK = 102,
     TWITCH_ADS = 103,
     TWITCH_RAID = 104,
+    UNIFI_INTERNET = 105,
+    UNIFI_EQUIPMENT = 106,
+    UNIFI_NEW = 107,
+    UNIFI_GUEST = 108,
+    UNIFI_PORTS = 109,
+    UNIFI_BELL = 110,
+    UNIFI_CAMERAS = 111,
+    UNIFI_HOME = 112,
+    UNIFI_ROOMS = 113,
+    UNIFI_DEVICES = 114,
 }
 
 /// The widget with a name such as `now-playing`.
@@ -141,6 +151,11 @@ pub fn is_picture(kind: usize) -> bool {
 /// Shows something from Twitch.
 pub fn is_twitch(kind: usize) -> bool {
     matches!(kind, TWITCH_LIVE..=TWITCH_RAID)
+}
+
+/// Shows something from a UniFi console.
+pub fn is_unifi(kind: usize) -> bool {
+    matches!(kind, UNIFI_INTERNET..=UNIFI_DEVICES)
 }
 
 /// Can be drawn as any chart.
