@@ -121,6 +121,7 @@ widgets-agents-about = Se, hvad Claude Code og Codex laver, og tillad eller afvi
 widgets-power-about = Hvad strømmen koster nu, og det billigste tidspunkt at starte opvaskemaskinen, vaskemaskinen eller bilen. Virker af sig selv i 30 lande i Europa, og andre steder med dine egne priser.
 widgets-house-about = Varme, låse, persienner, lys og scener fra Home Assistant, rum for rum.
 widgets-messages-about = Læs, hvad andre programmer fortæller dig, såsom en chat eller din mail.
+widgets-lag-about = Hvorfor et spil eller et opkald hakker: din WiFi, din udbyder eller serveren i den anden ende.
 
 ## Names
 
@@ -219,6 +220,7 @@ widgets-agents = Kodeagenter
 widgets-power = Strømpris
 widgets-house = Hele hjemmet
 widgets-messages = Beskeder
+widgets-lag = Er det mig eller dem?
 
 ## What each widget asks for
 

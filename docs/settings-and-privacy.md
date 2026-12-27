@@ -46,6 +46,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | Weather, air, place search | Open-Meteo |
 | Rain ahead | Open-Meteo, and MET Norway in the Nordics |
 | Power price | One of Energinet, Hva koster strømmen, Elpriset just nu, Octopus Energy and Energy-Charts, depending on the country. Open-Meteo for the time zone of your place, and Frankfurter where the currency is not the euro. No price service once you type your own prices |
+| Is it me or them? | Your router, your provider, and Cloudflare at 1.1.1.1 or the server you typed. They get a `ping` every two seconds, only while the widget is in view |
 | YouTube Music | YouTube, Google sign-in |
 | Lyrics | LRCLIB, YouTube Music |
 | Stock, Crypto, Exchange rate | Yahoo Finance, Coinbase, Frankfurter |
@@ -66,6 +67,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - What coding agents do and ask. It stays in memory and is never kept or sent anywhere. They reach Margo through the file `.margo/agents.sock` in your home folder, which other people on this computer cannot open.
 - Messages of other programs, once you turned that widget on. Margo reads them from the notifications of Windows, only while the widget is in view. They stay in memory, are never written to a file or the log, and are never sent anywhere. Margo forgets them when you turn the widget off or remove it, and when it closes. Pictures of the editor show made-up ones.
 - What you chose for the power price, and the reminders you set there, in `power.json`.
+- The server you typed for “Is it me or them?”, in `lag.json`. What was measured stays in memory.
 - Your Google sign-in, in `music-login` and the password store of your system. **Sign out** erases it.
 
 Never share `music-login`.

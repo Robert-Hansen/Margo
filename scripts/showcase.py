@@ -73,6 +73,7 @@ QUIET = {
     "twitch-stream": "night-market|twitch-stream:0,0,13,12|twitch-chat:13,0,14,12|twitch-ask:27,0,11,12|twitch-ads:38,0,10,6|twitch-events:38,6,10,6",
     "rain": "horizon|rain:0,0,48,12",
     "power": "horizon|power:0,0,48,12",
+    "lag": "departures|lag:0,0,48,12",
     "unifi": "horizon|unifi-internet:0,0,13,12|unifi-devices:13,0,12,12|unifi-equipment:25,0,8,7|unifi-new:25,7,8,5|unifi-guest:33,0,15,7|unifi-ports:33,7,15,5",
     "unifi-home": "horizon|unifi-bell:0,0,17,12|unifi-cameras:17,0,13,12|unifi-home:30,0,8,12|unifi-rooms:38,0,10,12",
 }

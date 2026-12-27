@@ -622,6 +622,17 @@ pub fn symbol(id: &str, size: f32, c: Color) -> El {
             s = line(s, &[[9., 22.], [9.5, 22.]]);
             s = line(s, &[[15., 22.], [23., 22.]])
         }
+        "server" => {
+            for y in [5., 17.] {
+                let (left, right, end) = (4., 28., y + 10.);
+                s = line(
+                    s,
+                    &[[left, y], [right, y], [right, end], [left, end], [left, y]],
+                );
+                s = line(s, &[[9., y + 5.], [9.5, y + 5.]]);
+                s = line(s, &[[16., y + 5.], [23., y + 5.]])
+            }
+        }
         "switch" => {
             s = line(s, &[[3., 9.], [29., 9.], [29., 23.], [3., 23.], [3., 9.]]);
             for x in [8., 16., 24.] {

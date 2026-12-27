@@ -2181,6 +2181,7 @@ dependencies = [
  "margo-services-agents",
  "margo-services-calendar",
  "margo-services-feeds",
+ "margo-services-lag",
  "margo-services-links",
  "margo-services-messages",
  "margo-services-playback",
@@ -2510,6 +2511,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "margo-services-lag"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-log",
+ "margo-platform",
+ "serde",
+ "serde_json",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "margo-services-links"
 version = "0.1.2"
 dependencies = [
@@ -2807,6 +2820,7 @@ dependencies = [
  "margo-ui-folder",
  "margo-ui-game",
  "margo-ui-house",
+ "margo-ui-lag",
  "margo-ui-links",
  "margo-ui-messages",
  "margo-ui-music",
@@ -2977,6 +2991,16 @@ dependencies = [
  "rune-text",
  "serde_json",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "margo-ui-lag"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
 ]
 
 [[package]]

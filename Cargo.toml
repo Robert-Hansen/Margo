@@ -62,6 +62,7 @@ margo-sensors-tasks = { path = "crates/sensors/tasks" }
 margo-services-agents = { path = "crates/services/agents" }
 margo-services-calendar = { path = "crates/services/calendar" }
 margo-services-calls = { path = "crates/services/calls" }
+margo-services-lag = { path = "crates/services/lag" }
 margo-services-power = { path = "crates/services/power" }
 margo-services-rain = { path = "crates/services/rain" }
 margo-services-release = { path = "crates/services/release" }
@@ -124,6 +125,7 @@ margo-connections-twitch = { path = "crates/connections/twitch" }
 margo-connections-unifi = { path = "crates/connections/unifi" }
 margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
 margo-ui-connections = { path = "crates/ui/connections" }
+margo-ui-lag = { path = "crates/ui/lag" }
 margo-ui-power = { path = "crates/ui/power" }
 margo-ui-quick = { path = "crates/ui/quick" }
 margo-ui-rain = { path = "crates/ui/rain" }
@@ -174,6 +176,9 @@ windows = { version = "0.62.2", features = [
     "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
     "Win32_Media_Audio_Endpoints",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
     "Win32_Storage_FileSystem",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_DataExchange",

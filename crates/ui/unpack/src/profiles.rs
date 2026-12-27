@@ -66,6 +66,7 @@ pub fn activate(s: &mut Deck, i: usize) {
     next.bells = s.bells.clone();
     next.rain = s.rain.clone();
     next.power = s.power.clone();
+    next.lag = s.lag.clone();
     next.links = s.links.clone();
     next.agents = s.agents.clone();
     next.messages = s.messages.clone();
