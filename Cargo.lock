@@ -2283,6 +2283,7 @@ version = "0.1.2"
 dependencies = [
  "base64",
  "margo-player-engine",
+ "margo-player-trust",
  "margo-player-twitch",
  "margo-player-unifi",
  "reqwest",
@@ -2299,6 +2300,14 @@ dependencies = [
  "reqwest",
  "rodio",
  "serde_json",
+]
+
+[[package]]
+name = "margo-player-trust"
+version = "0.1.2"
+dependencies = [
+ "rustls",
+ "sha2 0.11.3",
 ]
 
 [[package]]
@@ -2319,11 +2328,10 @@ version = "0.1.2"
 dependencies = [
  "chrono",
  "margo-player-engine",
+ "margo-player-trust",
  "reqwest",
- "rustls",
  "serde",
  "serde_json",
- "sha2 0.11.3",
  "tungstenite",
 ]
 

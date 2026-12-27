@@ -163,6 +163,7 @@ connections-hue-press = Find my bridge
 connections-hue-busy = Looking for your bridge
 connections-hue-button = Now press the button on the bridge
 connections-hue-removed = The bridge does not know Margo anymore.
+connections-hue-changed = Another device answers at the address of the bridge.
 connections-hue-none = No bridge found
 connections-hue-none-help = Check that it has power and is on the same network as this computer. Or enter its address below.
 connections-hue-late = The button was not pressed in time

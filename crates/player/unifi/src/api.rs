@@ -1,5 +1,5 @@
 //! Requests to a console at home.
-use crate::trust::Trust;
+use margo_player_trust::Trust;
 use reqwest::blocking::{Client, RequestBuilder, Response};
 use serde_json::{Value, json};
 use std::{

@@ -9,10 +9,10 @@ mod shape;
 mod socket;
 #[cfg(test)]
 mod tests;
-mod trust;
 
 use api::{Api, Why, address};
 use margo_player_engine::{emit, tries::Tries, vault::Vault};
+use margo_player_trust::Trust;
 use meter::Meter;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -23,7 +23,6 @@ use std::{
     sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     time::{Duration, Instant},
 };
-use trust::Trust;
 
 const VAULT: Vault = Vault("Margo - UniFi");
 /// How long to sleep while nobody needs anything.

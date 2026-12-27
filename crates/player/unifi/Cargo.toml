@@ -8,13 +8,11 @@ publish.workspace = true
 
 [dependencies]
 margo-player-engine.workspace = true
+margo-player-trust.workspace = true
 chrono.workspace = true
 reqwest.workspace = true
-# The version that reqwest and tungstenite use too, to know the certificate of a console.
-rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 serde.workspace = true
 serde_json.workspace = true
-sha2 = "0.11"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-native-roots"] }
 
 [lints]

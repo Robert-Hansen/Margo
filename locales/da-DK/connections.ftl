@@ -163,6 +163,7 @@ connections-hue-press = Find min bridge
 connections-hue-busy = Leder efter din bridge
 connections-hue-button = Tryk nu på knappen på din bridge
 connections-hue-removed = Din bridge kender ikke længere Margo.
+connections-hue-changed = En anden enhed svarer på din bridges adresse.
 connections-hue-none = Ingen bridge fundet
 connections-hue-none-help = Tjek, at den har strøm og er på samme netværk som denne computer. Eller indtast dens adresse nedenfor.
 connections-hue-late = Der blev ikke trykket på knappen i tide

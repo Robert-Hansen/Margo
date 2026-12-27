@@ -1,5 +1,6 @@
-//! Knows a console again. It signs its own certificate, so nobody vouches for it. The one that is
-//! seen when the person connects is remembered, and from then on no other one gets the key.
+//! Knows a device at home again, such as a UniFi console or a Hue bridge. It signs its own
+//! certificate, so nobody vouches for it. The one that is seen when the person connects is
+//! remembered, and from then on no other one gets the key.
 use rustls::{
     CertificateError, ClientConfig, DigitallySignedStruct, Error, SignatureScheme,
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
@@ -22,7 +23,7 @@ struct Seen {
 pub struct Trust(Arc<Mutex<Seen>>);
 
 impl Trust {
-    /// Only the console with this fingerprint counts.
+    /// Only the device with this fingerprint counts.
     pub fn only(print: String) -> Self {
         let trust = Self::default();
         trust.seen(|s| s.print = Some(print));

@@ -43,6 +43,7 @@ player-lights-locked = The password store of your system does not open
 player-lights-token-refused = The access token was refused
 player-lights-unchanged = Could not change this light
 player-lights-removed = Margo was removed. Connect again.
+player-lights-changed = Another device answers at this address. Connect again if you replaced or reset the bridge.
 
 ## Discord calls
 

@@ -1,0 +1,15 @@
+[package]
+name = "margo-player-trust"
+description = "Knows a device at home again by its certificate, which it signs itself"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The version that reqwest and tungstenite use too.
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+sha2 = "0.11"
+
+[lints]
+workspace = true
