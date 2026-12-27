@@ -53,6 +53,9 @@ fn settle(s: &mut Deck, content: &Backup, layouts: &mut layout::Layouts, play: b
                 if let Ok((source, checked)) =
                     serde_json::from_value(content.configs[old.to_string()].clone())
                 {
+                    // A file cannot agree to read the messages. The person here does.
+                    let private = item.kind == kinds::MESSAGES;
+                    let checked = if private { 0 } else { checked };
                     s.work.set(item.id, source, checked)
                 } else if work::fetches(item.kind) {
                     // The first look at the web would do it otherwise, and end Undo.
@@ -635,5 +638,21 @@ mod tests {
             assert!(cfg!(not(windows)) || !local(Path::new(path)), "{path}");
         }
         assert!(local(&std::env::temp_dir().join("a.png")));
+    }
+
+    #[test]
+    fn a_file_cannot_turn_on_messages() {
+        let mut s = glance(u64::MAX);
+        let mut item = layout::placed(kinds::MESSAGES, 0, 0, 24, 12);
+        item.id = layout::fresh_id();
+        s.layouts = vec![vec![item]];
+        s.names = vec![0];
+        s.work.set(item.id, String::new(), 1);
+        let file = backup::archive(&s, None).to_string();
+        let content = &backup::read(file.as_bytes()).ok().unwrap().profiles[0].content;
+        assert_eq!(content.configs[item.id.to_string()][1], 1);
+        let mut layouts = content.layouts.clone();
+        settle(&mut s, content, &mut layouts, false);
+        assert_eq!(s.work.config(layouts[0][0].id).unwrap().1, 0);
     }
 }

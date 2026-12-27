@@ -120,6 +120,7 @@ widgets-rain-about = When rain begins or ends, and a reminder before it.
 widgets-agents-about = See what Claude Code and Codex are doing, and allow or deny what they ask for.
 widgets-power-about = What power costs now, and the cheapest time to start the dishwasher, washing machine or car. Works by itself in 30 countries of Europe, and elsewhere with your own prices.
 widgets-house-about = Heating, locks, blinds, lights and scenes from Home Assistant, by room.
+widgets-messages-about = Read what other programs tell you, such as a chat or your mail.
 
 ## Names
 
@@ -217,6 +218,7 @@ widgets-rain = Rain ahead
 widgets-agents = Coding agents
 widgets-power = Power price
 widgets-house = Whole home
+widgets-messages = Messages
 
 ## What each widget asks for
 

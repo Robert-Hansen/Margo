@@ -68,6 +68,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::STOCK,
             kinds::RSS,
             kinds::CHECKLIST,
+            kinds::MESSAGES,
         ],
     ),
     (
@@ -137,6 +138,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::SWITCH_AUDIO,
             kinds::LIGHTS,
             kinds::HOUSE,
+            kinds::MESSAGES,
         ],
     ),
     (

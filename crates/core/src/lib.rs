@@ -51,6 +51,7 @@ pub use margo_services_agents as agents;
 pub use margo_services_calendar::*;
 pub use margo_services_feeds::*;
 pub use margo_services_links::*;
+pub use margo_services_messages as messages;
 pub use margo_services_playback::*;
 
 use chrono::Local;

@@ -397,6 +397,42 @@ pub fn sound_settings() {
     ]);
 }
 
+/// Where Windows says whether programs may read notifications.
+pub fn notification_settings() {
+    #[cfg(windows)]
+    let _ = Command::new("explorer.exe")
+        .arg("ms-settings:privacy-notifications")
+        .spawn();
+}
+
+/// Opens a program by the name that Windows has for it in the Start menu.
+pub fn open_app(id: &str) {
+    if cfg!(any(test, feature = "testing")) || id.is_empty() {
+        return;
+    }
+    // SAFETY: The text ends in zero and outlives the call, and the size is that of the request.
+    #[cfg(windows)]
+    unsafe {
+        use windows::{
+            Win32::UI::{Shell::*, WindowsAndMessaging::SW_SHOWNORMAL},
+            core::{HSTRING, PCWSTR},
+        };
+
+        let file = HSTRING::from(format!("shell:AppsFolder\\{id}"));
+        let mut ask = SHELLEXECUTEINFOW {
+            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            // A program that is gone must not bring up a window about it.
+            fMask: SEE_MASK_FLAG_NO_UI,
+            lpFile: PCWSTR(file.as_ptr()),
+            nShow: SW_SHOWNORMAL.0,
+            ..Default::default()
+        };
+        if ShellExecuteExW(&mut ask).is_err() {
+            margo_log::warning("app", "The program of a message did not open")
+        }
+    }
+}
+
 #[cfg(windows)]
 pub fn monitor_details(device_path: bool) -> BTreeMap<String, String> {
     use windows::Win32::Devices::Display::*;

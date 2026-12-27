@@ -124,6 +124,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         links::watch(s, tx.window_visible());
         connections::settle(s);
         agents::watch(s);
+        messages::watch(s);
         battery::watch(s);
         tasks::watch(s);
         let window = tx.window_visible() && (platform::in_front() || !s.active);
@@ -308,6 +309,7 @@ pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
         agents::Cover::Nothing
     };
     s.agents.lock().unwrap().cover(cover);
+    s.messages.lock().unwrap().cover(whole);
     el().size(w, h)
         .child(page.absolute(0., 0.))
         .children(over.into_iter().flatten())
@@ -742,6 +744,7 @@ pub fn run() {
         d.power = state.power.clone();
         d.links = state.links.clone();
         d.agents = state.agents.clone();
+        d.messages = state.messages.clone();
         let handle = app.overlay(
             OverlaySpec::new(OUTPUT_NAME, (1600., 450.), overlay)
                 .options(OverlayOptions {
