@@ -1,4 +1,5 @@
 //! Draws a whole screen and lets the user arrange it.
+pub mod agents;
 pub mod appearance;
 pub mod backup;
 pub mod battery;

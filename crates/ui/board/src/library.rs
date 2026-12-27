@@ -253,6 +253,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
     (
         id!("widgets-in-developers"),
         &[
+            kinds::AGENTS,
             kinds::REPOSITORY,
             kinds::CI,
             kinds::RELEASES,

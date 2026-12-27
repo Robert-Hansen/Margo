@@ -258,3 +258,7 @@ common-appearance = Udseende
 common-when = Når
 common-touch-display = Touchdisplay
 common-show = Vis
+
+## How long ago something was
+
+common-ago = For { $time } siden

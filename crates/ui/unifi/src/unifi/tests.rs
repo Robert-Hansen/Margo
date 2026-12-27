@@ -232,7 +232,7 @@ fn a_touch_on_the_graph_shows_that_moment() {
     assert_eq!(moment(&rt), None);
     tap(&mut rt, 0, "unifi-clients");
     assert_eq!(moment(&rt), Some(Open::Clients));
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert_eq!(moment(&rt), None);
 }
 
@@ -258,7 +258,7 @@ fn power_goes_off_only_after_a_hold() {
     // Nothing gets power from this one.
     tap(&mut rt, 4, "unifi-port-1");
     assert!(!has(&rt, 4, "unifi-power"));
-    tap(&mut rt, 4, "unifi-back");
+    tap(&mut rt, 4, "sheet-back");
     tap(&mut rt, 4, "unifi-port-5");
     tap(&mut rt, 4, "unifi-power");
     assert!(orders(&rt).is_empty());
@@ -321,7 +321,7 @@ fn somebody_at_the_door_can_be_seen_and_put_away() {
     tap(&mut rt, 0, "unifi-seen");
     assert!(know(&rt, |t| t.ringing().is_none()));
     tap(&mut rt, 0, "unifi-ring-ring-2");
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert!(has(&rt, 0, "unifi-ring-ring-2"));
 }
 
@@ -405,7 +405,7 @@ fn people_and_rooms_are_told_about() {
         tap(&mut rt, widget, name);
         tap(&mut rt, widget, "unifi-tell");
         assert!(know(&rt, |t| t.tells(id)), "{id}");
-        tap(&mut rt, widget, "unifi-back");
+        tap(&mut rt, widget, "sheet-back");
         assert!(has(&rt, widget, name));
     }
 }
@@ -438,7 +438,7 @@ fn who_only_watches_can_press_nothing() {
                 "unifi-light",
                 "unifi-seen",
                 "unifi-tell",
-                "unifi-back",
+                "sheet-back",
                 "unifi-scan",
                 "unifi-block",
                 "unifi-kick",
@@ -559,7 +559,7 @@ fn a_shape_gives_way_to_what_it_stood_for() {
     rt.invalidate();
     rt.frame(0.016);
     assert!(shapes(&rt) < before);
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert!(has(&rt, 0, "unifi-clients"));
 }
 
@@ -648,7 +648,7 @@ fn disconnecting_needs_a_hold_and_wifi() {
     assert!(orders(&rt).is_empty());
     hold(&mut rt, 0, "unifi-kick");
     assert_eq!(last(&rt)["op"], "kick");
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     tap(&mut rt, 0, "unifi-device-02:Driveway camera");
     assert!(has(&rt, 0, "unifi-block") && !has(&rt, 0, "unifi-kick"));
 }
@@ -679,11 +679,11 @@ fn a_port_lists_the_machines_behind_it() {
     tap(&mut rt, 0, machine);
     tap(&mut rt, 0, "unifi-block");
     // Each step leads back to the one before.
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert!(matches!(open(&rt), Some(Open::Device(_))));
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert_eq!(open(&rt), Some(Open::Port(3)));
     assert!(has(&rt, 0, machine));
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert_eq!(open(&rt), None);
 }

@@ -8,7 +8,7 @@ publish.workspace = true
 
 [features]
 # Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
-testing = ["dep:margo-themes-gallery", "margo-content/testing", "margo-layout/testing", "margo-look/testing", "margo-profiles/testing", "margo-sensors-hardware/testing", "margo-sensors-battery/testing", "margo-sensors-game/testing", "margo-sensors-tasks/testing", "margo-services-calendar/testing", "margo-services-feeds/testing", "margo-services-links/testing", "margo-services-rain/testing", "margo-services-timers/testing", "margo-services-playback/testing", "margo-music/testing"]
+testing = ["dep:margo-themes-gallery", "margo-content/testing", "margo-layout/testing", "margo-look/testing", "margo-profiles/testing", "margo-sensors-hardware/testing", "margo-sensors-battery/testing", "margo-sensors-game/testing", "margo-sensors-tasks/testing", "margo-services-agents/testing", "margo-services-calendar/testing", "margo-services-feeds/testing", "margo-services-links/testing", "margo-services-rain/testing", "margo-services-timers/testing", "margo-services-playback/testing", "margo-music/testing"]
 
 [dependencies]
 margo-content.workspace = true
@@ -20,6 +20,7 @@ margo-sensors-hardware.workspace = true
 margo-sensors-battery.workspace = true
 margo-sensors-game.workspace = true
 margo-sensors-tasks.workspace = true
+margo-services-agents.workspace = true
 margo-services-calendar.workspace = true
 margo-services-feeds.workspace = true
 margo-services-links.workspace = true
@@ -52,6 +53,7 @@ margo-sensors-hardware = { workspace = true, features = ["testing"] }
 margo-sensors-battery = { workspace = true, features = ["testing"] }
 margo-sensors-game = { workspace = true, features = ["testing"] }
 margo-sensors-tasks = { workspace = true, features = ["testing"] }
+margo-services-agents = { workspace = true, features = ["testing"] }
 margo-services-calendar = { workspace = true, features = ["testing"] }
 margo-services-feeds = { workspace = true, features = ["testing"] }
 margo-services-links = { workspace = true, features = ["testing"] }

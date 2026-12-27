@@ -59,6 +59,7 @@ margo-sensors-battery = { path = "crates/sensors/battery" }
 margo-sensors-game = { path = "crates/sensors/game" }
 margo-sensors-hardware = { path = "crates/sensors/hardware" }
 margo-sensors-tasks = { path = "crates/sensors/tasks" }
+margo-services-agents = { path = "crates/services/agents" }
 margo-services-calendar = { path = "crates/services/calendar" }
 margo-services-calls = { path = "crates/services/calls" }
 margo-services-rain = { path = "crates/services/rain" }
@@ -85,6 +86,7 @@ margo-themes-night-drive = { path = "crates/themes/night-drive" }
 margo-themes-night-market = { path = "crates/themes/night-market" }
 margo-themes-pixel = { path = "crates/themes/pixel" }
 margo-themes-star-chart = { path = "crates/themes/star-chart" }
+margo-ui-agents = { path = "crates/ui/agents" }
 margo-ui-backup = { path = "crates/ui/backup" }
 margo-ui-battery = { path = "crates/ui/battery" }
 margo-ui-board = { path = "crates/ui/board" }
@@ -145,7 +147,8 @@ rodio = { version = "0.21.1", default-features = false, features = ["playback", 
 regex = "1"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# Files of other programs keep the order of their lines.
+serde_json = { version = "1", features = ["preserve_order"] }
 sysinfo = "0.37"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "macros", "sync"] }
 windows = { version = "0.62.2", features = [
@@ -182,6 +185,7 @@ windows = { version = "0.62.2", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 windows-core = "0.62.2"
+uds_windows = "1.2.1"
 x11rb = { version = "0.14", features = ["dri3", "present", "randr", "res"] }
 
 # The interface draws many times a second, so everyday builds are optimized too.

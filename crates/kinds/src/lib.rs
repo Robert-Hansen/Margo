@@ -126,6 +126,7 @@ kinds! {
     UNIFI_ROOMS = 113,
     UNIFI_DEVICES = 114,
     RAIN = 115,
+    AGENTS = 116,
 }
 
 /// The widget with a name such as `now-playing`.

@@ -18,6 +18,7 @@ pub mod notices;
 pub mod pen;
 pub mod setup;
 pub mod shapes;
+pub mod sheet;
 pub mod studio;
 pub mod themes;
 pub mod updates;

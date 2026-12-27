@@ -258,3 +258,7 @@ common-appearance = Appearance
 common-when = When
 common-touch-display = Touch display
 common-show = Show
+
+## How long ago something was
+
+common-ago = { $time } ago

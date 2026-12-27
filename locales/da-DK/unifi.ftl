@@ -16,7 +16,6 @@ unifi-no-network = Konsollen har ikke UniFi Network, eller nøglen må ikke læs
 ## Time
 
 unifi-yesterday = I går { $time }
-unifi-ago = For { $time } siden
 unifi-since = Siden { $time }
 unifi-since-word = Siden
 unifi-week = 1 uge
