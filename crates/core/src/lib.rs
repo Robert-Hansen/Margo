@@ -18,6 +18,7 @@ pub mod layout;
 pub mod needs;
 pub mod notices;
 pub mod output;
+pub mod own;
 pub mod playback;
 pub mod power;
 pub mod profiles;

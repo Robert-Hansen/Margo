@@ -52,6 +52,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | Stock, Crypto, Exchange rate | Yahoo Finance, Coinbase, Frankfurter |
 | Developer widgets | GitHub, npm |
 | RSS, Calendar events | The links you enter |
+| Your own widget | The address you enter, only while the widget is in view |
 | Hue, Home Assistant, OBS | Devices in your network, once you added them. Hue asks Philips once where the bridge is |
 | Discord | The Discord app on your computer, and Discord for pictures, once you added it |
 | Twitch | Twitch, once you added it |
@@ -69,6 +70,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - How long each program was in front and when, once you turned on the widget **Your day**, in `day.json`: its name and the times, and never titles of windows, addresses or names of files. Margo erases days that are older than you chose, 7 days at first, also while the widget is off. **Erase all times** in its settings erases every day at once. The times are never in the log, a backup, an exported screen or the automatic copies, and are never sent anywhere. Pictures of the editor show made-up ones.
 - What you chose for the power price, and the reminders you set there, in `power.json`.
 - The server you typed for “Is it me or them?”, in `lag.json`. What was measured stays in memory.
+- What you made with “Your own widget”, with its address, beside your screens. Its keys are in the password store of your system. What came back stays in memory.
 - What you chose for races, in `race.json`. The race itself stays in memory. While the racing widget is in view, Margo listens to one port. Only programs on this computer can reach it, unless you say that the game runs on something else.
 - Your Google sign-in, in `music-login` and the password store of your system. **Sign out** erases it.
 

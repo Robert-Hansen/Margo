@@ -67,6 +67,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::KEYBOARD,
             kinds::STOCK,
             kinds::RSS,
+            kinds::OWN,
             kinds::CHECKLIST,
             kinds::MESSAGES,
             kinds::DAY,
@@ -226,6 +227,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-online"),
         &[
             kinds::RSS,
+            kinds::OWN,
             kinds::STOCK,
             kinds::CRYPTO,
             kinds::EXCHANGE,
@@ -271,6 +273,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::PULLS,
             kinds::NPM,
             kinds::RSS,
+            kinds::OWN,
         ],
     ),
     (

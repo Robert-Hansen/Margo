@@ -119,6 +119,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         power::watch(s, tx.window_visible());
         lag::watch(s, tx.window_visible());
         race::watch(s, tx.window_visible());
+        own::watch(s, tx.window_visible());
         strip::watch(s);
         clipboard::watch(s);
         logo::follow(s);
@@ -748,6 +749,7 @@ pub fn run() {
         d.power = state.power.clone();
         d.lag = state.lag.clone();
         d.race = state.race.clone();
+        d.own = state.own.clone();
         d.links = state.links.clone();
         d.agents = state.agents.clone();
         d.messages = state.messages.clone();

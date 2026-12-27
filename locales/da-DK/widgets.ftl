@@ -124,6 +124,7 @@ widgets-messages-about = Læs, hvad andre programmer fortæller dig, såsom en c
 widgets-lag-about = Hvorfor et spil eller et opkald hakker: din WiFi, din udbyder eller serveren i den anden ende.
 widgets-race-about = Din omgang mod din bedste, gear, fart, dæk og brændstof fra F1 25.
 widgets-day-about = Hvor længe hvert program var forrest i dag, og hvornår.
+widgets-own-about = En værdi fra en vilkårlig webadresse som tal, graf, ring eller tekst.
 
 ## Names
 
@@ -225,6 +226,7 @@ widgets-messages = Beskeder
 widgets-lag = Er det mig eller dem?
 widgets-race = Racerløb
 widgets-day = Din dag
+widgets-own = Din egen widget
 
 ## What each widget asks for
 

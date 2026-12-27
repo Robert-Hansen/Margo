@@ -45,6 +45,8 @@ pub fn select(s: &mut Deck, i: usize) {
             lag::select(s)
         } else if item.kind == kinds::RACE {
             race::select(s)
+        } else if item.kind == kinds::OWN {
+            own::select(s, item.id)
         } else if work::asks(item.kind) {
             work::select(s, item)
         }

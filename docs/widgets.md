@@ -20,6 +20,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 - [Messages](#messages)
 - [Coding agents](#coding-agents)
 - [Racing](#racing)
+- [Your own widget](#your-own-widget)
 - [Games and fitness](#games-and-fitness)
 
 ## System and sensors
@@ -263,6 +264,24 @@ Shows how far you are ahead of or behind your best lap at every place of the tra
 - Choose in its settings from which heat on a tyre is too hot. The best heat depends on the tyres.
 - If the game runs on a console or another computer, choose that in its settings and type the address of this computer into the game.
 - Only one program can use a port. If another one already does, choose another port in both places, or let the other program pass the data on.
+
+## Your own widget
+
+<img src="pictures/own.png" alt="Wind on a bridge as a graph and as a number, the minutes across it as a ring, and the name of the weather station" width="100%">
+
+Shows one value from any web address that gives JSON, so nobody has to wait until Margo knows a service. Many services call such an address an API.
+
+1. Add **Your own widget**, paste the address in its settings and choose **Get it**.
+2. Choose one of the values that came back.
+3. Choose how it looks: a number, a graph, a ring or a text. Give it a name and what stands behind the value, such as `km/h`.
+
+Touch a number or a ring to see its graph, and to ask for a newer value.
+
+- **Key**: some services give you one. Type it below the address. It is sent as `Authorization: Bearer`, unless you type the name of a header before it, such as `X-Api-Key: 1234`. Where the address itself wants the key, write `{key}` in its place. Margo does that by itself when it finds a key in the address you paste.
+- Keys are in the password store of your system. They are only sent to the service you typed them for, even when it leads to another address.
+- The address starts with `https://`. Only devices in your home network may do without, such as `http://192.168.1.5/status`.
+- Margo asks every ten minutes, or as often as you choose, and only while the widget is in view. The graph covers up to a day and starts again when Margo does.
+- **Save as a file** gives the widget to somebody else, without your key. Look at the address yourself: some services put something private into it. When you open a file, Margo asks nobody before you choose **Get it**.
 
 ## Games and fitness
 

@@ -221,6 +221,10 @@ fn main() -> io::Result<()> {
         margo_player_links::devices::run();
         return Ok(());
     }
+    if folder == "--own" {
+        margo_player_own::run();
+        return Ok(());
+    }
     if folder == "--discord" {
         margo_player_discord::call::run(&std::env::args().nth(2).unwrap_or_default());
         return Ok(());

@@ -8,7 +8,7 @@ publish.workspace = true
 
 [features]
 # Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
-testing = ["margo-ui-agents/testing", "margo-ui-house/testing", "margo-ui-tasks/testing", "margo-ui-now-playing/testing", "margo-ui-lag/testing", "margo-ui-race/testing", "margo-ui-links/testing", "margo-ui-battery/testing", "margo-ui-clipboard/testing", "margo-ui-day/testing", "margo-ui-dice/testing", "margo-ui-counters/testing", "margo-ui-feeds/testing", "margo-ui-folder/testing", "margo-ui-game/testing", "margo-ui-messages/testing", "margo-ui-music/testing", "margo-ui-power/testing", "margo-ui-rain/testing", "margo-ui-twitch/testing", "margo-ui-unifi/testing"]
+testing = ["margo-ui-agents/testing", "margo-ui-house/testing", "margo-ui-tasks/testing", "margo-ui-now-playing/testing", "margo-ui-lag/testing", "margo-ui-race/testing", "margo-ui-own/testing", "margo-ui-links/testing", "margo-ui-battery/testing", "margo-ui-clipboard/testing", "margo-ui-day/testing", "margo-ui-dice/testing", "margo-ui-counters/testing", "margo-ui-feeds/testing", "margo-ui-folder/testing", "margo-ui-game/testing", "margo-ui-messages/testing", "margo-ui-music/testing", "margo-ui-power/testing", "margo-ui-rain/testing", "margo-ui-twitch/testing", "margo-ui-unifi/testing"]
 
 [dependencies]
 margo-ui-agents.workspace = true
@@ -23,6 +23,7 @@ margo-ui-game.workspace = true
 margo-ui-house.workspace = true
 margo-ui-lag.workspace = true
 margo-ui-race.workspace = true
+margo-ui-own.workspace = true
 margo-ui-links.workspace = true
 margo-ui-messages.workspace = true
 margo-ui-music.workspace = true
@@ -51,6 +52,7 @@ margo-ui-folder = { workspace = true, features = ["testing"] }
 margo-ui-game = { workspace = true, features = ["testing"] }
 margo-ui-lag = { workspace = true, features = ["testing"] }
 margo-ui-race = { workspace = true, features = ["testing"] }
+margo-ui-own = { workspace = true, features = ["testing"] }
 margo-ui-links = { workspace = true, features = ["testing"] }
 margo-ui-messages = { workspace = true, features = ["testing"] }
 margo-ui-music = { workspace = true, features = ["testing"] }

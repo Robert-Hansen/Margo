@@ -124,6 +124,7 @@ widgets-messages-about = Read what other programs tell you, such as a chat or yo
 widgets-lag-about = Why a game or a call stutters: your WiFi, your provider or the server at the other end.
 widgets-race-about = Your lap against your best one, gear, speed, tyres and fuel, from F1 25.
 widgets-day-about = How long each program was in front today, and when.
+widgets-own-about = One value from any web address, as a number, a graph, a ring or a text.
 
 ## Names
 
@@ -225,6 +226,7 @@ widgets-messages = Messages
 widgets-lag = Is it me or them?
 widgets-race = Racing
 widgets-day = Your day
+widgets-own = Your own widget
 
 ## What each widget asks for
 

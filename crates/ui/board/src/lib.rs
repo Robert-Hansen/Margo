@@ -27,6 +27,7 @@ pub mod links;
 pub mod lookup;
 pub mod messages;
 pub mod music;
+pub mod own;
 pub mod pack;
 pub mod playback;
 pub mod power;

@@ -76,6 +76,7 @@ QUIET = {
     "power": "horizon|power:0,0,48,12",
     "lag": "departures|lag:0,0,48,12",
     "race": "night-drive|race:0,0,48,12",
+    "own": "neptune|own:0,0,22,12|own.1:22,0,12,12|own.2:34,0,14,6|own.3:34,6,14,6",
     "unifi": "horizon|unifi-internet:0,0,13,12|unifi-devices:13,0,12,12|unifi-equipment:25,0,8,7|unifi-new:25,7,8,5|unifi-guest:33,0,15,7|unifi-ports:33,7,15,5",
     "unifi-home": "horizon|unifi-bell:0,0,17,12|unifi-cameras:17,0,13,12|unifi-home:30,0,8,12|unifi-rooms:38,0,10,12",
 }

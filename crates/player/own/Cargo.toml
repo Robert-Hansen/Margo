@@ -1,0 +1,15 @@
+[package]
+name = "margo-player-own"
+description = "Asks the addresses of widgets that people made themselves, and keeps their keys"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+margo-player-engine.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -2185,6 +2185,7 @@ dependencies = [
  "margo-services-lag",
  "margo-services-links",
  "margo-services-messages",
+ "margo-services-own",
  "margo-services-playback",
  "margo-services-power",
  "margo-services-race",
@@ -2298,6 +2299,7 @@ dependencies = [
  "margo-player-discord",
  "margo-player-engine",
  "margo-player-links",
+ "margo-player-own",
  "margo-player-youtube",
  "serde_json",
 ]
@@ -2339,6 +2341,15 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "tungstenite",
+]
+
+[[package]]
+name = "margo-player-own"
+version = "0.1.2"
+dependencies = [
+ "margo-player-engine",
+ "reqwest",
+ "serde_json",
 ]
 
 [[package]]
@@ -2554,6 +2565,16 @@ name = "margo-services-messages"
 version = "0.1.2"
 dependencies = [
  "windows 0.62.2",
+]
+
+[[package]]
+name = "margo-services-own"
+version = "0.1.2"
+dependencies = [
+ "margo-language",
+ "margo-services-player",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2849,6 +2870,7 @@ dependencies = [
  "margo-ui-messages",
  "margo-ui-music",
  "margo-ui-now-playing",
+ "margo-ui-own",
  "margo-ui-power",
  "margo-ui-race",
  "margo-ui-rain",
@@ -3088,6 +3110,17 @@ dependencies = [
  "margo-ui-media",
  "rune",
  "windows 0.62.2",
+]
+
+[[package]]
+name = "margo-ui-own"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
+ "serde_json",
 ]
 
 [[package]]

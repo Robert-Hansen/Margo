@@ -259,6 +259,7 @@ pub fn name(k: usize) -> &'static str {
             t!("widgets-lag"),
             t!("widgets-race"),
             t!("widgets-day"),
+            t!("widgets-own"),
         ][k - 10]
     }
 }

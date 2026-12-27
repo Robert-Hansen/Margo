@@ -68,6 +68,7 @@ pub fn activate(s: &mut Deck, i: usize) {
     next.power = s.power.clone();
     next.lag = s.lag.clone();
     next.race = s.race.clone();
+    next.own = s.own.clone();
     next.links = s.links.clone();
     next.agents = s.agents.clone();
     next.messages = s.messages.clone();
