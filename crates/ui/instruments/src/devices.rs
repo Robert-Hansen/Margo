@@ -75,15 +75,31 @@ pub fn relabel(s: &mut Deck, region: usize, j: usize, name: &str) {
     );
 }
 
+/// Gives sensor `j` another name. An empty one brings back its own.
+fn rename(s: &mut Deck, j: usize, name: &str, chart: bool) {
+    if name.is_empty() {
+        s.edit.labels[j] = Default::default()
+    }
+    if chart {
+        charts::panel::relabel(s, j, name)
+    } else {
+        relabel(s, s.region, j, name)
+    }
+    save(s)
+}
+
 /// Where the user types another name for sensor `j`. The display follows each letter.
 pub fn label_field(s: &Deck, k: &Kit, j: usize, name: &str, key: &str, chart: bool) -> El {
     let sensors = catalogue(s);
     let own = title("", sensors.iter().find(|m| m.key == key)).to_owned();
     let mut field = controls::field(t!("sensors-label-of", name = name), &s.edit.labels[j]);
     if !s.edit.labels[j].text.is_empty() {
-        field = field
-            .clear_button()
-            .clear_button_label(t!("sensors-own-name"))
+        field = controls::clearable(
+            field,
+            t!("sensors-own-name"),
+            format!("sensor-label-{j}"),
+            move |s| rename(s, j, "", chart),
+        );
     }
     field
         .placeholder(own)
@@ -91,12 +107,7 @@ pub fn label_field(s: &Deck, k: &Kit, j: usize, name: &str, key: &str, chart: bo
         .on_edit(move |s: &mut Deck| &mut s.edit.labels[j])
         .on_change(move |s: &mut Deck, _| {
             let name = s.edit.labels[j].text.clone();
-            if chart {
-                charts::panel::relabel(s, j, &name)
-            } else {
-                relabel(s, s.region, j, &name)
-            }
-            save(s)
+            rename(s, j, &name, chart)
         })
         .build(k)
         .key(format!("sensor-label-{j}"))

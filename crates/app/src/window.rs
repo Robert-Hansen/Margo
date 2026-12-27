@@ -311,6 +311,9 @@ pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
     if let Some(card) = calendar::card(s, w, h) {
         root = root.child(card)
     }
+    if let Some(card) = unifi::card(s, w, h) {
+        root = root.child(card)
+    }
     if let Some(card) = timers::card(s, w, h) {
         root = root.child(card)
     }
@@ -376,6 +379,7 @@ pub fn shortcuts(s: &mut Deck, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
         || s.font_menu.is_open()
         || s.keyboard_menu.is_open()
         || s.sensors.iter().any(rune_kit::ComboboxState::is_open)
+        || s.home_menus.iter().any(rune_kit::ComboboxState::is_open)
     {
         return false;
     }

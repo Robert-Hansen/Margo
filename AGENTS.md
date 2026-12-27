@@ -104,7 +104,7 @@ A package is called after its folder: `crates/ui/dice` is `margo-ui-dice`.
 
 1. Copy a crate in `crates/connections/`, such as `obs`, and change its `Connection`. The trait in `connections/base` explains each part.
 2. Add it to `Cargo.toml`, to `Service` in `crates/services/links/src/used.rs`, and to the list in `crates/ui/connections`.
-3. Add its texts to `locales/`, and add it to [Connections](docs/connections.md).
+3. Add its texts to `locales/`. Give it a page in `docs/connections/`, and a line in [Connections](docs/connections.md). Its widgets and pictures go on that page, not in the README.
 
 The code that talks to the service is in `crates/player/`.
 

@@ -82,6 +82,51 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
     (any && s.active || open).then_some(wants)
 }
 
+/// How many pictures of cameras a widget shows now. A little more than needed does no harm.
+fn pictures(r: layout::Widget, cameras: usize, rings: bool) -> usize {
+    // Small widgets are drawn a little smaller than they are.
+    let [w, h] = r.size().map(|v| v / 0.85);
+    let grid = |w, h| -> usize { unifi::grid(w, h, cameras).into_iter().product() };
+    match r.kind {
+        kinds::UNIFI_CAMERAS => grid(w, h).max(grid(w * 0.85, h * 0.85)),
+        // A small doorbell shows the last ring instead.
+        kinds::UNIFI_BELL => usize::from(!rings || w >= 640. && h >= 430.),
+        _ => 0,
+    }
+}
+
+/// What the widgets need of the console at home. None when it should not connect.
+pub fn home(s: &Deck, open: bool) -> Option<unifi::Wants> {
+    let hub = s.links.lock().unwrap();
+    if s.access.viewer || !hub.used.on(Service::Unifi) {
+        return None;
+    }
+    let mut wants = unifi::Wants::default();
+    // Whoever is blocked for a while is allowed again, even when no widget shows it.
+    wants.blocked = !hub.unifi.kept.blocks.is_empty();
+    let mut any = wants.blocked;
+    for (page, widgets) in s.layouts.iter().enumerate() {
+        for r in widgets.iter().filter(|r| kinds::is_unifi(r.kind)) {
+            any = true;
+            let chosen = s.work.config(r.id).unwrap_or_default().0;
+            let cameras = hub.unifi.cameras.as_ref().map_or(0, Vec::len);
+            let look = console::Look {
+                kind: r.kind,
+                id: r.id,
+                chosen: &chosen,
+                here: page == s.page,
+                pictures: pictures(*r, cameras, !hub.unifi.rings.is_empty()),
+            };
+            hub.wish(&mut wants, &look)
+        }
+    }
+    for ids in [&mut wants.ports, &mut wants.stills] {
+        ids.sort();
+        ids.dedup()
+    }
+    (any && s.active || open).then_some(wants)
+}
+
 /// The list for somebody who had connections before there was one: what has an address or is
 /// needed by a screen of any profile goes on working.
 pub fn before(s: &Deck, obs: &str) -> Used {
@@ -118,6 +163,7 @@ fn load(s: &Deck) {
     hub.calendar = saved("calendar").unwrap_or_default();
     hub.host = obs;
     hub.used = used;
+    hub.recall_unifi();
     hub.loaded = true
 }
 
@@ -132,6 +178,7 @@ pub fn watch(s: &Deck, visible: bool) {
     }
     let [obs, lights, discord] = needs(s, page && visible);
     let streams = streams(s, page && visible);
+    let home = home(s, page && visible);
     let mut hub = s.links.lock().unwrap();
     // Only the overlay talks to them.
     let far = matches!(hub.trying(), Some(Service::Discord | Service::Music));
@@ -140,6 +187,8 @@ pub fn watch(s: &Deck, visible: bool) {
     }
     hub.voice = discord;
     hub.streams = streams;
+    hub.home = home;
+    hub.unifi.fahrenheit = s.options.fahrenheit;
     hub.prepare([obs, lights]);
     hub.tick();
     if !hub.loaded {
@@ -703,5 +752,35 @@ mod tests {
         s.links.lock().unwrap().used.remove(Service::Twitch);
         s.active = true;
         assert!(streams(&s, true).is_none());
+    }
+
+    #[test]
+    fn a_home_is_only_read_as_far_as_it_is_shown() {
+        let mut s = init();
+        *s.links.lock().unwrap() = Hub::sample();
+        s.links.lock().unwrap().used.add(Service::Unifi);
+        s.layouts[0] = vec![
+            layout::placed(kinds::UNIFI_PORTS, 0, 0, 12, 6),
+            layout::placed(kinds::UNIFI_CAMERAS, 12, 0, 12, 12),
+            layout::placed(kinds::UNIFI_BELL, 24, 0, 8, 5),
+        ];
+        s.active = true;
+        let all = home(&s, false).unwrap();
+        assert_eq!(all.ports, ["switch"]);
+        assert_eq!(all.stills, ["driveway", "front", "garage", "garden"]);
+        assert!(all.events && !all.flow && all.wifi.is_none());
+        // Another camera is not needed while one fills the widget.
+        let id = s.layouts[0][1].id;
+        let one = unifi::Open::Camera("garden".into());
+        s.links.lock().unwrap().unifi.open.insert(id, one);
+        assert_eq!(home(&s, false).unwrap().stills, ["garden"]);
+        // Somebody may ring while another screen is open.
+        s.page = 1;
+        let away = home(&s, false).unwrap();
+        assert!(away.events && away.stills.is_empty() && away.ports.is_empty());
+        s.active = false;
+        assert!(home(&s, false).is_none() && home(&s, true).is_some());
+        s.access.viewer = true;
+        assert!(home(&s, true).is_none());
     }
 }

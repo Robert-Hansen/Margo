@@ -383,7 +383,7 @@ pub fn shelf(s: &Deck, w: f32, k: &Kit) -> El {
     };
     let open = shown(s.edit.shelf);
     let mut groups = row().w_full().flex_wrap().gap(6.);
-    for i in library::SHELF {
+    for i in library::shelf(s) {
         let on = i == s.edit.shelf && !searching;
         groups = groups.child(
             chip(library::title(shown(i)), on)

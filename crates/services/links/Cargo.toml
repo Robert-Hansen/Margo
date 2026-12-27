@@ -1,6 +1,6 @@
 [package]
 name = "margo-services-links"
-description = "OBS, lights and Twitch"
+description = "OBS, lights, Twitch and UniFi"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,11 +8,12 @@ publish.workspace = true
 
 [features]
 # Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
-testing = ["margo-services-player/testing", "margo-services-twitch/testing"]
+testing = ["margo-services-player/testing", "margo-services-twitch/testing", "margo-services-unifi/testing"]
 
 [dependencies]
 margo-services-player.workspace = true
 margo-services-twitch.workspace = true
+margo-services-unifi.workspace = true
 margo-log.workspace = true
 rune.workspace = true
 serde.workspace = true
@@ -21,6 +22,7 @@ serde_json.workspace = true
 [dev-dependencies]
 margo-services-player = { workspace = true, features = ["testing"] }
 margo-services-twitch = { workspace = true, features = ["testing"] }
+margo-services-unifi = { workspace = true, features = ["testing"] }
 
 [lints]
 workspace = true

@@ -135,6 +135,21 @@ connections-twitch-denied-help = Press Connect again and choose Authorize on the
 connections-twitch-late = The code is too old
 connections-twitch-late-help = Press Connect again to get a new one.
 
+## UniFi
+
+connections-unifi-about = Your network, WiFi for guests, cameras, doors and rooms.
+connections-unifi-words = ubiquiti network internet wifi router switch camera doorbell protect sensor guest
+connections-unifi-step1 = Open your UniFi console in the browser.
+connections-unifi-step2 = Under Settings, Control Plane, Integrations, make an API key.
+connections-unifi-step3 = Copy it into the field here.
+connections-unifi-address-help = The address of the console in your own network.
+connections-unifi-key = API key
+connections-unifi-key-help = Margo keeps it in the password store of your computer and sends it only to this console.
+connections-unifi-busy = Looking for your console
+connections-unifi-bad-address = Write the address in your own network, such as 192.168.1.1.
+connections-unifi-bad-key = UniFi refused this key. Copy all of it, or make a new one.
+connections-unifi-no-answer = Check the address, and that this computer is in the same network.
+
 ## Philips Hue and Home Assistant
 
 connections-lights-about = Switch and dim your lights.

@@ -106,6 +106,16 @@ widgets-twitch-events-about = New followers, subscribers, bits and raids of your
 widgets-twitch-ask-about = Ask your chat with a poll or a prediction.
 widgets-twitch-ads-about = When your next ad comes. Move it or run it now.
 widgets-twitch-raid-about = Send your viewers to somebody else when you stop.
+widgets-unifi-internet-about = How fast your internet is, its last hour, and since when it is gone.
+widgets-unifi-equipment-about = Your gateway, switches and access points. See what is offline and restart it.
+widgets-unifi-new-about = Devices that joined your network and that you do not know yet.
+widgets-unifi-guest-about = A picture that guests scan to join your WiFi, and codes for them.
+widgets-unifi-ports-about = The ports of a switch: what is connected, how fast, and power off and on.
+widgets-unifi-bell-about = Who is at the door, and who rang before.
+widgets-unifi-cameras-about = Your UniFi cameras. Touch one to see it large.
+widgets-unifi-home-about = Who is home, by their phones on your WiFi.
+widgets-unifi-rooms-about = Open doors, temperatures and water, from your UniFi sensors.
+widgets-unifi-devices-about = Everything on your network: where it is and how fast. Block a device or disconnect it.
 
 ## Names
 
@@ -189,6 +199,16 @@ widgets-twitch-events = What happened on Twitch
 widgets-twitch-ask = Twitch polls
 widgets-twitch-ads = Twitch ads
 widgets-twitch-raid = Twitch raid
+widgets-unifi-internet = Home internet
+widgets-unifi-equipment = Network equipment
+widgets-unifi-new = New on your network
+widgets-unifi-guest = Guest WiFi
+widgets-unifi-ports = Switch ports
+widgets-unifi-bell = Doorbell
+widgets-unifi-cameras = Cameras
+widgets-unifi-home = Who is home
+widgets-unifi-rooms = Doors and rooms
+widgets-unifi-devices = Devices
 
 ## What each widget asks for
 
@@ -238,4 +258,11 @@ widgets-in-notes = Notes and plans
 widgets-in-computer = This computer
 widgets-in-online = Online
 widgets-in-developers = For developers
+widgets-in-twitch = Twitch
+widgets-in-unifi = UniFi
+widgets-in-youtube = YouTube Music
+widgets-in-github = GitHub
+widgets-in-streaming = Streaming
+widgets-in-home = Smart home
+widgets-in-network = Network
 widgets-fits-none = No widget fits here anymore. Choose another group, and Margo shows where else a widget can go.

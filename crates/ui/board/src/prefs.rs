@@ -8,6 +8,7 @@ pub fn library(s: &mut Deck) {
     s.search = rune::TextEdit::new("");
     s.finder.clear();
     s.edit.choice.place = layout::Place::Here;
+    s.edit.tags.clear();
     if s.edit.category == library::FITS {
         s.edit.category = library::OFTEN
     }

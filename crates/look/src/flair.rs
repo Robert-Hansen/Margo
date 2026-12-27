@@ -312,7 +312,12 @@ pub fn part([w, h]: [f32; 2], radius: f32, level: f32) -> Vec<[f32; 2]> {
 /// A shape in the place of something that is still loading. A light passes over all of them,
 /// a little later for a higher `phase`.
 pub fn bone(w: f32, h: f32, phase: f32) -> El {
-    let radius = 9f32.min(h / 2.);
+    bone_with(w, h, 9f32.min(h / 2.), phase)
+}
+
+/// The same with corners of its own.
+pub fn bone_with(w: f32, h: f32, radius: f32, phase: f32) -> El {
+    let radius = radius.min(w / 2.).min(h / 2.);
     let (base, light) = (ink(0.26), ink(0.35));
     if !motion::lively() {
         return el().size(w, h).radius(radius).fill(base);

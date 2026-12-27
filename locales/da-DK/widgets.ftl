@@ -106,6 +106,16 @@ widgets-twitch-events-about = Nye følgere, abonnenter, bits og raids på din ka
 widgets-twitch-ask-about = Spørg din chat med en afstemning eller en forudsigelse.
 widgets-twitch-ads-about = Hvornår din næste reklame kommer. Udsæt den, eller vis den nu.
 widgets-twitch-raid-about = Send dine seere videre til en anden, når du stopper.
+widgets-unifi-internet-about = Hvor hurtigt dit internet er, den seneste time, og hvor længe det har været væk.
+widgets-unifi-equipment-about = Din gateway, dine switche og adgangspunkter. Se, hvad der er offline, og genstart det.
+widgets-unifi-new-about = Enheder, der er kommet på dit netværk, og som du ikke kender endnu.
+widgets-unifi-guest-about = Et billede, som gæster scanner for at komme på dit wi-fi, og koder til dem.
+widgets-unifi-ports-about = Portene på en switch: hvad der er forbundet, hvor hurtigt, og strøm fra og til.
+widgets-unifi-bell-about = Hvem der er ved døren, og hvem der har ringet før.
+widgets-unifi-cameras-about = Dine UniFi-kameraer. Rør ved et for at se det stort.
+widgets-unifi-home-about = Hvem der er hjemme, ud fra deres telefoner på dit wi-fi.
+widgets-unifi-rooms-about = Åbne døre, temperaturer og vand fra dine UniFi-sensorer.
+widgets-unifi-devices-about = Alt på dit netværk: hvor det er, og hvor hurtigt. Bloker en enhed, eller afbryd den.
 
 ## Names
 
@@ -189,6 +199,16 @@ widgets-twitch-events = Nyt på min Twitch
 widgets-twitch-ask = Twitch-afstemninger
 widgets-twitch-ads = Twitch-reklamer
 widgets-twitch-raid = Twitch-raid
+widgets-unifi-internet = Internet derhjemme
+widgets-unifi-equipment = Netværksudstyr
+widgets-unifi-new = Nyt på dit netværk
+widgets-unifi-guest = Gæste-wi-fi
+widgets-unifi-ports = Porte på switchen
+widgets-unifi-bell = Dørklokke
+widgets-unifi-cameras = Kameraer
+widgets-unifi-home = Hvem er hjemme
+widgets-unifi-rooms = Døre og rum
+widgets-unifi-devices = Enheder
 
 ## What each widget asks for
 
@@ -238,4 +258,11 @@ widgets-in-notes = Noter og planer
 widgets-in-computer = Denne computer
 widgets-in-online = Online
 widgets-in-developers = Til udviklere
+widgets-in-twitch = Twitch
+widgets-in-unifi = UniFi
+widgets-in-youtube = YouTube Music
+widgets-in-github = GitHub
+widgets-in-streaming = Streaming
+widgets-in-home = Smart hjem
+widgets-in-network = Netværk
 widgets-fits-none = Ingen widget passer her længere. Vælg en anden gruppe, så viser Margo, hvor en widget ellers kan ligge.

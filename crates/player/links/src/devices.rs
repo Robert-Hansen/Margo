@@ -22,6 +22,7 @@ pub fn run() {
     std::thread::spawn(move || obs(to_studio, Tries::default(), STUDIO));
     std::thread::spawn(move || lights(to_lamps, Tries::default(), Home::load, Home::save));
     let twitch = margo_player_twitch::start();
+    let unifi = margo_player_unifi::start();
     for line in io::stdin().lock().lines().map_while(Result::ok) {
         if let Ok(m) = serde_json::from_str::<Value>(&line) {
             follow_language(&m);
@@ -30,6 +31,10 @@ pub fn run() {
                 Some("lights") => lamps.send(m),
                 Some("twitch") => {
                     twitch.send(m);
+                    continue;
+                }
+                Some("unifi") => {
+                    unifi.send(m);
                     continue;
                 }
                 _ => continue,

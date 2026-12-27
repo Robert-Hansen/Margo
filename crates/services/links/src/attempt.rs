@@ -30,6 +30,8 @@ pub enum Fault {
     Part,
     /// This build has no client id for Twitch.
     App,
+    /// The console has no interface for others yet.
+    Old,
     Save,
 }
 
@@ -95,6 +97,10 @@ impl Hub {
             Service::Home if secret.is_empty() && !self.used.has(service) => {
                 return Err(Fault::Token);
             }
+            Service::Unifi if address.is_empty() => return Err(Fault::Address),
+            Service::Unifi if secret.is_empty() && !self.used.has(service) => {
+                return Err(Fault::Token);
+            }
             Service::Twitch if twitch::app().is_none() => return Err(Fault::App),
             _ => {}
         }
@@ -129,6 +135,7 @@ impl Hub {
                 self.ask_discord = true
             }
             Service::Twitch => self.enter_twitch(number),
+            Service::Unifi => self.enter_unifi(number, &address, &secret),
             Service::Calendar | Service::Music => {}
         }
         self.attempt = Some(Attempt {
@@ -204,6 +211,7 @@ impl Hub {
                 self.send(json!({"to":"lights","op":op}))
             }
             Service::Twitch => self.leave_twitch("close"),
+            Service::Unifi => self.leave_unifi("close"),
             Service::Discord => self.ask_discord = false,
             Service::Calendar | Service::Music => {}
         }
@@ -227,6 +235,7 @@ impl Hub {
                 self.send(json!({"to":"obs","op":"keep"}))
             }
             Service::Hue | Service::Home => self.send(json!({"to":"lights","op":"keep"})),
+            Service::Unifi => self.to_unifi(json!({"op":"keep"})),
             Service::Calendar => self.calendar = address,
             _ => {}
         }
@@ -243,6 +252,7 @@ impl Hub {
             Service::Obs => &v["obs"],
             Service::Hue | Service::Home => &v["lights"],
             Service::Twitch => &v["twitch"],
+            Service::Unifi => &v["unifi"],
             _ => return,
         };
         match part["state"].as_str() {
@@ -251,6 +261,9 @@ impl Hub {
             Some("code") => a.step = Step::Authorize,
             Some("denied" | "expired") => self.fail(Fault::Denied),
             Some("late") => self.fail(Fault::Late),
+            Some("address") => self.fail(Fault::Address),
+            Some("refused") => self.fail(Fault::Token),
+            Some("old") => self.fail(Fault::Old),
             Some("search") => a.step = Step::Trying,
             Some("password") => self.fail(Fault::Password),
             Some("closed") => self.fail(Fault::Lost),
@@ -322,6 +335,10 @@ impl Hub {
                 self.start();
                 self.leave_twitch("forget")
             }
+            Service::Unifi => {
+                self.start();
+                self.forget_unifi()
+            }
             Service::Discord => self.forget_discord = true,
             Service::Calendar => self.calendar.clear(),
             Service::Music => self.forget_music = true,
@@ -351,6 +368,7 @@ impl Hub {
             Service::Obs => self.again(OBS),
             Service::Hue | Service::Home => self.again(LIGHTS),
             Service::Twitch => self.again(kinds::TWITCH_LIVE),
+            Service::Unifi => self.again(kinds::UNIFI_INTERNET),
             Service::Discord => self.ask_discord = true,
             Service::Calendar | Service::Music => {}
         }

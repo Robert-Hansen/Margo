@@ -31,7 +31,7 @@ impl View<'_> {
         let name = t!("twitch-live-now");
         let Some(live) = &self.t.live else {
             self.live_head(p, name, 0.);
-            return p.middle([0., 0., p.w, p.h], t!("common-connecting"), 30., dim());
+            return self.wait(p, |p| p.rows(HEAD, &ROWS));
         };
         let all: Vec<_> = live.all.iter().collect();
         if all.is_empty() {
@@ -71,8 +71,8 @@ impl View<'_> {
             return say(p, t!("twitch-choose"));
         }
         let all = &self.t.channels;
-        if all.is_empty() {
-            return say(p, t!("common-connecting"));
+        if all.is_empty() && !self.t.named {
+            return self.wait(p, Self::soon_one);
         }
         let Some(c) = all.iter().find(|c| c.login == login) else {
             return say(p, &t!("twitch-no-channel", name = login));
@@ -119,6 +119,23 @@ impl View<'_> {
         p.add(whole)
     }
 
+    /// The shape of one streamer.
+    fn soon_one(p: &mut Pen) {
+        if p.w < 460. {
+            let d = (p.h - 110.).clamp(80., 150.).min(p.w - 40.);
+            let top = (p.h - d - 72.) / 2.;
+            p.bone([(p.w - d) / 2., top, d, d], d / 2.);
+            return p.bar([p.w * 0.2, top + d + 24., p.w * 0.6, 48.], 34.);
+        }
+        let d = (p.h * 0.4).clamp(90., 150.);
+        p.bone([18., 16., d, d], d / 2.);
+        let (x, middle) = (d + 54., 16. + d / 2.);
+        let room = p.w - x - 8.;
+        p.bar([x, middle - 50., room * 0.7, 52.], 40.);
+        p.bar([x, middle + 4., room * 0.5, 42.], 30.);
+        p.bar([14., p.h - 62., p.w * 0.4, 48.], 32.)
+    }
+
     pub fn raid(&self, p: &mut Pen) {
         let watching = self.t.mine.as_ref().map_or(0, |m| m.viewers);
         let others = self.t.others();
@@ -130,7 +147,9 @@ impl View<'_> {
             return self.send(p, c, watching);
         }
         // Beside a short title there is room for the number alone.
-        let taken = if p.w < 560. {
+        let taken = if self.t.mine.is_none() {
+            0.
+        } else if p.w < 560. {
             p.w - viewers(p, p.w - 4., 0., 48., watching)
         } else {
             let count = t!("twitch-watching", count = short(watching));
@@ -139,6 +158,9 @@ impl View<'_> {
             w
         };
         self.head(p, t!("twitch-raid-title"), taken + 12.);
+        if self.t.live.is_none() {
+            return self.wait(p, |p| p.rows(HEAD, &ROWS));
+        }
         if others.is_empty() {
             let area = [4., 80., p.w - 8., 44.];
             p.lines(area, t!("twitch-nobody-live"), 32., dim(), 3);

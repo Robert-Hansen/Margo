@@ -10,6 +10,7 @@
 | [wry](https://github.com/tauri-apps/wry) and [tao](https://github.com/tauri-apps/tao) | The Google sign-in window | MIT or Apache-2.0 |
 | [Fluent](https://github.com/projectfluent/fluent-rs) | Texts in several languages | MIT or Apache-2.0 |
 | [Simple Icons](https://simpleicons.org) | Logos of the services in Connections | CC0-1.0 |
+| [QR-Code-generator](https://github.com/nayuki/QR-Code-generator) | The picture that guests scan | MIT |
 | [sysinfo](https://github.com/GuillaumeGomez/sysinfo) | System values | MIT |
 
 All licenses in full are in **Preferences › About › Open source licenses**, and in `THIRD_PARTY_NOTICES.txt` beside every download.

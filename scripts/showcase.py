@@ -68,6 +68,8 @@ KINDS = {
 QUIET = {
     "twitch": "night-market|twitch-live:0,0,16,12|twitch-chat.1:16,0,19,12|twitch-channel:35,0,13,6|twitch-channel.1:35,6,13,6",
     "twitch-stream": "night-market|twitch-stream:0,0,13,12|twitch-chat:13,0,14,12|twitch-ask:27,0,11,12|twitch-ads:38,0,10,6|twitch-events:38,6,10,6",
+    "unifi": "horizon|unifi-internet:0,0,13,12|unifi-devices:13,0,12,12|unifi-equipment:25,0,8,7|unifi-new:25,7,8,5|unifi-guest:33,0,15,7|unifi-ports:33,7,15,5",
+    "unifi-home": "horizon|unifi-bell:0,0,17,12|unifi-cameras:17,0,13,12|unifi-home:30,0,8,12|unifi-rooms:38,0,10,12",
 }
 SCREENS = THEMES | CASES | KINDS | QUIET
 # Still pictures of the main window: a scene and the screens in it.
@@ -248,7 +250,7 @@ def sheet(names, pool):
 
 def check():
     """Whether the documents and the folder agree. Returns how many pictures are missing."""
-    text = "".join(f.read_text("utf8") for f in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")])
+    text = "".join(f.read_text("utf8") for f in [ROOT / "README.md", *(ROOT / "docs").rglob("*.md")])
     used = set(re.findall(r"pictures/([\w-]+\.\w+)", text))
     there = {f.name for f in OUT.iterdir()}
     for title, names in (("missing", used - there), ("not used", there - used)):

@@ -102,14 +102,33 @@ fn group_line(s: &Deck, i: usize) -> El {
         .label(name)
         .a11y_selected(on)
         .child(body(name).shrink().min_w(0.).truncate_fade())
-        .on_press(move |s: &mut Deck| {
-            s.edit.category = i;
-            s.search = rune::TextEdit::new("")
-        })
+        .on_press(move |s: &mut Deck| library::show(s, i))
+}
+
+/// One tag. More than one can be on.
+fn tag(i: usize, on: bool) -> El {
+    chip(library::title(i), on)
+        .role("checkbox")
+        .key(format!("tag-{i}"))
+        .on_press(move |s: &mut Deck| library::toggle(s, i))
+}
+
+/// The tags above the cards, unless there is nothing to choose.
+fn tags(s: &Deck, list: &[usize]) -> Option<El> {
+    let all = library::tags(s, list);
+    let chips = all.iter().map(|&i| tag(i, s.edit.tags.contains(&i)));
+    let line = row().w_full().flex_wrap().gap(6.).mb(14.);
+    (!all.is_empty()).then(|| line.children(chips))
 }
 
 fn cards_of(s: &Deck, w: f32, k: &Kit) -> El {
-    let list = library::results(s, s.edit.category);
+    let list = library::tagged(s);
+    let tags = tags(s, &list);
+    let cards = cards(s, &list, w, k);
+    col().w(w).grow(1.).min_h(0.).children(tags).child(cards)
+}
+
+fn cards(s: &Deck, list: &[usize], w: f32, k: &Kit) -> El {
     if list.is_empty() {
         let searching = library::searching(s);
         let clear = searching.then(|| {
@@ -129,9 +148,9 @@ fn cards_of(s: &Deck, w: f32, k: &Kit) -> El {
             .child(muted(text).w_full().wrap())
             .children(clear);
     }
-    grid_of(s, &list, w, false).key(format!(
-        "library-grid-{}-{}",
-        s.edit.category, s.search.text
+    grid_of(s, list, w, false).key(format!(
+        "library-grid-{}-{:?}-{}",
+        s.edit.category, s.edit.tags, s.search.text
     ))
 }
 
@@ -250,6 +269,17 @@ fn which(s: &Deck, now: usize) -> El {
     list
 }
 
+/// What the chosen widget belongs to. A press shows everything like it.
+fn belongs(kind: usize) -> El {
+    let chips = library::of(kind).map(|i| {
+        chip(library::title(i), false)
+            .role("button")
+            .key(format!("like-{i}"))
+            .on_press(move |s: &mut Deck| library::show(s, i))
+    });
+    row().w_full().flex_wrap().gap(6.).children(chips)
+}
+
 fn details(s: &Deck, w: f32, k: &Kit) -> El {
     let kind = s.edit.choice.kind;
     let all = spots(s);
@@ -279,6 +309,7 @@ fn details(s: &Deck, w: f32, k: &Kit) -> El {
                 .mb(4.),
         )
         .child(muted(language::text(DETAILS[kind])).w_full().wrap())
+        .child(belongs(kind).mt(10.))
         .child(
             controls::segments(
                 &[t!("common-small"), t!("common-normal"), t!("common-large")],
@@ -380,7 +411,7 @@ pub fn window(s: &Deck, k: &Kit, ww: f32, hh: f32, layer: &mut Vec<El>) {
         .pb(12.)
         .key("library-groups")
         .scroll(rune::ScrollSpec::default());
-    for i in 0..library::GROUPS.len() {
+    for i in (0..library::TWITCH).chain([library::ALL]) {
         groups = groups.child(group_line(s, i))
     }
     let nav = col()

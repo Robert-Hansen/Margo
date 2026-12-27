@@ -22,6 +22,7 @@ pub fn set_up(s: &mut Deck, service: Service) {
         Service::Obs if hub.host.is_empty() => HERE,
         Service::Obs => &hub.host,
         Service::Home if hub.lamps.hue == Some(false) => &hub.lamps.address,
+        Service::Unifi => hub.console(),
         // A link to a calendar opens it for everybody, so it is not shown again.
         _ => "",
     };
@@ -44,6 +45,7 @@ pub fn service(s: &Deck, kind: usize) -> Option<Service> {
         voice::KIND => Service::Discord,
         ytm::KIND => Service::Music,
         kind if kinds::is_twitch(kind) => Service::Twitch,
+        kind if kinds::is_unifi(kind) => Service::Unifi,
         _ => {
             let used = &s.links.lock().unwrap().used;
             let mut lights = [Service::Hue, Service::Home].into_iter();
