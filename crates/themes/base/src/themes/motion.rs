@@ -5,7 +5,7 @@ use super::*;
 use rune::{Live, LiveRev, canvas_with_live};
 use std::sync::{
     LazyLock, Mutex,
-    atomic::{AtomicU32, Ordering},
+    atomic::{AtomicBool, AtomicU32, Ordering},
     mpsc,
 };
 use std::time::Duration;
@@ -22,6 +22,9 @@ pub struct Beat {
     /// For what is so slow that nobody sees whether it is drawn for every picture.
     pub slow: LiveRev,
     pub slowed: Mutex<Option<Instant>>,
+    /// For charts on their way to a new value, and whether one asked for the next picture.
+    pub glides: LiveRev,
+    pub gliding: AtomicBool,
     pub time: Live<f32>,
     pub place: Place,
 }
@@ -32,6 +35,8 @@ pub static BEATS: LazyLock<[Beat; 2]> = LazyLock::new(|| {
         rev: LiveRev::new(),
         slow: LiveRev::new(),
         slowed: Mutex::new(None),
+        glides: LiveRev::new(),
+        gliding: AtomicBool::new(false),
         time: Live::new(0.),
         place,
     })
@@ -152,6 +157,12 @@ impl Kept {
 }
 
 impl Beat {
+    /// Asks for the next picture of a chart. Charts that have arrived are not drawn along.
+    pub fn glide(&self) {
+        self.gliding.store(true, Ordering::Relaxed);
+        self.next()
+    }
+
     /// Everything that moves in this window takes one step.
     pub fn go(&self) {
         self.time.set(seconds() as f32);
@@ -159,6 +170,9 @@ impl Beat {
             kept.go()
         }
         self.rev.bump();
+        if self.gliding.swap(false, Ordering::Relaxed) {
+            self.glides.bump();
+        }
         let mut last = self.slowed.lock().unwrap();
         if last.is_none_or(|t| t.elapsed() >= SLOW) {
             *last = Some(Instant::now());

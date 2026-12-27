@@ -227,16 +227,15 @@ fn board(list: &[Reading], w: f32, h: f32, u: f32) -> El {
                 if i >= start { yellow } else { plain }
             }))
         }
-        if let Some(level) = r.part {
+        if let Some(level) = &r.part {
             let thin = (leaf * 0.06 * line_scale()).max(0.8);
             let long = room - lw * 0.1;
-            let mut track = el().size(long, thin).fill(ink(0.4)).child(
-                el().absolute(0., 0.).size(long * level, thin).fill(
-                    r.graphic
-                        .or_else(studio::local_accent)
-                        .unwrap_or(hex(0xFFC933)),
-                ),
-            );
+            let c = r.graphic.or_else(studio::local_accent);
+            let bar = el().fill(c.unwrap_or(hex(0xFFC933)));
+            let mut track = el()
+                .size(long, thin)
+                .fill(ink(0.4))
+                .child(level.rect(bar, move |v| [0., 0., long * v[0], thin]));
             for &(limit, c) in &r.guides {
                 track = track.child(
                     el().absolute(long * limit - thin, -thin * 0.5)

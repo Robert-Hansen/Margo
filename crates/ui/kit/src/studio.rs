@@ -2,7 +2,7 @@ pub use margo_core::studio::accent;
 pub use margo_core::studio::*;
 
 use super::*;
-use rune::{Family, LineCap, Shape, canvas};
+use rune::{Family, LineCap};
 
 /// What the ready-made accent colors are called.
 pub fn accent_name(i: usize) -> &'static str {
@@ -229,7 +229,8 @@ pub fn badge(s: &Deck, title: &str, u: f32) -> El {
         .child(label(title, 18. * u, ink(0.94)))
 }
 
-pub fn line(s: &Deck, values: &[f32], w: f32, h: f32, u: f32, percent: bool) -> El {
+/// A line through percentages.
+pub fn line(s: &Deck, values: &themes::Glide, w: f32, h: f32, u: f32) -> El {
     let mut panel = el().size(w, h);
     for f in [0.12, 0.5, 0.9] {
         panel = panel.child(
@@ -238,59 +239,45 @@ pub fn line(s: &Deck, values: &[f32], w: f32, h: f32, u: f32, percent: bool) -> 
                 .fill(ink(1.).alpha(0.075)),
         )
     }
-    if values.is_empty() {
+    let count = values.to.len();
+    if count == 0 {
         return panel;
     }
-    let min = if percent {
-        0.
-    } else {
-        values.iter().copied().fold(f32::INFINITY, f32::min)
-    };
-    let max = if percent {
-        100.
-    } else {
-        values.iter().copied().fold(f32::NEG_INFINITY, f32::max)
-    };
     let r = 5. * u;
-    let points = path(values, w - 2. * r, h, min, max);
-    let mut shape = Shape::new();
-    if values.len() > 1 {
-        let mut fill = points.clone();
-        fill.extend([[w - 2. * r, h], [0., h]]);
-        shape = shape
-            .fill(fill, tint(s).alpha(0.075))
-            .stroke_with(
-                points.clone(),
-                false,
-                u * 7.,
-                LineCap::Round,
-                tint(s).alpha(0.11),
-            )
-            .stroke_with(
-                points.clone(),
-                false,
-                u * 3.,
-                LineCap::Round,
-                charts::accent(s),
-            );
+    let points = move |v: &[f32]| path(v, w - 2. * r, h, 0., 100.);
+    let (tint, accent) = (tint(s), charts::accent(s));
+    if count > 1 {
+        let line = values.shape(w - 2. * r, h, move |v, shape| {
+            let points = points(v);
+            let mut fill = points.clone();
+            fill.extend([[w - 2. * r, h], [0., h]]);
+            shape
+                .fill(fill, tint.alpha(0.075))
+                .stroke_with(
+                    points.clone(),
+                    false,
+                    u * 7.,
+                    LineCap::Round,
+                    tint.alpha(0.11),
+                )
+                .stroke_with(points, false, u * 3., LineCap::Round, accent)
+        });
+        panel = panel.child(line.absolute(r, 0.));
     }
-    panel = panel.child(canvas(shape).absolute(r, 0.).size(w - 2. * r, h));
-    for (i, &[x, y]) in points.iter().enumerate() {
-        if !s.chart_settings.markers && i + 1 == points.len() {
+    for i in 0..count {
+        if !s.chart_settings.markers && i + 1 == count {
             continue;
         }
-        let stride = values.len().div_ceil(6).max(1) * 10;
-        if i + 1 == points.len()
-            || (values.len() <= 8 && i % 10 == 0)
-            || (values.len() > 8 && i % stride == 0 && i + stride / 2 < points.len())
+        let stride = count.div_ceil(6).max(1) * 10;
+        if i + 1 == count
+            || (count <= 8 && i % 10 == 0)
+            || (count > 8 && i % stride == 0 && i + stride / 2 < count)
         {
-            panel = panel.child(
-                el().absolute(x, y - r)
-                    .size(2. * r, 2. * r)
-                    .radius(r)
-                    .fill(ink(0.17))
-                    .border(1.7 * u, ink(0.95)),
-            )
+            let dot = el().radius(r).fill(ink(0.17)).border(1.7 * u, ink(0.95));
+            panel = panel.child(values.rect(dot, move |v| {
+                let [x, y] = points(v)[i];
+                [x, y - r, 2. * r, 2. * r]
+            }))
         }
     }
     panel

@@ -349,7 +349,7 @@ fn tape_clock(time: &str, date: &str, w: f32, h: f32) -> El {
 /// The meter of an old amplifier.
 fn needle(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
     let room = w * 0.9;
-    let Some(part) = r.part else {
+    let Some(part) = &r.part else {
         let size = (h * 0.3).min(w * 0.3);
         return col()
             .center()
@@ -399,7 +399,7 @@ fn needle(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
     let c = if contrast(c, paper) > 2. { c } else { dark };
     let bold = 3. * k * line_scale();
     let (fw, fh) = (132. * k, 122. * k);
-    let hand = motion::layer(fw, fh, move |t, shape| {
+    let hand = part.layer(fw, fh, move |t, part, shape| {
         let part = tremble(part, t, i);
         shape.stroke_with(
             vec![at(part, 12.), at(part, 79.)],

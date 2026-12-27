@@ -54,17 +54,17 @@ pub fn tile(
                 );
             }
             for (i, pair) in s.history.as_chunks::<2>().0.iter().enumerate() {
-                let v = charts::motion::value(s, ("cpu", i), f32::midpoint(pair[0], pair[1]));
-                let bar = if mode == 0 { 3. + v * 0.72 } else { 8. };
-                chart = chart.child(
-                    el().absolute(
-                        i as f32 * 24. * u,
-                        (if mode == 0 { 76. - bar } else { 68. - v * 0.68 }) * u,
-                    )
-                    .size(17. * u, bar * u)
-                    .radius(4. * u)
-                    .fill(charts::accent(s)),
-                )
+                let load = charts::motion::glide(s, ("cpu", i), f32::midpoint(pair[0], pair[1]));
+                let bar = el().radius(4. * u).fill(charts::accent(s));
+                chart = chart.child(load.rect(bar, move |v| {
+                    let bar = if mode == 0 { 3. + v[0] * 0.72 } else { 8. };
+                    let y = if mode == 0 {
+                        76. - bar
+                    } else {
+                        68. - v[0] * 0.68
+                    };
+                    [i as f32 * 24. * u, y * u, 17. * u, bar * u]
+                }))
             }
             card.child(turn(format!("{:.0}%", s.history[23])))
                 .child(chart)
@@ -83,12 +83,10 @@ pub fn tile(
                     .radius(7. * u)
                     .fill(ink(0.36))
                     .child(
-                        el().size(
-                            276. * charts::motion::value(s, "ram", fraction) * u,
-                            14. * u,
-                        )
-                        .radius(7. * u)
-                        .fill(tint),
+                        charts::motion::glide(s, "ram", fraction)
+                            .rect(el().radius(7. * u).fill(tint), move |v| {
+                                [0., 0., 276. * v[0] * u, 14. * u]
+                            }),
                     ),
             )
             .child(small(t!(

@@ -133,13 +133,13 @@ fn planet(list: &[Reading], color: impl Fn(usize) -> Color, w: f32, h: f32, k: f
         .filter(|&i| list[i].part.is_some())
         .collect();
     let step = if ranged.len() > 3 { 37. } else { 46. };
-    let radius = |ring: usize| 262. - step * ring as f32;
-    let point = |ring: usize, t: f32| {
+    let radius = move |ring: usize| 262. - step * ring as f32;
+    let point = move |ring: usize, t: f32| {
         // From the left end along the near side to the right end.
         let a = PI * (1. - t);
         [radius(ring) * a.cos(), radius(ring) * 0.3 * a.sin()]
     };
-    let arc = |ring: usize, from: f32, to: f32| -> Vec<[f32; 2]> {
+    let arc = move |ring: usize, from: f32, to: f32| -> Vec<[f32; 2]> {
         (0..=60)
             .map(|j| at(point(ring, from + (to - from) * j as f32 / 60.)))
             .collect()
@@ -217,28 +217,27 @@ fn planet(list: &[Reading], color: impl Fn(usize) -> Color, w: f32, h: f32, k: f
             )
             .stroke_with(arc(ring, 0., 1.), false, bold * k, LineCap::Round, track);
     }
+    let mut moons = Vec::new();
     for (ring, &i) in ranged.iter().enumerate() {
         let r = &list[i];
-        let part = r.part.unwrap_or(0.);
-        if part > 0. {
-            near = near.stroke_with(
-                arc(ring, 0., part),
-                false,
-                bold * k,
-                LineCap::Round,
-                color(i),
-            )
-        }
-        for &(limit, c) in &r.guides {
-            let [x, y] = at(point(ring, limit));
-            near = near
-                .fill(disc(x, y, 7.5 * k), hex(0))
-                .fill(disc(x, y, 5. * k), c)
-        }
-        let [x, y] = at(point(ring, part));
-        near = near
-            .fill(disc(x, y, 15. * k), hex(0))
-            .fill(disc(x, y, 11. * k), color(i))
+        let Some(part) = &r.part else { continue };
+        let (c, guides) = (color(i), r.guides.clone());
+        let moon = part.shape(w, h, move |v, mut near| {
+            let part = v[0];
+            if part > 0. {
+                near = near.stroke_with(arc(ring, 0., part), false, bold * k, LineCap::Round, c)
+            }
+            for &(limit, c) in &guides {
+                let [x, y] = at(point(ring, limit));
+                near = near
+                    .fill(disc(x, y, 7.5 * k), hex(0))
+                    .fill(disc(x, y, 5. * k), c)
+            }
+            let [x, y] = at(point(ring, part));
+            near.fill(disc(x, y, 15. * k), hex(0))
+                .fill(disc(x, y, 11. * k), c)
+        });
+        moons.push(moon.absolute(0., 0.))
     }
     let layer = |shape: Shape| canvas(shape).absolute(0., 0.).size(w, h);
     el().size(w, h)
@@ -247,4 +246,5 @@ fn planet(list: &[Reading], color: impl Fn(usize) -> Color, w: f32, h: f32, k: f
         .child(storm)
         .child(layer(night))
         .child(layer(near))
+        .children(moons)
 }

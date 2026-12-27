@@ -3,11 +3,13 @@
 //!
 //! Each theme is a crate of its own with a [`Design`], and `margo-themes-gallery` lists them.
 pub mod draw;
+mod glide;
 pub mod motion;
 pub mod painted;
 pub mod sensors;
 pub mod sky;
 
+pub use glide::Glide;
 pub use motion::moving;
 pub use sensors::{Reading, Stamp, Values};
 pub use sky::Sky;

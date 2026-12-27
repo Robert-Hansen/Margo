@@ -312,7 +312,7 @@ fn drive(base: El, w: f32, h: f32, areas: &[[f32; 4]]) -> El {
 /// A number over the bars of a rev counter, which rise towards the red.
 fn revs(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
     let room = w * 0.88;
-    let Some(part) = r.part else {
+    let Some(part) = &r.part else {
         let size = (h * 0.42).min(room * 0.26);
         return col()
             .w(room)
@@ -324,7 +324,7 @@ fn revs(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
     let high = (h * 0.4).min(room * 0.24);
     let n = 20;
     let step = room / n as f32;
-    let lit = (part * n as f32).round() as usize;
+    let lit = move |part: f32| (part * n as f32).round() as usize;
     let one = r
         .graphic
         .or_else(|| studio::local_accent().filter(|_| i == 0));
@@ -334,38 +334,39 @@ fn revs(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
         quad(k * step, high - tall, step * 0.72, tall)
     };
     let dark = hex(0x33284F);
-    let mut shape = Shape::new();
-    for j in 0..n {
-        let c = one.unwrap_or(hex(match j {
-            0..=10 => 0x38E1D0,
-            11..=15 => SUN,
-            _ => 0xFF4D55,
-        }));
-        shape = shape.fill(bar(j), if j < lit { c } else { dark });
-        let guide = r
-            .guides
-            .iter()
-            .find(|g| ((g.0 * n as f32) as usize).min(n - 1) == j);
-        if let Some(&(_, c)) = guide {
-            shape = shape.fill(
-                quad(j as f32 * step, high * 1.05, step * 0.72, high * 0.07),
-                c,
-            )
-        }
-    }
-    let mut bars = el()
-        .size(room, high * 1.12)
-        .child(canvas(shape).absolute(0., 0.).size(room, high * 1.12));
-    // The needle never rests: the last bar flickers.
-    if let Some(last) = lit.checked_sub(1) {
-        bars = bars.child(motion::layer(room, high * 1.12, move |t, shape| {
-            if (t / 1.1).fract() < 0.6 {
-                shape
-            } else {
-                shape.fill(bar(last), dark.alpha(0.6))
+    let guides = r.guides.clone();
+    let steps = part.shape(room, high * 1.12, move |v, mut shape| {
+        for j in 0..n {
+            let c = one.unwrap_or(hex(match j {
+                0..=10 => 0x38E1D0,
+                11..=15 => SUN,
+                _ => 0xFF4D55,
+            }));
+            shape = shape.fill(bar(j), if j < lit(v[0]) { c } else { dark });
+            let guide = guides
+                .iter()
+                .find(|g| ((g.0 * n as f32) as usize).min(n - 1) == j);
+            if let Some(&(_, c)) = guide {
+                shape = shape.fill(
+                    quad(j as f32 * step, high * 1.05, step * 0.72, high * 0.07),
+                    c,
+                )
             }
-        }))
-    }
+        }
+        shape
+    });
+    let bars = el()
+        .size(room, high * 1.12)
+        .child(steps.absolute(0., 0.))
+        // The needle never rests: the last bar flickers.
+        .child(part.layer(
+            room,
+            high * 1.12,
+            move |t, part, shape| match lit(part).checked_sub(1) {
+                Some(last) if (t / 1.1).fract() >= 0.6 => shape.fill(bar(last), dark.alpha(0.6)),
+                _ => shape,
+            },
+        ));
     col()
         .w(room)
         .gap(h * 0.04)

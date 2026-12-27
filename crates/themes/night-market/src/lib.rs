@@ -144,7 +144,7 @@ fn dimmed(t: f32) -> Color {
 /// A large number beside a row of slanted bars.
 fn slashes(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
     let room = w * 0.9;
-    let Some(part) = r.part else {
+    let Some(part) = &r.part else {
         let size = (h * 0.5).min(room * 0.24);
         return row()
             .w(room)
@@ -159,23 +159,25 @@ fn slashes(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
     let high = size * 0.36 * line_scale().min(1.4);
     let n = ((long / (high * 0.62)).round() as usize).clamp(8, 20);
     let step = long / n as f32;
-    let lit = (part * n as f32).round() as usize;
-    let c = own(r, i == 0, ink(0.99));
-    let mut shape = Shape::new();
-    for j in 0..n {
-        let left = j as f32 * step;
-        shape = shape.fill(
-            slash(left, 0., step * 1.02, high, false),
-            if j < lit { c } else { dimmed(0.2) },
-        );
-        let guide = r
-            .guides
-            .iter()
-            .find(|g| ((g.0 * n as f32) as usize).min(n - 1) == j);
-        if let Some(&(_, c)) = guide {
-            shape = shape.fill(quad(left, high * 1.12, step * 0.7, high * 0.2), c)
+    let (c, dark) = (own(r, i == 0, ink(0.99)), dimmed(0.2));
+    let guides = r.guides.clone();
+    let bars = part.shape(long, high * 1.35, move |v, mut shape| {
+        let lit = (v[0] * n as f32).round() as usize;
+        for j in 0..n {
+            let left = j as f32 * step;
+            shape = shape.fill(
+                slash(left, 0., step * 1.02, high, false),
+                if j < lit { c } else { dark },
+            );
+            let guide = guides
+                .iter()
+                .find(|g| ((g.0 * n as f32) as usize).min(n - 1) == j);
+            if let Some(&(_, c)) = guide {
+                shape = shape.fill(quad(left, high * 1.12, step * 0.7, high * 0.2), c)
+            }
         }
-    }
+        shape
+    });
     row()
         .w(room)
         .center_y()
@@ -185,7 +187,7 @@ fn slashes(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
                 .w(long)
                 .gap(size * 0.08)
                 .child(r.caption(size * 0.42, long))
-                .child(canvas(shape).size(long, high * 1.35)),
+                .child(bars),
         )
 }
 

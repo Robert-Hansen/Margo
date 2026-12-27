@@ -195,45 +195,47 @@ fn constellation(v: Values, i: usize, r: &Reading, w: f32, h: f32) -> El {
             .child(r.number(v, size, 560., room))
             .child(r.caption(size * 0.56, room))
     };
-    let Some(part) = r.part else {
+    let Some(part) = &r.part else {
         return words(size * 1.4);
     };
     let k = (room / 262.).min(h * 0.5 / 136.);
     let points = SHAPES[i % 3].map(|[x, y]| [(x + 12.) * k, (y + 12.) * k]);
     let lit = own(r, i == 0, hex(0xEBC77F));
     // As many stars as tens, and the one that is on its way up grows.
-    let full = part * 10.;
-    let mut shape = Shape::new();
     let bold = line_scale();
-    for j in 0..9 {
-        let on = (j + 1) as f32 <= full - 0.5;
-        shape = shape.stroke_with(
-            points[j..j + 2].to_vec(),
-            false,
-            if on { 2.4 * bold } else { 1.1 } * k,
-            LineCap::Butt,
-            if on { lit } else { hex(0x6E909A) },
-        );
-    }
-    for (j, [x, y]) in points.into_iter().enumerate() {
-        let guide = r
-            .guides
-            .iter()
-            .find(|(limit, _)| ((limit * 10.).ceil() as usize).clamp(1, 10) == j + 1);
-        shape = shape.fill(disc(x, y, 9. * k), hex(0x0B3140));
-        let on = (full - j as f32 + 0.5).floor().clamp(0., 1.);
-        shape = if on > 0. {
-            shape.fill(star(x, y, 12. * k), guide.map_or(lit, |g| g.1))
-        } else {
-            let ring = guide.map_or(hex(0x9DB6BC), |g| g.1);
-            shape
-                .fill(disc(x, y, 4.8 * k), ring)
-                .fill(disc(x, y, 3.2 * k), hex(0x0B3140))
+    let guides = r.guides.clone();
+    let picture = part.shape(262. * k, 136. * k, move |v, mut shape| {
+        let full = v[0] * 10.;
+        for j in 0..9 {
+            let on = (j + 1) as f32 <= full - 0.5;
+            shape = shape.stroke_with(
+                points[j..j + 2].to_vec(),
+                false,
+                if on { 2.4 * bold } else { 1.1 } * k,
+                LineCap::Butt,
+                if on { lit } else { hex(0x6E909A) },
+            );
         }
-    }
+        for (j, [x, y]) in points.into_iter().enumerate() {
+            let guide = guides
+                .iter()
+                .find(|(limit, _)| ((limit * 10.).ceil() as usize).clamp(1, 10) == j + 1);
+            shape = shape.fill(disc(x, y, 9. * k), hex(0x0B3140));
+            let on = (full - j as f32 + 0.5).floor().clamp(0., 1.);
+            shape = if on > 0. {
+                shape.fill(star(x, y, 12. * k), guide.map_or(lit, |g| g.1))
+            } else {
+                let ring = guide.map_or(hex(0x9DB6BC), |g| g.1);
+                shape
+                    .fill(disc(x, y, 4.8 * k), ring)
+                    .fill(disc(x, y, 3.2 * k), hex(0x0B3140))
+            }
+        }
+        shape
+    });
     col()
         .center()
         .gap(h * 0.03)
-        .child(canvas(shape).size(262. * k, 136. * k))
+        .child(picture)
         .child(words(size))
 }

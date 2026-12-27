@@ -1,9 +1,12 @@
 pub use margo_core::updates::*;
 
 use super::*;
+use rune::Live;
 
 /// The last choice. Rolling digits come first, as every widget starts with them.
 const INSTANT: u8 = 3;
+/// How long a number fades or slides in.
+const CHANGE: Duration = Duration::from_millis(240);
 
 pub fn value(s: &Deck, id: u64, slot: usize, v: String, size: f32, c: Color) -> El {
     let c = studio::foreground(c);
@@ -38,19 +41,26 @@ pub fn value_in(s: &Deck, id: u64, slot: usize, v: String, font: rune::TextStyle
         *old = v;
         *start = Some(Instant::now())
     }
-    let Some(t) = *start else { return base };
-    let progress = (t.elapsed().as_secs_f32() / 0.24).min(1.);
-    if progress >= 1. {
+    let Some(start) = *start else { return base };
+    // The preview shows each number at once while the display is on.
+    let quiet = s.active && s.controller.is_none() || s.strip.still();
+    if quiet || start.elapsed() >= CHANGE {
         return base;
     }
-    frames.last = Some(t);
-    let remaining = (1. - progress).powi(2);
-    let face = base.opacity(1. - remaining * 0.68);
-    if mode == 2 {
-        face.offset(0., size * 0.18 * remaining)
-    } else {
-        face
-    }
+    let (clear, place) = (Live::new(1.), Live::new([0.; 2]));
+    let face = base.live_opacity(&clear).live_offset(&place);
+    let turn = move || {
+        let way = start.elapsed().as_secs_f32() / CHANGE.as_secs_f32();
+        let left = (1. - way.min(1.)).powi(2);
+        clear.set(1. - left * 0.68);
+        if mode == 2 {
+            place.set([0., size * 0.18 * left]);
+        }
+        way < 1.
+    };
+    turn();
+    el().child(face)
+        .child(themes::motion::brief(move |_, shape| (shape, turn())))
 }
 
 pub fn setting_row(s: &Deck, k: &Kit, layer: &mut Vec<El>) -> El {

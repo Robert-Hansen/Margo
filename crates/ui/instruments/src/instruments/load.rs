@@ -35,15 +35,14 @@ pub fn threads(p: &Part) -> El {
         for threads in chunk.chunks(group) {
             let peak = threads.iter().copied().fold(0., f32::max);
             let intensity =
-                charts::motion::value(s, ("core", n, group, index), (peak / limit).clamp(0., 1.));
+                charts::motion::glide(s, ("core", n, group, index), (peak / limit).clamp(0., 1.));
             index += 1;
-            line = line.child(
-                el().size(cell_w, cell_h)
-                    .radius(4. * u)
-                    .fill(shade(intensity))
-                    .center()
-                    .label(t!("charts-peak-percent", peak = decimal(peak, 0))),
-            );
+            let cell = el()
+                .size(cell_w, cell_h)
+                .radius(4. * u)
+                .center()
+                .label(t!("charts-peak-percent", peak = decimal(peak, 0)));
+            line = line.child(intensity.fill(cell, &|v| shade(v[0])));
         }
         matrix = matrix.child(line);
     }
@@ -108,14 +107,10 @@ pub fn resources(p: &Part) -> El {
             .radius(5. * u)
             .fill(charts::paint(0x303443))
             .child(
-                el().size(
-                    charts::motion::value(s, ("resources", i), v.unwrap_or(0.).clamp(0., 100.))
-                        * width
-                        / 100.,
-                    10. * u,
-                )
-                .radius(5. * u)
-                .fill(charts::accent(s)),
+                charts::motion::glide(s, ("resources", i), v.unwrap_or(0.).clamp(0., 100.))
+                    .rect(el().radius(5. * u).fill(charts::accent(s)), move |v| {
+                        [0., 0., v[0] * width / 100., 10. * u]
+                    }),
             );
         rows = rows.child(
             col()
