@@ -228,6 +228,7 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
         kinds::RAIN => rain::pose(s),
         kinds::POWER => power::pose(s),
         kinds::LAG => lag::pose(s),
+        kinds::RACE => race::pose(s),
         kinds::STOCK => show(
             "MRGO",
             vec![row("MRGO  ·  USD", "128.40", "+1.35%  ·  May be delayed")],

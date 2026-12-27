@@ -163,6 +163,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         kinds::UNIFI_INTERNET..=kinds::UNIFI_DEVICES => unifi::draw(s, item, w, h, preview),
         kinds::POWER => power::draw(s, item, w, h, preview),
         kinds::LAG => lag::draw(s, item, w, h, preview),
+        kinds::RACE => race::draw(s, item, w, h, preview),
         kinds::RAIN => rain::draw(s, item, w, h, preview),
         kinds::AGENTS => agents::draw(s, item, w, h, preview),
         kinds::HOUSE => house::draw(s, item, w, h, preview),

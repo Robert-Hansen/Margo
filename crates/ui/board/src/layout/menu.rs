@@ -276,6 +276,8 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
             rows.extend(power::settings(s, w, k, layer))
         } else if r.kind == kinds::LAG {
             rows.extend(lag::settings(s, k))
+        } else if r.kind == kinds::RACE {
+            rows.extend(race::settings(s, k))
         } else if r.kind == kinds::AGENTS {
             rows.extend(agents::settings(s, k))
         } else if r.kind == kinds::HOUSE {

@@ -18,6 +18,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 - [Online data](#online-data)
 - [Messages](#messages)
 - [Coding agents](#coding-agents)
+- [Racing](#racing)
 - [Games and fitness](#games-and-fitness)
 
 ## System and sensors
@@ -218,6 +219,20 @@ Turn on each program in the settings of the widget. Margo then adds its own comm
 - A request that needs more room can be allowed once you scrolled to its end. You can deny it at any time.
 - Letters that cannot be seen are shown as numbers, so a command cannot look like another one.
 - If Claude Code already has a status line of yours, Margo leaves it alone and does not show how much is left.
+
+## Racing
+
+<img src="pictures/race.png" alt="Lap 7 of 15, 0.284 seconds faster than the best lap, fourth gear at 187 kilometres an hour, and a front right tyre that is too hot" width="100%">
+
+Shows how far you are ahead of or behind your best lap at every place of the track, with gear, speed, revs, tyres, fuel and position. Touch the tyres to see how much of them is left and for how many laps they are good.
+
+**F1 25** is the only game so far, with or without its 2026 Season Pack. Open the options of the game, then its settings and the telemetry settings at the bottom. Turn on UDP telemetry with the address `127.0.0.1` and the port `20777`.
+
+- The comparison starts after one whole lap that counts, seen from line to line. When the best lap was driven while the widget was out of view, it says which lap it compares with instead.
+- The fuel is an estimate from what you used since the start, so it takes half a lap.
+- Choose in its settings from which heat on a tyre is too hot. The best heat depends on the tyres.
+- If the game runs on a console or another computer, choose that in its settings and type the address of this computer into the game.
+- Only one program can use a port. If another one already does, choose another port in both places, or let the other program pass the data on.
 
 ## Games and fitness
 

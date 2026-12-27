@@ -118,6 +118,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         rain::watch(s, tx.window_visible());
         power::watch(s, tx.window_visible());
         lag::watch(s, tx.window_visible());
+        race::watch(s, tx.window_visible());
         strip::watch(s);
         clipboard::watch(s);
         logo::follow(s);
@@ -224,7 +225,7 @@ pub fn moving(s: &mut Deck) -> Option<Duration> {
     }
 }
 
-/// How often the display looks for news of music, voice and links, in milliseconds. Zero
+/// How often the display looks for news of music, voice, links and races, in milliseconds. Zero
 /// leaves it to the update each second.
 pub fn news(s: &Deck) -> u8 {
     if s.access.viewer {
@@ -234,13 +235,17 @@ pub fn news(s: &Deck) -> u8 {
         ytm::frame_delay(&s.ytm),
         voice::frame_delay(s),
         links::frame_delay(s),
+        race::frame_delay(s),
     ];
     delays.into_iter().filter(|d| *d > 0).min().unwrap_or(0)
 }
 
-/// Takes what music, voice and links have to tell. Says whether there is something to draw.
+/// Takes what music, voice, links and races have to tell. Says whether there is something to draw.
 pub fn hear(s: &mut Deck) -> bool {
-    let news = s.ytm.tick() | s.voice.tick() | s.links.lock().unwrap().tick();
+    let news = s.ytm.tick()
+        | s.voice.tick()
+        | s.links.lock().unwrap().tick()
+        | s.race.lock().unwrap().tick();
     s.ytm.hush(s.voice.hushes());
     news | ytm::moves(&mut s.ytm)
 }
@@ -744,6 +749,7 @@ pub fn run() {
         d.rain = state.rain.clone();
         d.power = state.power.clone();
         d.lag = state.lag.clone();
+        d.race = state.race.clone();
         d.links = state.links.clone();
         d.agents = state.agents.clone();
         d.messages = state.messages.clone();
