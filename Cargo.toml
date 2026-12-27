@@ -68,6 +68,7 @@ margo-services-release = { path = "crates/services/release" }
 margo-services-feeds = { path = "crates/services/feeds" }
 margo-services-house = { path = "crates/services/house" }
 margo-services-links = { path = "crates/services/links" }
+margo-services-messages = { path = "crates/services/messages" }
 margo-services-playback = { path = "crates/services/playback" }
 margo-services-player = { path = "crates/services/player" }
 margo-services-support = { path = "crates/services/support" }
@@ -107,6 +108,7 @@ margo-ui-kit = { path = "crates/ui/kit" }
 margo-ui-house = { path = "crates/ui/house" }
 margo-ui-links = { path = "crates/ui/links" }
 margo-ui-media = { path = "crates/ui/media" }
+margo-ui-messages = { path = "crates/ui/messages" }
 margo-ui-music = { path = "crates/ui/music" }
 margo-ui-now-playing = { path = "crates/ui/now-playing" }
 margo-ui-profiles = { path = "crates/ui/profiles" }
@@ -158,8 +160,11 @@ serde_json = { version = "1", features = ["preserve_order"] }
 sysinfo = "0.37"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "macros", "sync"] }
 windows = { version = "0.62.2", features = [
+    "ApplicationModel",
     "Foundation",
     "Media_Control",
+    "UI_Notifications",
+    "UI_Notifications_Management",
     "Wdk_Graphics_Direct3D",
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Devices_Display",

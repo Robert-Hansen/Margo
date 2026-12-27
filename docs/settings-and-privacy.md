@@ -64,6 +64,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - The services you added under **Connections**, with their addresses, in `links.json`. Passwords and tokens are in the password store of your system. **Remove** erases both.
 - For the UniFi widgets, in the same file: the addresses of devices you know, the names you gave to people and ports, who is home and since when, which devices are blocked for a while, and what Margo should tell you.
 - What coding agents do and ask. It stays in memory and is never kept or sent anywhere. They reach Margo through the file `.margo/agents.sock` in your home folder, which other people on this computer cannot open.
+- Messages of other programs, once you turned that widget on. Margo reads them from the notifications of Windows, only while the widget is in view. They stay in memory, are never written to a file or the log, and are never sent anywhere. Margo forgets them when you turn the widget off or remove it, and when it closes. Pictures of the editor show made-up ones.
 - What you chose for the power price, and the reminders you set there, in `power.json`.
 - Your Google sign-in, in `music-login` and the password store of your system. **Sign out** erases it.
 

@@ -71,6 +71,7 @@ pub struct Deck {
     pub power_setup: power::Setup,
     pub links: links::Shared,
     pub agents: agents::Shared,
+    pub messages: messages::Shared,
     pub link_form: links::Form,
     pub scenes: scenes::State,
     /// The page of the first-start guide that is open.
@@ -244,6 +245,7 @@ fn load(profile: u64, used: bool) -> Deck {
         power_setup: Default::default(),
         links: Default::default(),
         agents: Default::default(),
+        messages: Default::default(),
         link_form: Default::default(),
         scenes: scenes::State::load(),
         guide: None,

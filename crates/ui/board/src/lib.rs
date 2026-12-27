@@ -23,6 +23,7 @@ pub mod layout;
 pub mod library;
 pub mod links;
 pub mod lookup;
+pub mod messages;
 pub mod music;
 pub mod pack;
 pub mod playback;

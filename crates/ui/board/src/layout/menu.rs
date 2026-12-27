@@ -279,6 +279,8 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         } else if r.kind == kinds::HOUSE {
             rows.push(connections::line(s, r.kind, k));
             rows.extend(house::settings(s, r.id, k))
+        } else if r.kind == kinds::MESSAGES {
+            rows.push(messages::settings(s, r.id, k))
         } else if work::asks(r.kind) {
             rows.extend(work::settings(s, *r, w, k, layer));
         } else if r.kind == kinds::DICE && r.face == dice::PIPS {

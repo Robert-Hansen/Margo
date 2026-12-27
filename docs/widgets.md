@@ -15,6 +15,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 - [Weather and air](#weather-and-air)
 - [Power price](#power-price)
 - [Online data](#online-data)
+- [Messages](#messages)
 - [Coding agents](#coding-agents)
 - [Games and fitness](#games-and-fitness)
 
@@ -109,7 +110,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | Folder | Group up to 24 apps, shortcuts and actions |
 | Launch, Screen jump | Open an app or another screen |
 | Touchpad, Keyboard | Move the pointer and type with the display |
-| Notifications | Open the notifications of your system |
+| Notifications | Open the notifications of your system. [Messages](#messages) shows them on the display |
 | OBS control | Record, stream and change scenes, see [OBS](connections/obs.md) |
 | Smart lights | Switch and dim, see [Philips Hue](connections/hue.md) or [Home Assistant](connections/home-assistant.md) |
 | Whole home | Heating, locks, blinds, switches, sensors and scenes, see [Home Assistant](connections/home-assistant.md) |
@@ -168,6 +169,25 @@ You can also change how long each of the three runs and how much it uses, and ch
 | RSS reader | Any RSS or Atom feed |
 | Repository, CI status, Releases, Pull requests | Public projects on GitHub |
 | npm downloads | npm |
+
+## Messages
+
+<img src="pictures/messages.png" alt="Three messages in a list, and one of them large with buttons to open its program, take it away or have an hour of quiet" width="100%">
+
+What other programs tell you, such as a chat or your mail, large enough to read from afar. Touch a message in the list to see all of it. **Open** brings up its program, and **Done** takes it off the list and out of the notifications of Windows. Smaller sizes show the list first and open a message in its place.
+
+The newest message comes up by itself. **Quiet for 1 hour** stops that: new ones only join the list, until the hour is over or you touch **Tell me again**. It changes nothing in Windows, where **Do not disturb** decides about sounds and banners.
+
+It works on Windows only, and is off until you turn it on. Windows has no question of its own for this, so Margo asks you.
+
+**Good to know**
+
+- It shows what stands in the notification center. A program that sends no notifications to Windows, or whose notifications you turned off, does not appear.
+- A message shows up within a few seconds. Margo only looks while the widget is in view.
+- What was there before you turned it on is in the list, but does not count as new. The list holds the last 30.
+- Anybody who can see the display can read your messages. Put the widget on a screen of its own if others look at it too.
+- Screens and profiles that come from a file always have it turned off, also those from your own backup.
+- To forbid it for all programs, use **Settings › Privacy & security › Notifications** in Windows.
 
 ## Coding agents
 

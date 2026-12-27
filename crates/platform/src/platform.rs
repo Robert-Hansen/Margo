@@ -397,6 +397,44 @@ pub fn sound_settings() {
     ]);
 }
 
+/// Where Windows says whether programs may read notifications.
+pub fn notification_settings() {
+    #[cfg(windows)]
+    let _ = Command::new("explorer.exe")
+        .arg("ms-settings:privacy-notifications")
+        .spawn();
+}
+
+/// Opens a program by the name that Windows has for it in the Start menu.
+#[cfg(windows)]
+pub fn open_app(id: &str) {
+    use windows::{
+        Win32::UI::{Shell::*, WindowsAndMessaging::SW_SHOWNORMAL},
+        core::{HSTRING, PCWSTR},
+    };
+
+    if cfg!(any(test, feature = "testing")) || id.is_empty() {
+        return;
+    }
+    let file = HSTRING::from(format!("shell:AppsFolder\\{id}"));
+    let mut ask = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        // A program that is gone must not bring up a window about it.
+        fMask: SEE_MASK_FLAG_NO_UI,
+        lpFile: PCWSTR(file.as_ptr()),
+        nShow: SW_SHOWNORMAL.0,
+        ..Default::default()
+    };
+    // SAFETY: The text ends in zero and outlives the call, and the size is that of the request.
+    if unsafe { ShellExecuteExW(&mut ask) }.is_err() {
+        margo_log::warning("app", "The program of a message did not open")
+    }
+}
+
+/// Only Windows has names for them.
+#[cfg(not(windows))]
+pub fn open_app(_: &str) {}
+
 #[cfg(windows)]
 pub fn monitor_details(device_path: bool) -> BTreeMap<String, String> {
     use windows::Win32::Devices::Display::*;
