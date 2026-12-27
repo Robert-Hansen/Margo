@@ -13,6 +13,18 @@ impl State {
         self.ask_lyrics()
     }
 
+    /// The line that is sung now.
+    pub fn line(&self) -> usize {
+        let ms = self
+            .time_ms()
+            .saturating_add_signed(self.prefs.offset.into());
+        self.line_at(ms)
+    }
+
+    pub fn line_at(&self, ms: u64) -> usize {
+        self.timed.partition_point(|l| l.0 <= ms).saturating_sub(1)
+    }
+
     /// The last playable song is on, and nothing else decides what follows.
     pub fn runs_out(&self) -> bool {
         self.prefs.endless

@@ -92,8 +92,8 @@ dates-today = I dag
 
 dates-days-ago =
     { $count ->
-        [one] for { $count } dag siden
-       *[other] for { $count } dage siden
+        [one] For { $count } dag siden
+       *[other] For { $count } dage siden
     }
 dates-days =
     { $count ->

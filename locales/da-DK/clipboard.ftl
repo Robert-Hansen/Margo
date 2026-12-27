@@ -1,6 +1,6 @@
 ### Clipboard history.
 
-clipboard-copied-help = Kopieret. Sæt ind med Ctrl+V.
+clipboard-copied-help = Kopieret. Sæt ind med { $key }+V.
 clipboard-not-copied = Kunne ikke kopiere
 clipboard-off = Udklipshistorik er slået fra
 clipboard-off-help = Viser de seneste tekster, du har kopieret.

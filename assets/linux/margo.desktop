@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Margo
+Exec=margo
+Icon=margo
+Categories=Utility;
+StartupWMClass=margo

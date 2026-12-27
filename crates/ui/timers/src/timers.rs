@@ -1,16 +1,29 @@
 //! Several named timers and daily alarms in one widget. They keep running on other
-//! screens and after a restart, and ring until someone taps them.
+//! screens and after a restart, and ring until someone taps them, or for two minutes.
 pub use margo_ui_kit::timers::*;
 
 use super::*;
 use chrono::Timelike;
+use std::time::Instant;
 
 /// Milliseconds until a timer nobody stops becomes quiet.
 pub const RING: i64 = 120_000;
+/// How many missed timers a message names.
+const NAMED: usize = 3;
 const TOUCH: f32 = 72.;
 
 pub fn stamp() -> i64 {
     Local::now().timestamp_millis()
+}
+
+/// When a timer was due, with the day if that was not today.
+fn clock(at: i64) -> String {
+    let at = moment(at);
+    if at.date_naive() == Local::now().date_naive() {
+        at.format("%H:%M").to_string()
+    } else {
+        at.written(&format!("{} %H:%M", t!("dates-short")))
+    }
 }
 
 fn write(s: &Deck, id: u64, all: &[Timer]) {
@@ -79,12 +92,34 @@ pub fn ringing(s: &Deck) -> bool {
     !calls(s).is_empty()
 }
 
+/// Tell which timers were due while the computer slept or Margo was closed.
+fn tell(s: &mut Deck, missed: &[(i64, String)]) {
+    if missed.is_empty() {
+        return;
+    }
+    let one = |(at, name): &(i64, String)| t!("timers-missed-at", name = name, time = clock(*at));
+    let names: Vec<_> = missed.iter().take(NAMED).map(one).collect();
+    let names = names.join(" · ");
+    let text = match missed.len().saturating_sub(NAMED) {
+        0 => t!("timers-missed", names = names),
+        count => t!("timers-missed-many", names = names, count = count),
+    };
+    // Not through `status`, which holds one message, and waking up may bring others.
+    s.notices.push(notices::check(text), Instant::now());
+    // Nobody may be there yet, so it stays until somebody closes it.
+    if let Some(notice) = s.notices.all.last_mut() {
+        notice.until = None
+    }
+}
+
 /// Ring and stop on time. Runs once a second on the controller.
 pub fn tick(s: &mut Deck) {
     let now = stamp();
     let mut running = Vec::new();
+    let mut missed = Vec::new();
     {
         let mut bells = s.bells.lock().unwrap();
+        let last = std::mem::replace(&mut bells.last, now);
         for id in widgets(s) {
             let mut all = read(s, id);
             let mut late = false;
@@ -92,6 +127,9 @@ pub fn tick(s: &mut Deck) {
                 if let Some(at) = t.until
                     && (at + RING <= now || bells.done.contains(&at))
                 {
+                    if at > last && !bells.done.contains(&at) {
+                        missed.push((at, t.name.clone()))
+                    }
                     t.stop(now);
                     late = true
                 }
@@ -106,12 +144,18 @@ pub fn tick(s: &mut Deck) {
             .away
             .retain(|id, _| *id == s.profile || s.profiles.has(*id));
         for t in bells.away.values_mut().flatten() {
-            if t.until.is_some_and(|at| at + RING <= now) {
+            if let Some(at) = t.until.filter(|at| at + RING <= now) {
+                // The first look finds what the files say, which may have rung long ago.
+                if last > 0 && at > last {
+                    missed.push((at, t.name.clone()))
+                }
                 t.stop(now)
             }
         }
         bells.done.retain(|at| at + RING > now)
     }
+    missed.sort_by_key(|m| m.0);
+    tell(s, &missed);
     sound(ringing(s))
 }
 
@@ -584,6 +628,95 @@ pub fn settings_scene(s: &mut Deck) {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    /// What Margo tells when it looks at the clock now, and last did so `ago` milliseconds
+    /// before.
+    fn told(s: &mut Deck, ago: i64) -> Vec<String> {
+        s.bells.lock().unwrap().last = stamp() - ago;
+        s.notices.all.clear();
+        tick(s);
+        s.notices.all.iter().map(|n| n.msg.clone()).collect()
+    }
+
+    /// A deck where so many timers were due 20 minutes ago.
+    fn overdue(count: usize) -> (Deck, u64, i64) {
+        let mut s = init();
+        scene(&mut s);
+        let id = widgets(&s).next().unwrap();
+        let at = stamp() - 1_200_000;
+        let late = |name: &&str| Timer {
+            until: Some(at),
+            ..Timer::new(name, 180)
+        };
+        let names = ["Tea", "Food", "Break", "Walk", "Bread"];
+        let all: Vec<_> = names[..count].iter().map(late).collect();
+        write(&s, id, &all);
+        (s, id, at)
+    }
+
+    #[test]
+    fn a_timer_that_was_due_during_sleep_is_told_once() {
+        let (mut s, id, at) = overdue(1);
+        let expected = format!("Missed: Tea, {}", clock(at));
+        assert_eq!(told(&mut s, 1_800_000), [expected]);
+        // Nobody may be there when the computer wakes up, so the message stays.
+        assert!(s.notices.all[0].until.is_none());
+        assert!(!ringing(&s) && read(&s, id)[0].until.is_none());
+        assert!(told(&mut s, 1000).is_empty());
+    }
+
+    #[test]
+    fn many_missed_timers_are_one_message() {
+        let (mut s, _, at) = overdue(5);
+        let at = clock(at);
+        let expected = format!("Missed: Tea, {at} · Food, {at} · Break, {at} and 2 more");
+        assert_eq!(told(&mut s, 1_800_000), [expected]);
+    }
+
+    #[test]
+    fn a_timer_that_rang_or_was_stopped_is_not_missed() {
+        let (mut s, id, _) = overdue(1);
+        assert!(told(&mut s, 1000).is_empty());
+        assert!(read(&s, id)[0].until.is_none());
+        let (mut s, id, at) = overdue(1);
+        s.bells.lock().unwrap().done.insert(at);
+        assert!(told(&mut s, 1_800_000).is_empty());
+        assert!(read(&s, id)[0].until.is_none());
+    }
+
+    #[test]
+    fn a_missed_timer_of_another_profile_is_told_unless_its_file_is_old() {
+        let (mut s, _, at) = overdue(0);
+        let id = s.profile + 1;
+        s.profiles.book.profiles.push(profiles::Profile {
+            id,
+            name: "Work".into(),
+            key: (0, 0),
+        });
+        let away = |s: &Deck| {
+            let late = Timer {
+                until: Some(at),
+                ..Timer::new("Tea", 180)
+            };
+            s.bells.lock().unwrap().away.insert(id, vec![late]);
+        };
+        away(&s);
+        assert_eq!(told(&mut s, 1_800_000).len(), 1);
+        // Its file is only written while it is open. Right after a start, it may well have rung.
+        away(&s);
+        s.bells.lock().unwrap().last = 0;
+        s.notices.all.clear();
+        tick(&mut s);
+        assert!(s.notices.all.is_empty());
+    }
+
+    #[test]
+    fn the_day_is_told_unless_it_is_today() {
+        let at = moment(1_780_000_000_000);
+        let expected = at.format("%a %-d %b %H:%M").to_string();
+        assert_eq!(clock(at.timestamp_millis()), expected);
+        assert_eq!(clock(stamp()).len(), 5);
+    }
 
     #[test]
     fn timers_ring_in_another_profile() {

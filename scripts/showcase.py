@@ -64,7 +64,12 @@ KINDS = {
     "online": "departures|stock:0,0,14,6|crypto:14,0,14,6|exchange:28,0,20,6|rss:0,6,24,6|repository:24,6,12,6|npm:36,6,12,6",
     "controls": "night-drive|keyboard:0,0,22,12|touchpad:22,0,14,12|folder:36,0,12,6|transport:36,6,12,6",
 }
-SCREENS = THEMES | CASES | KINDS
+# Screens that are still, so a picture of each is enough.
+QUIET = {
+    "twitch": "night-market|twitch-live:0,0,16,12|twitch-chat.1:16,0,19,12|twitch-channel:35,0,13,6|twitch-channel.1:35,6,13,6",
+    "twitch-stream": "night-market|twitch-stream:0,0,13,12|twitch-chat:13,0,14,12|twitch-ask:27,0,11,12|twitch-ads:38,0,10,6|twitch-events:38,6,10,6",
+}
+SCREENS = THEMES | CASES | KINDS | QUIET
 # Still pictures of the main window: a scene and the screens in it.
 STILLS = {
     "window": "show",
@@ -81,6 +86,7 @@ STILLS = {
 SIZES = {
     "upright": [(n, "360x1280") for n in ("neptune", "case-work", "case-gaming", "case-home")],
     "monitors": [("neptune", s) for s in ("1280x360", "1720x720", "1280x720", "1024x768")],
+    **{name: [(name, "1280x360")] for name in QUIET},
 }
 FPS, SECONDS, MIX = 10, 4, 8
 WIDTH, HEIGHT = 960, 270
@@ -267,7 +273,7 @@ def make(do, names):
             list(pool.map(sizes, names or SIZES))
         else:
             # The film of a whole day stands for Horizon.
-            for name in names or [*(n for n in SCREENS if n != "horizon"), "day"]:
+            for name in names or [*(n for n in SCREENS if n != "horizon" and n not in QUIET), "day"]:
                 film(name, pool)
 
 

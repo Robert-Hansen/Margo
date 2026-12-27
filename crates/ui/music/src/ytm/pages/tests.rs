@@ -351,8 +351,8 @@ fn words_stand_between_the_field_and_the_keys() {
     let mut rt = run(suggest_scene, LOW);
     let y = |rt: &Screen, key: &str| rt.find(key).unwrap().1;
     assert!(y(&rt, "ytm-query") < y(&rt, "ytm-word-0"));
-    assert!(y(&rt, "ytm-word-0") < y(&rt, "ytm-key-digits"));
-    testing::tap(&mut rt, "ytm-key-digits");
+    assert!(y(&rt, "ytm-word-0") < y(&rt, "key-digits"));
+    testing::tap(&mut rt, "key-digits");
     assert!(rt.state.ytm.digits);
     let seven = rt.elements().into_iter();
     let mut seven = seven.filter(|e| e.role == "button" && e.label.as_deref() == Some("7"));

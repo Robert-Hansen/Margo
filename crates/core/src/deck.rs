@@ -44,6 +44,7 @@ pub struct Deck {
     pub lookup: lookup::Lookup,
     pub rolls: dice::Rolls,
     pub work_input: rune::TextEdit,
+    pub question: twitch::Form,
     pub layouts: layout::Layouts,
     /// Whether the display stands upright, and the widgets lie on the tall grid.
     pub tall: bool,
@@ -131,8 +132,11 @@ fn load(profile: u64, used: bool) -> Deck {
     }
     let bytes = if profiles::stored() {
         // Damaged screens are put aside. The theme and the options in the same file still count.
-        let bytes = fs::read(profiles::file(profile, "layout.bin")).unwrap_or_default();
-        let _ = profiles::read(profile, "layout.bin", |b| layout_file_ok(b).then_some(()));
+        let mut bytes = Vec::new();
+        let _ = profiles::read(profile, "layout.bin", |b| {
+            bytes = b.to_vec();
+            layout_file_ok(b).then_some(())
+        });
         bytes
     } else {
         Vec::new()
@@ -199,6 +203,7 @@ fn load(profile: u64, used: bool) -> Deck {
         rolls: Default::default(),
         work: work::Work::load(profile, &layouts),
         work_input: rune::TextEdit::new(""),
+        question: Default::default(),
         tools: if profiles::stored() {
             extras::Tools::load(profile, &layouts, used)
         } else {
@@ -336,6 +341,13 @@ pub fn sync(s: &Deck) {
             {
                 d.ytm.dismiss();
                 d.voice.open = false;
+                {
+                    let twitch = &mut d.links.lock().unwrap().twitch;
+                    twitch.typing = None;
+                    twitch.picking = None;
+                    twitch.choosing = None;
+                    twitch.back = None
+                }
                 d.music.open = false;
                 d.folder.close()
             }

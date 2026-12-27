@@ -28,13 +28,32 @@ It is a native program written in Rust. There is no browser inside the dashboard
 
 | | |
 | --- | --- |
-| **Widgets** | Over 90 on a free 48 × 12 grid: sensors, charts, clocks, weather, media, tasks and more |
+| **Widgets** | Over 100 on a free 48 × 12 grid: sensors, charts, clocks, weather, media, tasks and more |
 | **Themes** | Twelve animated looks, one for each screen if you like |
 | **Music** | YouTube Music in the app, with lyrics, an equalizer and crossfade |
 | **Task manager** | Which apps are open, what they use, and a way to close them |
 | **Control** | Volume per app, macro buttons, touchpad, OBS, Philips Hue, Home Assistant |
 | **Discord** | See who talks in your call. Mute, deafen and leave with a tap |
+| **Twitch** | Who is live, chats, and your own stream: polls, ads, clips and raids |
 | **Automatic scenes** | Change the screen, volume and lights when a game or a call starts |
+
+## Twitch on your desk
+
+See who is live and read along, or run your own stream without leaving your game.
+
+<img src="docs/pictures/twitch-stream.png" alt="Your stream with viewers and a graph, your chat, a poll, the next ad and the last raid" width="100%">
+
+<div align="center"><b>When you stream.</b> Viewers, chat, polls, ads and raids, each with buttons for a finger.</div>
+
+<br>
+
+<img src="docs/pictures/twitch.png" alt="The channels that are live, the chat of one of them and two streamers" width="100%">
+
+<div align="center"><b>When you watch.</b> Who is live, their chat, and your favourite streamers.</div>
+
+<br>
+
+Eight widgets: **Live on Twitch**, **Twitch chat**, **Twitch streamer**, **My Twitch stream**, **What happened on Twitch**, **Twitch polls**, **Twitch ads** and **Twitch raid**. [What each one does](docs/widgets.md#twitch) · [How to connect](docs/connections.md#twitch)
 
 ## See it move
 
@@ -47,7 +66,7 @@ It is a native program written in Rust. There is no browser inside the dashboard
 <table>
   <tr>
     <td width="50%"><img src="docs/pictures/music-widget.gif" alt="The music widget goes to the next song, the lyrics follow"></td>
-    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a dice, counts and turns on a light"></td>
+    <td width="50%"><img src="docs/pictures/touch.gif" alt="A finger checks a task, rolls a die, counts and turns on a light"></td>
   </tr>
   <tr>
     <td align="center"><b>Music</b> with lyrics that move along</td>
@@ -166,8 +185,21 @@ Get the newest version from [Releases](../../releases).
 | System | File | How |
 | --- | --- | --- |
 | **Windows** 10 or 11 | `Margo-Setup.exe` | Run it. No administrator rights needed |
+| **Windows** on ARM, such as Snapdragon | `Margo-Setup-aarch64.exe` | The same |
 | **macOS** on Apple silicon | `margo-macos-aarch64.dmg` | Open it and drag Margo to Applications |
-| **Linux** | `margo-linux-x86_64.tar.gz` | Unpack and start `margo` |
+| **macOS** on Intel | `margo-macos-x86_64.dmg` | The same |
+| **Ubuntu**, **Debian** | `margo-linux-x86_64.deb` | `sudo apt install ./margo-linux-x86_64.deb` |
+| **Fedora** | `margo-linux-x86_64.rpm` | `sudo dnf install ./margo-linux-x86_64.rpm` |
+| **openSUSE** | `margo-linux-x86_64.rpm` | `sudo zypper install --allow-unsigned-rpm ./margo-linux-x86_64.rpm` |
+| **Arch** | `margo-linux-x86_64.pkg.tar.zst` | `sudo pacman -U ./margo-linux-x86_64.pkg.tar.zst` |
+| Other **Linux** | `margo-linux-x86_64.AppImage` | Make it executable and start it |
+
+<details>
+<summary>Without installing</summary>
+
+The `.zip` and `.tar.gz` files are portable: unpack one anywhere, and start `margo`. It keeps its settings in the folder `data` beside it. Delete `portable.txt` to use the settings of your user account instead.
+
+</details>
 
 <details>
 <summary>Windows says it does not know the app</summary>
@@ -196,8 +228,8 @@ A graphics card with Vulkan, and for some features a few small programs. [Platfo
 ## First steps
 
 1. Connect the display and use it as an extended desktop.
-2. Start Margo. It asks for the display, a look and a first screen.
-3. Choose **Add widget**, and drag what you like onto the preview.
+2. Start Margo. It asks for the display and a first screen.
+3. Drag what you like from **Add a widget**, under the screen, onto the screen.
 4. Turn on **Show widgets on the display**.
 
 Swipe sideways on the display to change screens. [Getting started](docs/getting-started.md) shows the rest.
@@ -211,7 +243,7 @@ Swipe sideways on the display to change screens. [Getting started](docs/getting-
 | [Use cases](docs/use-cases.md) | Screens for gaming, work, streaming and more |
 | [Themes and looks](docs/themes.md) | Themes, motion, colours and the logo |
 | [Music](docs/music.md) | YouTube Music, lyrics, sound |
-| [Connections](docs/connections.md) | Discord, OBS, lights, calendar |
+| [Connections](docs/connections.md) | Discord, Twitch, OBS, lights, calendar |
 | [Automation](docs/automation.md) | Scenes, macros, profiles, shortcuts |
 | [Platforms](docs/platforms.md) | What works on which system and hardware |
 | [Settings and privacy](docs/settings-and-privacy.md) | Files, backups and what goes online |
@@ -243,7 +275,7 @@ The app is then in `target/Margo-release`.
 ## Good to know
 
 - YouTube Music has no official way for apps like this. A change on YouTube's side can stop playback until Margo is updated.
-- Margo is not connected to Google, Discord, Philips, OBS or any other company named here.
+- Margo is not connected to Google, Discord, Twitch, Philips, OBS or any other company named here.
 
 ## License
 

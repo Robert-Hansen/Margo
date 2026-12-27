@@ -22,4 +22,4 @@ use controls::body;
 use controls::setting;
 use rune::{Color, El, col, row};
 use rune_kit::Kit;
-use std::{fs, time::Instant};
+use std::{path::Path, time::Instant};

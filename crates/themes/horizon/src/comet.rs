@@ -14,6 +14,17 @@ fn flight(t: f64) -> Option<(u32, f32)> {
     (0. ..1.).contains(&part).then_some((n, part as f32))
 }
 
+/// How far a point is from the nearest widget. 0 on a widget.
+fn free([x, y]: [f32; 2], [w, h]: [f32; 2], areas: &[[f32; 4]]) -> f32 {
+    let (cw, ch) = (w / 48., h / 12.);
+    let far = areas.iter().map(|[ax, ay, aw, ah]| {
+        let dx = (ax * cw - x).max(x - (ax + aw) * cw).max(0.);
+        let dy = (ay * ch - y).max(y - (ay + ah) * ch).max(0.);
+        dx.hypot(dy)
+    });
+    far.fold(f32::MAX, f32::min)
+}
+
 /// `sky` is how high the sky is, `size` what the size of the moon follows.
 pub fn comet(
     mut shape: Shape,
@@ -42,13 +53,15 @@ pub fn comet(
             y - back * sin + side * cos,
         ]
     };
-    // Text stays easy to read.
-    let (cx, cy) = (x / w * 48., y / h * 12.);
-    let depth = areas.iter().fold(0f32, |deep, [ax, ay, aw, ah]| {
-        let inside = (cx - ax).min(ax + aw - cx).min(cy - ay).min(ay + ah - cy);
-        deep.max(inside.clamp(0., 1.))
-    });
-    let light = 1. - 0.6 * depth;
+    // It goes out before it reaches a widget, so it is never behind text.
+    let points = (0..=12).map(|k| at(long * 1.1 * k as f32 / 12., 0.));
+    let room = points
+        .map(|point| free(point, [w, h], areas))
+        .fold(f32::MAX, f32::min);
+    let light = (room / (size * 0.12)).min(1.);
+    if light <= 0. {
+        return shape;
+    }
     let head = size * 0.0075;
     // A wide pale tail of dust, and a thin blue one that points a little elsewhere.
     for (reach, wide, bend, c, strong) in [
@@ -89,5 +102,16 @@ mod tests {
         let seconds = EVERY as u32 * 10;
         let seen = (0..seconds).filter(|&t| flight(t as f64).is_some()).count();
         assert!((170..=190).contains(&seen), "{seen}");
+    }
+
+    #[test]
+    fn a_widget_leaves_no_room_for_a_comet() {
+        let chat = [[24., 0., 24., 6.]];
+        let far = |x, y| free([x, y], [2560., 720.], &chat);
+        assert_eq!(far(1280., 100.), 0.);
+        assert_eq!(far(2000., 300.), 0.);
+        assert_eq!(far(1180., 100.), 100.);
+        assert_eq!(far(2000., 400.), 40.);
+        assert_eq!(free([5., 5.], [2560., 720.], &[]), f32::MAX);
     }
 }

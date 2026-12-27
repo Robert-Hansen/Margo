@@ -47,7 +47,7 @@ feeds-forks =
     }
 feeds-no-runs = Ingen kørsler
 feeds-no-releases = Ingen udgivelser
-feeds-no-pulls = Ingen åbne PR'er
+feeds-no-pulls = Ingen åbne PR’er
 feeds-downloads-week = Downloads  ·  Seneste uge
 
 ## Looking for a place or a company
@@ -60,7 +60,11 @@ feeds-search-unavailable = Søgning ikke tilgængelig
 
 feeds-watchlist-empty = Føj først en aktie til listen
 feeds-watchlist-search = Søg for at tilføje op til 8
-feeds-watchlist-count = { $count } gemt · Tryk for at skifte
+feeds-watchlist-count =
+    { $count ->
+        [one] { $count } gemt
+       *[other] { $count } gemte
+    } · Tryk for at skifte
 feeds-watchlist = Aktieliste
 feeds-rotate = Skift mellem kurser
 feeds-check = Kontrollér { $what }
@@ -83,5 +87,5 @@ feeds-preview = Forhåndsvisning af kilden
 feeds-state-stale = Forældet
 feeds-state-updating = Opdaterer
 feeds-state-fetched = Hentet
-feeds-change-delayed = { $change }%  ·  Kan være forsinket
-feeds-change-day = { $change }%  ·  24 t
+feeds-change-delayed = { $change } %  ·  Kan være forsinket
+feeds-change-day = { $change } %  ·  24 t

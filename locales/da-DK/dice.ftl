@@ -21,7 +21,7 @@ dice-d20 = D20 · Ikosaeder
 
 ## Layouts of the keyboard
 
-dice-search = Søg terninger
+dice-search = Søg i terninger
 
 ## Choices of single widgets
 
@@ -29,5 +29,5 @@ dice-results = Udfald
 dice-heads-tails = Krone / Plat
 dice-yes-no = Ja / Nej
 
-dice-rolling = Ruller
-dice-tap-to-roll = Tryk for at rulle
+dice-rolling = Slår
+dice-tap-to-roll = Tryk for at slå

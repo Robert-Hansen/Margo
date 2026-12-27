@@ -12,20 +12,27 @@ pub enum Service {
     Home,
     Calendar,
     Music,
+    Twitch,
 }
 
 impl Service {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Discord,
         Self::Obs,
         Self::Hue,
         Self::Home,
         Self::Calendar,
         Self::Music,
+        Self::Twitch,
     ];
 
     pub fn lights(self) -> bool {
         matches!(self, Self::Hue | Self::Home)
+    }
+
+    /// Whether the helper program for connections talks to it.
+    pub fn helped(self) -> bool {
+        self.lights() || matches!(self, Self::Obs | Self::Twitch)
     }
 }
 

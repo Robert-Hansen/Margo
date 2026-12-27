@@ -59,6 +59,14 @@ pub fn base_limits(kind: usize) -> [i32; 4] {
         tasks::BLOCKS => [16, 6, 48, 12],
         tasks::BUSIEST | tasks::ONE | tasks::HELP => [7, 6, 14, 12],
         tasks::ICONS => [6, 4, 24, 12],
+        kinds::TWITCH_LIVE => [6, 4, 32, 12],
+        kinds::TWITCH_CHAT => [9, 3, 40, 12],
+        kinds::TWITCH_CHANNEL => [5, 4, 18, 8],
+        kinds::TWITCH_STREAM => [8, 5, 24, 12],
+        kinds::TWITCH_EVENTS => [7, 4, 24, 12],
+        kinds::TWITCH_ASK => [9, 9, 24, 12],
+        kinds::TWITCH_ADS => [8, 5, 18, 9],
+        kinds::TWITCH_RAID => [6, 4, 32, 12],
         _ => [0; 4],
     }
 }
@@ -711,7 +719,7 @@ pub fn fresh_id() -> u64 {
     .fetch_add(1, Ordering::Relaxed)
 }
 
-pub const DETAILS: [&str; 97] = [
+pub const DETAILS: [&str; 105] = [
     id!("widgets-clock-about"),
     id!("widgets-processor-about"),
     id!("widgets-memory-about"),
@@ -809,6 +817,14 @@ pub const DETAILS: [&str; 97] = [
     id!("widgets-one-app-about"),
     id!("widgets-stuck-about"),
     id!("widgets-app-icons-about"),
+    id!("widgets-twitch-live-about"),
+    id!("widgets-twitch-chat-about"),
+    id!("widgets-twitch-channel-about"),
+    id!("widgets-twitch-stream-about"),
+    id!("widgets-twitch-events-about"),
+    id!("widgets-twitch-ask-about"),
+    id!("widgets-twitch-ads-about"),
+    id!("widgets-twitch-raid-about"),
 ];
 
 #[derive(Clone, Copy)]

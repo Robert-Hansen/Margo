@@ -43,6 +43,7 @@ pub fn service(s: &Deck, kind: usize) -> Option<Service> {
         calendar::KIND => Service::Calendar,
         voice::KIND => Service::Discord,
         ytm::KIND => Service::Music,
+        kind if kinds::is_twitch(kind) => Service::Twitch,
         _ => {
             let used = &s.links.lock().unwrap().used;
             let mut lights = [Service::Hue, Service::Home].into_iter();

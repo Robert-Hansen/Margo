@@ -1,6 +1,6 @@
 # Widgets
 
-Choose **Add widget** and search, or pick a category. Every widget has a few sizes, and most have settings on the right side of the main window.
+Search under **Add a widget**, below the screen, or pick a group. **All widgets** opens the whole library. Every widget has a few sizes, and most have settings on the right side of the main window.
 
 <img src="pictures/library.png" alt="The widget library" width="100%">
 
@@ -8,6 +8,7 @@ Choose **Add widget** and search, or pick a category. Every widget has a few siz
 - [Task manager](#task-manager)
 - [Charts](#charts)
 - [Audio and media](#audio-and-media)
+- [Twitch](#twitch)
 - [Controls](#controls)
 - [Time and productivity](#time-and-productivity)
 - [Weather and air](#weather-and-air)
@@ -69,7 +70,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | Volume, Mute, Switch audio | Do one of these with a tap |
 | YouTube Music | Browse and play, see [Music](music.md) |
 | Lyrics | Read the line that is sung now |
-| Now Playing, Transport | Control any player on the computer |
+| Now Playing, Media keys | Control any player on the computer |
 | Image / Video, Slideshow | Show your own files |
 | Discord call | See and control a call, see [Connections](connections.md#discord) |
 
@@ -78,6 +79,35 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 - **Fit** shows the whole picture, **Fill** fills the frame. Use **Reposition** to choose the part you see.
 - Pause and drag the timeline, then choose **Set start** and **Set end** to play only a part.
 - **Recent** opens files you used before. Clearing it leaves the files on your disk.
+
+## Twitch
+
+<img src="pictures/twitch-stream.png" alt="Your stream with viewers and a graph, your chat, a poll, the next ad and the last raid" width="100%">
+
+| Widget | Use it to |
+| --- | --- |
+| Live on Twitch | See who of those you follow is live. Swipe up for more, and tap one to open the stream |
+| Twitch chat | Read a chat. Send one of your own messages with a tap, or write on the display |
+| Twitch streamer | Keep an eye on one channel: live or not, and when the next stream is |
+| My Twitch stream | See your viewers over the last hour. Make a clip or a marker |
+| What happened on Twitch | See new followers, subscribers, bits and raids |
+| Twitch polls | Ask your chat with a poll or a prediction |
+| Twitch ads | See when the next ad comes. Move it by five minutes or run it now |
+| Twitch raid | Send your viewers to somebody else |
+
+[Connect Twitch](connections.md#twitch) once for all of them.
+
+**Good to know**
+
+- Choose the channel of a chat or streamer on the right side of the main window. A chat without one is your own.
+- Tap the picture or name on top of a chat to change to somebody else who is live.
+- Scroll a chat with a finger to read older messages. A button takes you back to the newest.
+- Tap a message to see what else its writer said, answer it or open their page on Twitch. In your own chat you can also delete it or give the writer a break of ten minutes. The chat waits meanwhile.
+- A chat says so when you are in a timeout there, or banned from it.
+- The button in the corner of a chat opens your messages. Add your own in the main window. Each chat keeps up to 30.
+- Write your own questions for polls in the main window. Each widget keeps up to eight.
+- Running ads, ending a poll and saying who was right take two taps. A raid takes a long press, and Twitch then counts down before your viewers leave.
+- Small sizes show the most important part, such as the newest message.
 
 ## Controls
 
@@ -101,7 +131,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 - **Timers:** Focus timer, Timers & alarms, Chronograph
 - **Notes:** Checklist, Quick note, Clipboard history
 
-**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running.
+**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running. It cannot wake a sleeping computer, but tells you afterwards what you missed.
 
 **Clipboard history** is off until you turn it on. It keeps the last 20 texts in memory only and skips what password managers mark as private.
 
@@ -147,4 +177,4 @@ They move as in real life: dice bounce and lose their spin, a coin rattles until
 - It uses reports from Windows, or from the X server on Linux. Nothing is added to the game. macOS has no such reports, so it shows load and heat only.
 - On Windows, games that use only Vulkan, OpenGL or DirectX 9 may show no value.
 - On Windows your account needs administrator rights or the group **Performance Log Users**.
-- After a full screen game you can look back at the last 40 sessions.
+- After a full-screen game you can look back at the last 40 sessions.

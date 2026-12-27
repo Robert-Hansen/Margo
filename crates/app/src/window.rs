@@ -123,6 +123,11 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         connections::settle(s);
         battery::watch(s);
         tasks::watch(s);
+        let window = tx.window_visible() && (platform::in_front() || !s.active);
+        SEEN.store(
+            devices::seen(s, window),
+            std::sync::atomic::Ordering::Relaxed,
+        );
         scenes::tick(s);
         if s.active {
             if let Some(error) = s.output.as_ref().and_then(|o| o.failure()) {
@@ -242,6 +247,13 @@ pub fn news(s: &Deck) -> u8 {
     delays.into_iter().filter(|d| *d > 0).min().unwrap_or(0)
 }
 
+/// Takes what music, voice and links have to tell. Says whether there is something to draw.
+pub fn hear(s: &mut Deck) -> bool {
+    let news = s.ytm.tick() | s.voice.tick() | s.links.lock().unwrap().tick();
+    s.ytm.hush(s.voice.hushes());
+    news | ytm::moves(&mut s.ytm)
+}
+
 /// Moves the display at the rate of its monitor, and not at all while nothing moves.
 pub fn overlay_poll(s: &mut Deck, _: f64, tx: &mut Tx) -> bool {
     let folded = flair::settle(s, tx);
@@ -271,13 +283,11 @@ pub fn overlay_poll(s: &mut Deck, _: f64, tx: &mut Tx) -> bool {
     } else {
         gap
     };
-    if news > 0 {
-        s.ytm.tick();
-        s.voice.tick();
-        s.links.lock().unwrap().tick();
-        s.ytm.hush(s.voice.hushes());
-    }
+    let heard = news > 0 && hear(s);
     tx.wake_after(rest);
+    if !heard && moving(s).is_none() {
+        return folded;
+    }
     tx.instant();
     true
 }
@@ -327,6 +337,9 @@ pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> El {
     }
     if s.voice.open {
         return voice::screen(s, w, h);
+    }
+    if let Some(page) = twitch::screen(s, w, h) {
+        return page;
     }
     if s.music.open {
         return music::player(s, w, h);
@@ -809,4 +822,68 @@ pub fn run() {
             None => controller,
         }]
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn screens_file() -> Vec<u8> {
+        let mut bytes = vec![0; 29];
+        layout::encode(&init().layouts, &mut bytes);
+        bytes
+    }
+
+    /// Whether an update may keep good settings with these files among them.
+    fn accepted(files: &[(&str, &[u8])]) -> bool {
+        let place = std::env::temp_dir().join(format!(
+            "margo-check-{}-{}",
+            std::process::id(),
+            layout::fresh_id()
+        ));
+        let update = place.join(release::DIR);
+        fs::create_dir_all(&update).unwrap();
+        fs::create_dir_all(place.join("profiles/7")).unwrap();
+        let screens = screens_file();
+        let good: [(&str, &[u8]); 3] = [
+            ("layout.bin", &screens),
+            ("profiles/7/layout.bin", &screens),
+            ("profiles.json", b"{}"),
+        ];
+        for (name, data) in good.iter().chain(files) {
+            fs::write(place.join(name), data).unwrap();
+        }
+        let count = |folder: &Path| fs::read_dir(folder).unwrap().count();
+        let before = count(&place);
+        let accepted = check_update(&place);
+        assert_eq!(count(&place), before, "only the copy may change");
+        assert_eq!(count(&update), 0, "the copy goes away");
+        fs::remove_dir_all(place).unwrap();
+        accepted
+    }
+
+    #[test]
+    fn an_update_accepts_settings_it_can_read() {
+        assert!(accepted(&[]));
+        // Put aside by an earlier start, or not part of what a version changes.
+        for name in ["layout.bin.broken", "updates.json", "game-history.json"] {
+            assert!(accepted(&[(name, b"{")]), "{name}");
+        }
+    }
+
+    #[test]
+    fn an_update_refuses_settings_it_cannot_read() {
+        let screens = screens_file();
+        let half = &screens[..screens.len() / 2];
+        let bad: [(&str, &[u8]); 5] = [
+            ("layout.bin", half),
+            ("profiles/7/layout.bin", half),
+            ("profiles.json", b"{"),
+            ("profiles/7/media.json", b"{"),
+            ("format.txt", b"9999"),
+        ];
+        for file in bad {
+            assert!(!accepted(&[file]), "{}", file.0);
+        }
+    }
 }

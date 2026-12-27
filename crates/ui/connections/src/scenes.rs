@@ -1,6 +1,6 @@
 //! Made-up moments of the page, for pictures and tests.
 use super::*;
-use Service::{Calendar, Discord, Home, Hue, Music, Obs};
+use Service::{Calendar, Discord, Home, Hue, Music, Obs, Twitch};
 use attempt::Fields;
 
 fn using(s: &mut Deck, services: &[Service]) {
@@ -52,6 +52,19 @@ pub fn refused(s: &mut Deck) {
     s.link_form.fault = Some(Fault::Password)
 }
 
+/// Twitch, while it waits for the person.
+pub fn code(s: &mut Deck) {
+    using(s, &[]);
+    set_up(s, Twitch);
+    let mut hub = s.links.lock().unwrap();
+    let _ = hub.attempt(Twitch, Fields::default());
+    if let Some(attempt) = &mut hub.attempt {
+        attempt.step = attempt::Step::Authorize
+    }
+    hub.twitch.code = "MKQZPTWH".into();
+    hub.twitch.link = format!("{}activate", setup::TWITCH)
+}
+
 /// Home Assistant while Hue is used.
 pub fn instead(s: &mut Deck) {
     using(s, &[Hue]);
@@ -69,4 +82,27 @@ pub fn removing(s: &mut Deck) {
     s.layouts[0] = vec![layout::placed(links::OBS, 0, 0, 10, 6)];
     set_up(s, Obs);
     s.link_form.removing = true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_page_shows_the_code_and_a_safe_way_there() {
+        let mut s = init();
+        scenes::code(&mut s);
+        let view = |s: &Deck, _: &mut rune::Cx<Deck>| {
+            let page = panel(s, 1000., &controls::kit(false));
+            col().size(1000., 800.).child(page)
+        };
+        let mut rt = rune::Runtime::new(s, view, (1000., 800.), rune::Env::new(true, 1.));
+        rt.frame(0.);
+        assert!(rt.find("connection-code").is_some() && rt.find("connection-open").is_some());
+        rt.update(|s, _| {
+            s.links.lock().unwrap().twitch.link = "https://example.com/activate".into()
+        });
+        rt.frame(0.1);
+        assert!(rt.find("connection-open").is_none());
+    }
 }

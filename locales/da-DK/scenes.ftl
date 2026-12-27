@@ -16,5 +16,5 @@ scenes-when-game = Når et spil starter
 scenes-when-call = Når et opkald i Discord begynder
 scenes-to-screen = Skærmen { $name }
 scenes-to-volume = Lydstyrke { $level } %
-scenes-to-dim = Mørk skærm
+scenes-to-dim = Mørkt display
 scenes-to-lights = Lys { $level } %

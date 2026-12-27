@@ -1,0 +1,7 @@
+name: Margo
+
+# Tests hold made-up passwords and tokens, which look like leaked ones.
+paths-ignore:
+  - tests
+  - "**/tests"
+  - "**/tests.rs"

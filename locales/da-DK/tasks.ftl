@@ -47,7 +47,7 @@ tasks-more-stuck =
        *[other] { $more } flere svarer ikke
     }
 tasks-unsaved = Arbejde, der ikke er gemt, kan gå tabt
-tasks-hold-to-close = Hold for at lukke
+tasks-hold-to-close = Hold nede for at lukke
 tasks-not-known = Kendes ikke her
 tasks-not-known-help = Dette system fortæller ikke andre programmer, hvilke apps der ikke svarer.
 tasks-waiting-for = Venter på { $name }
@@ -73,7 +73,7 @@ tasks-running-for = Har kørt i { $time }
 tasks-stuck-for = Har ikke svaret i { $time }
 tasks-state-open-for = { $state }, åben i { $time }
 tasks-minute-ago = For 1 minut siden
-tasks-top-line = Øverste linje er { $top }%
+tasks-top-line = Øverste linje er { $top } %
 tasks-to-front = Vis forrest
 tasks-less-power = Giv den mindre kraft
 tasks-full-power = Giv den fuld kraft

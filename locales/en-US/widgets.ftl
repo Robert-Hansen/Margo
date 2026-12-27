@@ -23,7 +23,7 @@ widgets-air-about = Local air quality and particle levels.
 widgets-touchpad-about = Move the pointer and click on the desktop.
 widgets-keyboard-about = Type letters and numbers in the focused app.
 widgets-image-about = Show a local image or muted video.
-widgets-slideshow-about = Rotate selected photos every ten seconds.
+widgets-slideshow-about = Show selected photos one after the other.
 widgets-notifications-about = Open the notifications of your system.
 widgets-daylight-about = Sunrise, sunset and today’s daylight curve.
 widgets-world-clock-about = Time and date in another time zone.
@@ -36,7 +36,7 @@ widgets-switch-audio-about = Cycle through available audio devices.
 widgets-wind-about = Local wind speed in three units.
 widgets-uptime-about = Elapsed time since the computer started.
 widgets-screen-jump-about = Jump to a screen with one tap.
-widgets-threads-about = See each logical processor’s load as a heat map.
+widgets-threads-about = See each logical processor’s load as a heatmap.
 widgets-resources-about = Compare CPU, RAM and GPU usage at a glance.
 widgets-activity-about = Track a minute of CPU, memory or GPU load and its peak.
 widgets-temperature-about = Compare hourly temperatures for the next six hours.
@@ -98,12 +98,20 @@ widgets-busiest-about = The app that uses the most processor, graphics card or m
 widgets-one-app-about = Follow one app that you choose: its processor, graphics card and memory.
 widgets-stuck-about = Tells you when an app stops responding, and lets you wait or close it.
 widgets-app-icons-about = The icons of all open apps with their processor load. Touch one to bring it to the front.
+widgets-twitch-live-about = Who of those you follow is live, and how many watch.
+widgets-twitch-chat-about = Your own chat or that of another channel, with quick answers.
+widgets-twitch-channel-about = One streamer: live or not, and when the next stream is.
+widgets-twitch-stream-about = Your viewers, new followers, clips and markers.
+widgets-twitch-events-about = New followers, subscribers, bits and raids of your channel.
+widgets-twitch-ask-about = Ask your chat with a poll or a prediction.
+widgets-twitch-ads-about = When your next ad comes. Move it or run it now.
+widgets-twitch-raid-about = Send your viewers to somebody else when you stop.
 
 ## Names
 
 widgets-clock = Clock
 widgets-processor = Processor
-widgets-transport = Transport
+widgets-transport = Media keys
 widgets-focus = Focus timer
 widgets-calendar = Calendar
 widgets-launch = Launch
@@ -173,6 +181,14 @@ widgets-busiest = Busiest app
 widgets-one-app = One app
 widgets-stuck = Not responding
 widgets-app-icons = App icons
+widgets-twitch-live = Live on Twitch
+widgets-twitch-chat = Twitch chat
+widgets-twitch-channel = Twitch streamer
+widgets-twitch-stream = My Twitch stream
+widgets-twitch-events = What happened on Twitch
+widgets-twitch-ask = Twitch polls
+widgets-twitch-ads = Twitch ads
+widgets-twitch-raid = Twitch raid
 
 ## What each widget asks for
 
@@ -222,4 +238,4 @@ widgets-in-notes = Notes and plans
 widgets-in-computer = This computer
 widgets-in-online = Online
 widgets-in-developers = For developers
-widgets-fits-none = No widget fits here any more. Choose another group, and Margo shows where else a widget can go.
+widgets-fits-none = No widget fits here anymore. Choose another group, and Margo shows where else a widget can go.

@@ -15,7 +15,7 @@ pub struct Store {
     /// The version of the clipboard that was looked at last.
     pub seen: Option<u32>,
     pub items: VecDeque<(Instant, String)>,
-    pub note: Option<(Instant, &'static str)>,
+    pub note: Option<(Instant, String)>,
 }
 
 pub static STORE: Mutex<Store> = Mutex::new(Store {
@@ -210,9 +210,9 @@ fn again(text: &str) {
         store.add(text.into())
     }
     let note = if done {
-        t!("clipboard-copied-help")
+        t!("clipboard-copied-help", key = setup::MOD)
     } else {
-        t!("clipboard-not-copied")
+        t!("clipboard-not-copied").into()
     };
     store.note = Some((Instant::now(), note))
 }
@@ -289,9 +289,10 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
     };
     let recent = store
         .note
+        .as_ref()
         .filter(|n| n.0.elapsed() < Duration::from_secs(4));
-    let note = recent.map_or(t!("clipboard-title"), |n| n.1);
-    let copied = recent.filter(|n| n.1.starts_with("Copied"));
+    let note = recent.map_or(t!("clipboard-title"), |n| n.1.as_str());
+    let copied = recent.filter(|n| n.1 == t!("clipboard-copied-help", key = setup::MOD));
     let head = row()
         .size(inner, 58. * u)
         .center_y()
@@ -307,7 +308,8 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
             button("trash", t!("clipboard-clear"), u)
         } else {
             let hint = |_: &mut Deck| {
-                STORE.lock().unwrap().note = Some((Instant::now(), t!("common-hold-to-clear")));
+                STORE.lock().unwrap().note =
+                    Some((Instant::now(), t!("common-hold-to-clear").into()));
             };
             flair::hold(
                 gesture(button("trash", t!("clipboard-hold-to-clear"), u), u, hint),
@@ -316,7 +318,7 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
                 |_| {
                     let mut store = STORE.lock().unwrap();
                     store.items.clear();
-                    store.note = Some((Instant::now(), t!("clipboard-cleared")));
+                    store.note = Some((Instant::now(), t!("clipboard-cleared").into()));
                 },
             )
         })

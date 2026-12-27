@@ -66,6 +66,8 @@ This runs everything that GitHub checks. [Rust guidelines](rust.md) explain the 
 
 GitHub runs these for pull requests, lint and tests on Windows, Linux and macOS. It keeps the dependencies it has built on `develop` and `master` for the next time. Releases are always built from the start.
 
+**CodeQL.** GitHub also looks for security problems with `.github/workflows/codeql.yml`. `.github/codeql/config.yml` leaves the tests out. For this to count, turn the default setup of CodeQL off once in the settings of the repository, under **Advanced Security**.
+
 **Empty lines.** Rust's formatter has no rule for the space between functions. `tests/together/spacing.rs` names the places where one is missing.
 
 **Screen sizes.** `tests/together/sizes.rs` draws the app on screens from 720p to 4K with every usual scaling. It fails when something sticks out or covers something else.
@@ -84,6 +86,7 @@ They are in `scripts/` and run in Bash on every system. Each one explains itself
 | --- | --- |
 | `bundle.sh` | Builds the app, and the Windows installer |
 | `dmg.sh` | Puts a release build into `Margo.app` and a `.dmg`. Only on macOS |
+| `linux.sh` | Puts a release build into a `.deb`, `.rpm`, Arch package and AppImage, and tries them with Docker. Only on Linux |
 | `check.sh` | Runs what GitHub checks |
 | `clean.sh` | Frees the space of old builds |
 | `crates.sh` | Lists our crates by size, and checks their names and lints |
@@ -133,7 +136,7 @@ It builds Margo, takes about a quarter of an hour, and ends with a list of pictu
 | `showcase.py list` | The names |
 
 - The screens are short lines at the top of `scripts/showcase.py`, the touches are in `scripts/showcase_live.py`.
-- `crates/app/src/shows.rs` fills them with made up apps, songs and people. Your own settings, apps and clipboard are never in a picture. Only the icons of the example apps come from your computer.
+- `crates/app/src/shows.rs` fills them with made-up apps, songs and people. Your own settings, apps and clipboard are never in a picture. Only the icons of the example apps come from your computer.
 - Release builds do not contain any of this.
 
 ## Licenses
@@ -159,7 +162,7 @@ Merge `develop` into `master` with **Create a merge commit**. Squashing makes th
 
 1. On `develop`, change `version` in `Cargo.toml` and run `cargo check`, so that `Cargo.lock` follows. Merge it into `master`.
 2. Tag `master` with the same number and push it: `git tag -a v0.2.0 -m v0.2.0 origin/master`, then `git push origin v0.2.0`. Without `-m`, GitHub shows the title of the last commit beside the tag.
-3. GitHub builds all three systems and makes a **draft** release. Keep the `.tar.gz` for macOS beside the `.dmg`: Margo updates itself with it.
+3. GitHub builds for all systems and makes a **draft** release. Keep the `.zip` and `.tar.gz` files: Margo updates itself with them.
 4. Try the files, then publish the draft.
 
 ### Release notes
@@ -175,6 +178,8 @@ The notes come from the titles of the commits, and `scripts/notes.sh` puts them 
 | `docs`, `refactor`, `test`, `style`, `chore`, `revert` | Left out, nobody notices them in the app |
 | Anything else | Other |
 
+Labels come from the files that a pull request changes. `.github/labeler.yml` has the rules.
+
 GitHub checks the title of each pull request with `scripts/title.sh`. For this to count, set two things once in the settings of the repository:
 
 1. Under **General**, allow **squash merging**, with the title of the pull request as the message. Use it for pull requests into `develop`.
@@ -189,7 +194,7 @@ A wrong title that slipped through can be corrected in the draft of the release.
 Use `margo_log` to log a change or an error by part. Write English and omit names, paths,
 links, account details and private values.
 
-`MARGO_RELEASE` holds the release tag at build time. The updater recognizes the four asset
+`MARGO_RELEASE` holds the release tag at build time. The updater recognizes the asset
 names in `.github/workflows/release.yml` and `SHA256SUMS.txt`. Keep these names stable for
 installed versions. The settings folder's `update/` directory holds a pending download
 and replacement order. It also holds the previous programs until an update passes its trial.

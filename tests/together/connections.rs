@@ -187,7 +187,9 @@ fn nothing_found_can_be_cleared() {
     assert!(says(&mut rt, "fridge") && rt.find("pick-obs").is_none());
     testing::tap(&mut rt, "connections-clear");
     rt.frame(0.1);
-    for key in ["discord", "calendar", "hue", "music", "obs", "home"] {
+    for key in [
+        "discord", "calendar", "hue", "music", "obs", "home", "twitch",
+    ] {
         assert!(rt.find(&format!("pick-{key}")).is_some(), "{key}");
     }
 }

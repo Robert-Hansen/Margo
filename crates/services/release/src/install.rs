@@ -149,7 +149,7 @@ pub fn carry_out(settings: &Path, program: &Path) -> Option<Result<(), Fault>> {
     carry_out_with(settings, program, trial::works)
 }
 
-fn carry_out_with(
+pub(crate) fn carry_out_with(
     settings: &Path,
     program: &Path,
     works: impl Fn(&Path, &Path) -> bool,
@@ -394,11 +394,12 @@ pub fn clean_programs(program: &Path) {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::tests::Place;
 
-    fn archive(place: &Path, names: &[&str]) -> (PathBuf, PathBuf) {
+    /// Settings with a checked download that waits, and the program it replaces.
+    pub(crate) fn archive(place: &Path, names: &[&str]) -> (PathBuf, PathBuf) {
         let programs = place.join("programs");
         let settings = place.join("settings");
         let dir = settings.join(DIR);
@@ -556,5 +557,105 @@ mod tests {
         assert_eq!(layout(&settings), "before");
         let result = take_outcome(&settings).unwrap();
         assert!(result.replaced && result.fault.is_some() && result.copy.is_none());
+    }
+
+    /// Lies there with a stamp that fits, but in the wrong place or under the wrong name.
+    fn put(order: &mut Order, to: PathBuf) {
+        let from = order.file.replace(to.clone()).unwrap();
+        let stamp = |file: &Path| file.with_extension("verified");
+        fs::copy(&from, &to).unwrap();
+        fs::copy(stamp(&from), stamp(&to)).unwrap();
+    }
+
+    #[test]
+    fn only_the_checked_download_is_installed() {
+        type Spoil = fn(&Path, &mut Order);
+        let cases: [(&str, Spoil); 5] = [
+            ("changed", |_, o| {
+                let file = o.file.as_ref().unwrap();
+                let mut bytes = fs::read(file).unwrap();
+                bytes.push(0);
+                fs::write(file, bytes).unwrap();
+            }),
+            ("never checked", |_, o| {
+                fs::remove_file(o.file.as_ref().unwrap().with_extension("verified")).unwrap();
+            }),
+            ("in another folder", |settings, o| {
+                put(o, settings.join(file_name(Kind::Folder).unwrap()));
+            }),
+            ("under another name", |settings, o| {
+                put(o, settings.join(DIR).join("other.zip"));
+            }),
+            ("an installer for a copy without one", |settings, o| {
+                let name = file_name(Kind::Installer).unwrap_or("Margo-Setup.exe");
+                put(o, settings.join(DIR).join(name));
+                o.installer = true;
+            }),
+        ];
+        for (what, spoil) in cases {
+            let place = Place::new();
+            let names = program_names(false);
+            let (settings, app) = archive(&place.0, names);
+            let mut wanted = waiting(&settings).unwrap();
+            spoil(&settings, &mut wanted);
+            order(&settings, &wanted).unwrap();
+            let result = carry_out_with(&settings, &app, |_, _| true);
+            assert_eq!(result, Some(Err(Fault::Damaged)), "{what}");
+            for name in names {
+                let program = fs::read_to_string(app.with_file_name(name)).unwrap();
+                assert_eq!(program, "old", "{what}");
+            }
+            assert!(!trial::running(&settings), "{what}");
+        }
+    }
+
+    /// Two old programs, and a folder with the new ones.
+    fn pair(place: &Path) -> (PathBuf, PathBuf) {
+        let (folder, source) = (place.join("programs"), place.join("source"));
+        for (folder, text) in [(&folder, "old"), (&source, "new")] {
+            fs::create_dir(folder).unwrap();
+            for name in program_names(false) {
+                fs::write(folder.join(name), text).unwrap();
+            }
+        }
+        (folder, source)
+    }
+
+    fn untouched(folder: &Path) {
+        let names = program_names(false);
+        for name in names {
+            assert_eq!(fs::read_to_string(folder.join(name)).unwrap(), "old");
+        }
+        let left = fs::read_dir(folder).unwrap().count();
+        assert_eq!(left, names.len(), "something was left behind");
+    }
+
+    #[test]
+    fn a_missing_program_changes_nothing() {
+        let place = Place::new();
+        let (folder, source) = pair(&place.0);
+        fs::remove_file(source.join(program_names(false)[1])).unwrap();
+        assert!(replace(&folder, &source, program_names(false)).is_err());
+        untouched(&folder);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_program_in_the_way_brings_back_the_first() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let place = Place::new();
+        let (folder, source) = pair(&place.0);
+        let second = folder.join(program_names(false)[1]);
+        let held = OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&second)
+            .unwrap();
+        assert!(replace(&folder, &source, program_names(false)).is_err());
+        drop(held);
+        untouched(&folder);
+        replace(&folder, &source, program_names(false)).unwrap();
+        assert_eq!(fs::read_to_string(second).unwrap(), "new");
     }
 }

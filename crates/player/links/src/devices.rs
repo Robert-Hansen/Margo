@@ -21,12 +21,17 @@ pub fn run() {
     let (lamps, to_lamps) = channel();
     std::thread::spawn(move || obs(to_studio, Tries::default(), STUDIO));
     std::thread::spawn(move || lights(to_lamps, Tries::default(), Home::load, Home::save));
+    let twitch = margo_player_twitch::start();
     for line in io::stdin().lock().lines().map_while(Result::ok) {
         if let Ok(m) = serde_json::from_str::<Value>(&line) {
             follow_language(&m);
             let _ = match m["to"].as_str() {
                 Some("obs") => studio.send(m),
                 Some("lights") => lamps.send(m),
+                Some("twitch") => {
+                    twitch.send(m);
+                    continue;
+                }
                 _ => continue,
             };
         }

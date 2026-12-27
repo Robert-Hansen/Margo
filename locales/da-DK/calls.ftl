@@ -43,7 +43,7 @@ calls-mute = Mikrofon fra
 calls-undeafen = Al lyd til
 calls-deafen = Al lyd fra
 calls-leave = Forlad
-calls-volume-of = Lydstyrke for { $name }, { $level }%
+calls-volume-of = Lydstyrke for { $name }, { $level } %
 calls-unmute-for-me = Slå lyd til for mig
 calls-mute-for-me = Slå lyd fra for mig
 
@@ -51,7 +51,7 @@ calls-mute-for-me = Slå lyd fra for mig
 
 calls-quieter = Lavere musik, når nogen taler
 calls-quieter-help = Musikken kommer tilbage, når de holder op.
-calls-messages = Beskeder dukker op
+calls-messages = Vis nye beskeder
 calls-messages-help = Viser i nogle sekunder, hvem der skrev.
 calls-messages-ask = Viser, hvem der skrev. Discord beder om din tilladelse én gang.
 calls-favorites = Favoritter

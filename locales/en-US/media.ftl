@@ -43,7 +43,7 @@ media-recent = Recent ({ $count })
 media-choose-file = Choose file
 media-choose-images = Choose images
 media-formats = PNG, JPEG, WebP, GIF, MP4, MOV or M4V
-media-choose-several = Select multiple images with Ctrl or Shift.
+media-choose-several = Select multiple images with { $key } or Shift.
 media-choose-replacement = File unavailable. Choose a replacement.
 media-images-chosen =
     { $count ->

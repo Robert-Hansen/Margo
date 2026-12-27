@@ -278,13 +278,30 @@ impl Counter {
     pub fn close(&mut self) {
         let now = Local::now().timestamp();
         if let Some(game) = self.session.take().and_then(|s| s.finish(now)) {
-            let list = self.history.get_or_insert_default();
-            list.insert(0, game);
-            list.truncate(GAMES);
-            if !voice::preview() {
-                let _ = fs::write(FILE, serde_json::to_vec(list).unwrap());
+            if voice::preview() {
+                self.history.get_or_insert_default().insert(0, game)
+            } else {
+                self.note(game, Path::new(FILE))
             }
         }
+    }
+
+    /// Reads the old games once. None stays while the file is there but cannot be read.
+    pub fn load(&mut self, file: &Path) {
+        if self.history.is_none() {
+            self.history = profiles::record(file)
+        }
+    }
+
+    fn note(&mut self, game: Game, file: &Path) {
+        self.load(file);
+        // One game less is better than writing over all the others.
+        let Some(list) = &mut self.history else {
+            return;
+        };
+        list.insert(0, game);
+        list.truncate(GAMES);
+        let _ = profiles::replace(file, &serde_json::to_vec(list).unwrap());
     }
 }
 
@@ -553,10 +570,10 @@ pub mod system {
     /// Games for Windows run inside Wine, which names the process after them.
     #[cfg(target_os = "linux")]
     fn program(process: u32) -> Option<String> {
-        let exe = fs::read_link(format!("/proc/{process}/exe")).ok();
+        let exe = std::fs::read_link(format!("/proc/{process}/exe")).ok();
         let file = exe.and_then(|p| Some(p.file_stem()?.to_string_lossy().into_owned()));
         file.filter(|f| !f.starts_with("wine")).or_else(|| {
-            let name = fs::read_to_string(format!("/proc/{process}/comm")).ok()?;
+            let name = std::fs::read_to_string(format!("/proc/{process}/comm")).ok()?;
             let name = name.trim();
             Some(name.strip_suffix(".exe").unwrap_or(name).to_owned())
         })
@@ -579,7 +596,7 @@ pub mod system {
         let mut last = LAST.lock().unwrap();
         let game = match *last {
             Some((p, game)) if p == process => game,
-            _ => is_game(&path.to_string_lossy(), |file| fs::read(file).ok()),
+            _ => is_game(&path.to_string_lossy(), |file| std::fs::read(file).ok()),
         };
         *last = Some((process, game));
         let name = path.file_stem()?.to_string_lossy().into_owned();
