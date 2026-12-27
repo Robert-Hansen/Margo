@@ -59,6 +59,8 @@ pub struct Lamps {
     /// ready, lost, stopped, setup, search or press. Empty while connecting.
     pub state: String,
     pub note: String,
+    /// The name of that text.
+    pub why: String,
     /// Philips Hue, or else Home Assistant, once that is known.
     pub hue: Option<bool>,
     /// Where Home Assistant or the bridge is.
@@ -599,6 +601,7 @@ impl Hub {
             lamps: Lamps {
                 state: "ready".into(),
                 note: String::new(),
+                why: String::new(),
                 hue: Some(true),
                 address: "http://192.168.1.20".into(),
                 rows: vec![

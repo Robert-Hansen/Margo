@@ -163,8 +163,9 @@ fn hue_rooms_and_lamps() {
         hue: true,
         base,
         token: "me".into(),
+        print: None,
     };
-    let http = client(true);
+    let http = client(None);
     let rows = h.rows(&http).unwrap();
     assert_eq!(
         rows[0],
@@ -195,8 +196,9 @@ fn home_assistant_lights_and_plugs() {
         hue: false,
         base,
         token: "secret".into(),
+        print: None,
     };
-    let http = client(false);
+    let http = client(None);
     let rows = h.rows(&http).unwrap();
     let ids: Vec<_> = rows.iter().map(|r| r["id"].as_str().unwrap()).collect();
     assert_eq!(ids, ["light.desk", "light.hall", "switch.fan"]);
@@ -298,6 +300,7 @@ fn lights_give_up_until_they_are_asked_again() {
             hue: false,
             base: format!("http://{host}"),
             token: "x".into(),
+            print: None,
         }))
     };
     let job = std::thread::spawn(move || lights(orders, Tries::new(&QUICK), load, |_| {}));
@@ -375,4 +378,17 @@ fn a_password_that_failed_is_not_used_again() {
     assert_eq!(ask(json!({"host":"a:1"})).as_deref(), Some("wrong"));
     assert_eq!(ask(json!({"host":"a:1","saved":true})), None);
     assert_eq!(ask(json!({"host":"b:1"})), None);
+}
+
+#[test]
+fn a_bridge_is_known_by_its_certificate() {
+    let read = |text: &str| Home::read(text).unwrap();
+    let old = read(r#"{"hue":true,"base":"https://10.0.0.2","token":"me"}"#);
+    // Saved before Margo remembered it, so the next answer tells.
+    assert_eq!(old.trust().unwrap().print(), None);
+    let new = read(r#"{"hue":true,"base":"https://10.0.0.2","token":"me","print":"ab"}"#);
+    assert_eq!(new.trust().unwrap().print().as_deref(), Some("ab"));
+    // Home Assistant needs a certificate that somebody vouches for.
+    let other = read(r#"{"hue":false,"base":"https://home.example","token":"me"}"#);
+    assert!(other.trust().is_none());
 }

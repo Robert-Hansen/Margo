@@ -49,6 +49,7 @@ margo-player-discord = { path = "crates/player/discord" }
 margo-player-engine = { path = "crates/player/engine" }
 margo-player-links = { path = "crates/player/links" }
 margo-player-transport = { path = "crates/player/transport" }
+margo-player-trust = { path = "crates/player/trust" }
 margo-player-twitch = { path = "crates/player/twitch" }
 margo-player-unifi = { path = "crates/player/unifi" }
 margo-player-youtube = { path = "crates/player/youtube" }

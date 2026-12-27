@@ -43,6 +43,7 @@ player-lights-locked = Dit systems adgangskodelager kan ikke åbnes
 player-lights-token-refused = Adgangstokenet blev afvist
 player-lights-unchanged = Kunne ikke ændre denne lampe
 player-lights-removed = Margo blev fjernet. Forbind igen.
+player-lights-changed = En anden enhed svarer på denne adresse. Forbind igen, hvis du har udskiftet eller nulstillet din bridge.
 
 ## Discord calls
 

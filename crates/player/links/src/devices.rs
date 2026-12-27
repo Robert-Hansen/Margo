@@ -2,6 +2,7 @@
 //! the credential store of the system and are never sent back to the app.
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use margo_player_engine::{emit, follow_language, id, language, t, tries::Tries, vault::Vault};
+use margo_player_trust::Trust;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -431,6 +432,8 @@ struct Home {
     hue: bool,
     base: String,
     token: String,
+    /// The fingerprint of the certificate of a bridge.
+    print: Option<String>,
 }
 
 fn at_home(host: &str) -> bool {
@@ -468,13 +471,16 @@ fn address(hue: bool, text: &str) -> Result<String, &'static str> {
     }
 }
 
-fn client(_hue: bool) -> reqwest::blocking::Client {
-    reqwest::blocking::Client::builder()
+/// Bridges sign their own certificate, so these are known by the one they showed before.
+fn client(trust: Option<&Trust>) -> reqwest::blocking::Client {
+    let mut http = reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(6))
         .redirect(reqwest::redirect::Policy::none())
-        .no_proxy()
-        .build()
-        .unwrap_or_default()
+        .no_proxy();
+    if let Some(config) = trust.and_then(Trust::config) {
+        http = http.tls_backend_preconfigured(config)
+    }
+    http.build().unwrap_or_default()
 }
 
 /// Ask again when the connection breaks off, which programs that watch the network can
@@ -498,7 +504,7 @@ fn percent(level: &Value, most: f64) -> Value {
 
 impl Home {
     fn save(&self) {
-        let v = json!({"hue":self.hue,"base":self.base,"token":self.token});
+        let v = json!({"hue":self.hue,"base":self.base,"token":self.token,"print":self.print});
         let _ = LIGHTS.save(&v.to_string());
     }
 
@@ -513,7 +519,15 @@ impl Home {
             hue: v["hue"].as_bool()?,
             base: v["base"].as_str()?.into(),
             token: v["token"].as_str()?.into(),
+            print: v["print"].as_str().map(str::to_owned),
         })
+    }
+
+    /// What tells whether the bridge is still the same one. One that was saved without a
+    /// fingerprint is known from its next answer on.
+    fn trust(&self) -> Option<Trust> {
+        let known = || self.print.clone().map_or_else(Trust::default, Trust::only);
+        self.hue.then(known)
     }
 
     /// What the app shows while there is no answer. It still says whose lights they are.
@@ -665,7 +679,7 @@ fn say(state: &str, why: &'static str) {
 
 /// Find a bridge through the address service that Philips runs for this.
 fn discover() -> Option<String> {
-    let found: Value = client(false)
+    let found: Value = client(None)
         .get("https://discovery.meethue.com/")
         .send()
         .ok()?
@@ -677,7 +691,8 @@ fn discover() -> Option<String> {
 
 /// A bridge lets a new app in after its button was pressed.
 fn pair(base: &str, app: &Receiver<Value>) -> Result<Home, Option<Value>> {
-    let http = client(true);
+    let trust = Trust::default();
+    let http = client(Some(&trust));
     let until = Instant::now() + Duration::from_secs(60);
     say("press", id!("player-lights-press"));
     while Instant::now() < until {
@@ -692,6 +707,7 @@ fn pair(base: &str, app: &Receiver<Value>) -> Result<Home, Option<Value>> {
                     hue: true,
                     base: base.into(),
                     token: token.into(),
+                    print: trust.print(),
                 });
             }
         } else {
@@ -718,7 +734,8 @@ fn lights(
     let mut home: Option<Home> = None;
     let mut next: Option<Value> = None;
     let mut told = Value::Null;
-    let mut http = client(false);
+    let mut trust = None;
+    let mut http = client(None);
     loop {
         let message = match (next.take(), &home) {
             (Some(m), _) => Some(m),
@@ -740,7 +757,8 @@ fn lights(
             Some("open") => match load() {
                 Ok(Some(h)) => {
                     tries.reset();
-                    http = client(h.hue);
+                    trust = h.trust();
+                    http = client(trust.as_ref());
                     home = Some(h);
                     told = Value::Null
                 }
@@ -808,9 +826,15 @@ fn lights(
                         }
                     }
                 } else {
-                    Home { hue, base, token }
+                    Home {
+                        hue,
+                        base,
+                        token,
+                        print: None,
+                    }
                 };
-                http = client(hue);
+                trust = new.trust();
+                http = client(trust.as_ref());
                 match new.rows(&http) {
                     Ok(_) => {
                         home = Some(new);
@@ -847,15 +871,26 @@ fn lights(
             }
             _ => {}
         }
-        let Some(h) = &home else { continue };
+        let Some(h) = &mut home else { continue };
         let now = match h.rows(&http) {
             Ok(rows) => {
                 tries.reset();
                 wait = LOOK;
+                if h.print.is_none()
+                    && let Some(print) = trust.as_ref().and_then(Trust::print)
+                {
+                    h.print = Some(print);
+                    save(h)
+                }
                 json!({"state":"ready","hue":h.hue,"address":h.base,"rows":rows})
             }
             Err("denied") => {
                 let _ = tell(json!({"lights":h.missing("setup", id!("player-lights-removed"))}));
+                home = None;
+                continue;
+            }
+            Err(_) if trust.as_ref().is_some_and(Trust::broken) => {
+                let _ = tell(json!({"lights":h.missing("setup", id!("player-lights-changed"))}));
                 home = None;
                 continue;
             }
