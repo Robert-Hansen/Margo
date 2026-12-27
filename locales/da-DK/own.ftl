@@ -48,6 +48,8 @@ own-file-wrong = Der er ingen widget til Margo i filen
 
 own-empty = Lav din egen
 own-empty-help = Indsæt en webadresse i widgettens indstillinger.
+own-offered = Er adressen rigtig?
+own-offered-help = Den kom fra en fil. Se på den i widgettens indstillinger, og vælg så “Hent”.
 own-choose = Vælg en værdi
 own-choose-help = Svaret er der. Vælg i widgettens indstillinger, hvad den skal vise.
 own-gone = Ingen værdi

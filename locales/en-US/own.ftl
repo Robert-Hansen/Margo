@@ -48,6 +48,8 @@ own-file-wrong = This file has no widget for Margo in it
 
 own-empty = Make your own
 own-empty-help = Paste a web address in the settings of this widget.
+own-offered = Is this address right?
+own-offered-help = It came from a file. Look at it in the settings of this widget, then choose “Get it”.
 own-choose = Choose a value
 own-choose-help = The answer is there. Choose what to show in the settings of this widget.
 own-gone = No value

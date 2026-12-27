@@ -9,7 +9,8 @@ pub use samples::*;
 pub use settings::settings;
 
 use super::*;
-use margo_ui_kit::own::{Fault, Kept, Look, Point, Setup, State, number, read, text as said};
+use margo_ui_kit::own::{Fault, Look, Point, Setup, State, number, text as said};
+pub use margo_ui_kit::own::{Kept, read};
 use pen::{Pen, fits};
 use sheet::dim;
 
@@ -116,6 +117,9 @@ impl View<'_> {
 
     fn all(&self, p: &mut Pen, state: &State, id: u64, still: bool) {
         let kept = self.kept;
+        if !kept.offered.is_empty() {
+            return self.note(p, [t!("own-offered"), t!("own-offered-help")]);
+        }
         if kept.address.is_empty() {
             return self.note(p, [t!("own-empty"), t!("own-empty-help")]);
         }

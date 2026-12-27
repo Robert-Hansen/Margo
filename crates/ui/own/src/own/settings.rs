@@ -22,7 +22,10 @@ pub fn apply(s: &mut Deck, id: u64) {
     s.own_setup.address = rune::TextEdit::new(address.clone());
     s.own_setup.key = rune::TextEdit::new("");
     s.own.lock().unwrap().renew(&address, key);
-    keep(s, id, |kept| kept.address = address)
+    keep(s, id, |kept| {
+        kept.address = address;
+        kept.offered.clear()
+    })
 }
 
 /// Shows this value. Its name is a good start for the name of the widget.
@@ -230,7 +233,7 @@ fn dialog(title: &str) -> rune::FileDialogOptions {
     }
 }
 
-/// Takes over a widget that somebody else made. Its address is only typed in, so that the person
+/// Takes over a widget that somebody else made. Its address is only offered, so that the person
 /// here sees where it leads before anything is asked.
 pub fn opened(s: &mut Deck, id: u64, path: &Path) {
     let small = std::fs::metadata(path).is_ok_and(|m| m.len() <= LARGE);
@@ -239,8 +242,8 @@ pub fn opened(s: &mut Deck, id: u64, path: &Path) {
         s.status = t!("own-file-wrong").into();
         return;
     };
+    kept.offer();
     s.own_setup = Setup::new(&kept);
-    kept.address.clear();
     keep(s, id, |old| *old = kept);
     s.status = notices::done(t!("own-file-opened"))
 }

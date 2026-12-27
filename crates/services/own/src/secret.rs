@@ -3,48 +3,85 @@
 /// Stands in an address where the key goes.
 const HOLE: &str = "{key}";
 
-/// What services call it.
-const NAMES: [&str; 14] = [
-    "key",
-    "apikey",
-    "api_key",
-    "api-key",
-    "appid",
-    "app_id",
+/// What the names of keys end with, once they are written without gaps.
+const PRIVATE: [&str; 8] = [
     "token",
-    "access_token",
-    "auth",
-    "auth_token",
     "secret",
     "password",
-    "sig",
-    "subscription-key",
+    "passwd",
+    "pwd",
+    "signature",
+    "credential",
+    "jwt",
+];
+const KEYS: [&str; 7] = [
+    "apikey",
+    "accesskey",
+    "authkey",
+    "privatekey",
+    "secretkey",
+    "subscriptionkey",
+    "userkey",
 ];
 
-/// The address without its key, and the key.
+/// How private a part of an address is by its name, where zero is the most.
+fn rank(name: &str) -> Option<usize> {
+    let mut name = plain(name).to_lowercase();
+    name.retain(|c| !matches!(c, '_' | '-' | '.'));
+    let ends = |all: &[&str]| all.iter().any(|end| name.ends_with(end));
+    match name.as_str() {
+        "auth" | "sig" | "pass" => Some(0),
+        _ if ends(&PRIVATE) => Some(0),
+        "key" => Some(1),
+        _ if ends(&KEYS) => Some(1),
+        // It only says who asks, but some services have nothing else.
+        "appid" | "clientid" => Some(2),
+        _ => None,
+    }
+}
+
+/// The parts of an address behind the question mark, and what stands around them.
+fn parts(address: &str) -> Option<(&str, Vec<&str>, &str)> {
+    let (start, rest) = address.split_once('?')?;
+    let (rest, end) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
+    Some((start, rest.split('&').collect(), end))
+}
+
+/// The name and value of a part, and how private it is, if it has a key.
+fn secret(part: &str) -> Option<(&str, &str, usize)> {
+    let (name, value) = part.split_once('=')?;
+    let rank = rank(name)?;
+    (!value.is_empty() && value != HOLE).then_some((name, value, rank))
+}
+
+/// The address without any key, for somebody else.
+pub fn bare(address: &str) -> String {
+    let Some((start, parts, end)) = parts(address) else {
+        return address.into();
+    };
+    let empty = |part: &str| match secret(part) {
+        Some((name, ..)) => format!("{name}="),
+        None => part.into(),
+    };
+    let parts: Vec<_> = parts.into_iter().map(empty).collect();
+    format!("{start}?{}{end}", parts.join("&"))
+}
+
+/// The address without its most private key, and that key.
 pub fn split(address: &str) -> (String, Option<String>) {
     let whole = || (address.to_owned(), None);
-    let Some((start, rest)) = address.split_once('?') else {
+    let Some((start, mut parts, end)) = parts(address) else {
         return whole();
     };
-    let (rest, end) = rest.split_at(rest.find('#').unwrap_or(rest.len()));
-    let mut key = None;
-    let parts = rest.split('&').map(|part| {
-        let Some((name, value)) = part.split_once('=') else {
-            return part.to_owned();
-        };
-        let secret = NAMES.contains(&name.to_lowercase().as_str());
-        if !secret || value.is_empty() || value == HOLE || key.is_some() {
-            return part.to_owned();
-        }
-        key = Some(plain(value));
-        format!("{name}={HOLE}")
-    });
-    let parts: Vec<_> = parts.collect();
-    match key {
-        Some(key) => (format!("{start}?{}{end}", parts.join("&")), Some(key)),
-        None => whole(),
-    }
+    let found = parts.iter().enumerate();
+    let found = found.filter_map(|(i, part)| Some((i, secret(part)?)));
+    let Some((at, (name, value, _))) = found.min_by_key(|(_, found)| found.2) else {
+        return whole();
+    };
+    let open = format!("{name}={HOLE}");
+    parts[at] = &open;
+    let left = format!("{start}?{}{end}", parts.join("&"));
+    (left, Some(plain(value)))
 }
 
 /// Without the `%2F` of addresses.
@@ -81,10 +118,39 @@ mod tests {
     }
 
     #[test]
+    fn the_most_private_key_is_taken_out() {
+        let found = split("https://a.com/x?app_id=7&api_key=k&Refresh_Token=t&q=1");
+        let left = "https://a.com/x?app_id=7&api_key=k&Refresh_Token={key}&q=1";
+        assert_eq!(found, (left.into(), Some("t".into())));
+        // Nobody else gets the others.
+        let none = "https://a.com/x?app_id=&api_key=&Refresh_Token={key}&q=1";
+        assert_eq!(bare(left), none);
+        assert_eq!(bare("https://a.com/x"), "https://a.com/x");
+    }
+
+    #[test]
+    fn keys_have_many_names() {
+        for name in [
+            "apiKey",
+            "x-api-key",
+            "subscription-key",
+            "X-Amz-Signature",
+            "clientSecret",
+            "accessToken",
+            "pwd",
+            "api%5Fkey",
+        ] {
+            let address = format!("https://a.com/?{name}=1");
+            assert!(split(&address).1.is_some(), "{name}");
+        }
+    }
+
+    #[test]
     fn other_addresses_stay() {
         for same in [
             "https://a.com/key",
             "https://a.com/?keyboard=1",
+            "https://a.com/?monkey=1&design=2",
             "https://a.com/?key=",
         ] {
             assert_eq!(split(same), (same.into(), None));

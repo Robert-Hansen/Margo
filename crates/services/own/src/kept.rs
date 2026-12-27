@@ -1,4 +1,5 @@
 //! What a widget is made of. It is kept with the widget, and can be saved to a file for others.
+use super::secret;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -24,6 +25,9 @@ pub enum Look {
 #[serde(default)]
 pub struct Kept {
     pub address: String,
+    /// An address from a file. Nobody is asked before the person here agrees.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub offered: String,
     /// Where the value is in the answer, as a JSON pointer. None before somebody chose.
     pub value: Option<String>,
     pub look: Look,
@@ -41,6 +45,7 @@ impl Default for Kept {
     fn default() -> Self {
         Self {
             address: String::new(),
+            offered: String::new(),
             value: None,
             look: Look::Number,
             name: String::new(),
@@ -100,6 +105,7 @@ impl Kept {
     /// Files come from anywhere.
     fn tidy(&mut self) {
         self.address = address(&self.address).unwrap_or_default();
+        self.offered = address(&self.offered).unwrap_or_default();
         short(&mut self.name, Self::NAME);
         short(&mut self.unit, Self::UNIT);
         self.every = self.every.clamp(1, LONGEST);
@@ -108,9 +114,25 @@ impl Kept {
         }
     }
 
-    /// The file for others. The key is not part of it.
+    /// The same widget for somebody else, without keys.
+    pub fn bare(&self) -> Self {
+        Self {
+            address: secret::bare(&self.address),
+            offered: secret::bare(&self.offered),
+            ..self.clone()
+        }
+    }
+
+    /// Only shows where the address leads, as it came from a file.
+    pub fn offer(&mut self) {
+        if !self.address.is_empty() {
+            self.offered = std::mem::take(&mut self.address)
+        }
+    }
+
+    /// The file for others.
     pub fn file(&self) -> String {
-        format!("{:#}", json!({PART: FORMAT, "widget": self}))
+        format!("{:#}", json!({PART: FORMAT, "widget": self.bare()}))
     }
 
     pub fn from_file(text: &str) -> Option<Self> {

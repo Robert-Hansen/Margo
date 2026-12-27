@@ -18,8 +18,13 @@ pub struct Setup {
 impl Setup {
     pub fn new(kept: &Kept) -> Self {
         let field = |text: &str| rune::TextEdit::new(text);
+        let offered = kept.address.is_empty();
         Self {
-            address: field(&kept.address),
+            address: field(if offered {
+                &kept.offered
+            } else {
+                &kept.address
+            }),
             key: field(""),
             name: field(&kept.name),
             unit: field(&kept.unit),

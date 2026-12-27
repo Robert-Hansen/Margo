@@ -278,10 +278,10 @@ Shows one value from any web address that gives JSON, so nobody has to wait unti
 Touch a number or a ring to see its graph, and to ask for a newer value.
 
 - **Key**: some services give you one. Type it below the address. It is sent as `Authorization: Bearer`, unless you type the name of a header before it, such as `X-Api-Key: 1234`. Where the address itself wants the key, write `{key}` in its place. Margo does that by itself when it finds a key in the address you paste.
-- Keys are in the password store of your system. They are only sent to the service you typed them for, even when it leads to another address.
+- Keys are in the password store of your system. They are only sent to the service you typed them for, even when it leads to another address. If an address has more than one, only the most private one goes there.
 - The address starts with `https://`. Only devices in your home network may do without, such as `http://192.168.1.5/status`.
 - Margo asks every ten minutes, or as often as you choose, and only while the widget is in view. The graph covers up to a day and starts again when Margo does.
-- **Save as a file** gives the widget to somebody else, without your key. Look at the address yourself: some services put something private into it. When you open a file, Margo asks nobody before you choose **Get it**.
+- **Save as a file** gives the widget to somebody else, without your keys. Look at the address yourself: some services put something else private into it. When you open a file, or bring screens back from a backup, Margo asks no address before you choose **Get it**.
 
 ## Games and fitness
 
