@@ -11,6 +11,7 @@ const PRIVATE: &[&str] = &[
     "music-login",
     "music-stats.json",
     "game-history.json",
+    "day.json",
     "activity.jsonl",
     "activity.old.jsonl",
     "deck-online-session.json",

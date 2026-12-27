@@ -53,8 +53,9 @@ fn settle(s: &mut Deck, content: &Backup, layouts: &mut layout::Layouts, play: b
                 if let Ok((source, checked)) =
                     serde_json::from_value(content.configs[old.to_string()].clone())
                 {
-                    // A file cannot agree to read the messages. The person here does.
-                    let private = item.kind == kinds::MESSAGES;
+                    // A file cannot agree to read the messages or to count the time of programs.
+                    // The person here does.
+                    let private = matches!(item.kind, kinds::MESSAGES | kinds::DAY);
                     let checked = if private { 0 } else { checked };
                     s.work.set(item.id, source, checked)
                 } else if work::fetches(item.kind) {
@@ -641,18 +642,25 @@ mod tests {
     }
 
     #[test]
-    fn a_file_cannot_turn_on_messages() {
+    fn a_file_cannot_turn_on_what_is_private() {
         let mut s = glance(u64::MAX);
-        let mut item = layout::placed(kinds::MESSAGES, 0, 0, 24, 12);
-        item.id = layout::fresh_id();
-        s.layouts = vec![vec![item]];
+        let items = [(kinds::MESSAGES, 0), (kinds::DAY, 24)].map(|(kind, x)| {
+            let mut item = layout::placed(kind, x, 0, 24, 12);
+            item.id = layout::fresh_id();
+            s.work.set(item.id, String::new(), 1);
+            item
+        });
+        s.layouts = vec![items.to_vec()];
         s.names = vec![0];
-        s.work.set(item.id, String::new(), 1);
         let file = backup::archive(&s, None).to_string();
         let content = &backup::read(file.as_bytes()).ok().unwrap().profiles[0].content;
-        assert_eq!(content.configs[item.id.to_string()][1], 1);
+        for item in items {
+            assert_eq!(content.configs[item.id.to_string()][1], 1)
+        }
         let mut layouts = content.layouts.clone();
         settle(&mut s, content, &mut layouts, false);
-        assert_eq!(s.work.config(layouts[0][0].id).unwrap().1, 0);
+        for item in &layouts[0] {
+            assert_eq!(s.work.config(item.id).unwrap().1, 0)
+        }
     }
 }

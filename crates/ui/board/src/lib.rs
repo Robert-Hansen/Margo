@@ -10,6 +10,7 @@ pub mod coin;
 pub mod commands;
 pub mod connections;
 pub mod dashboard;
+pub mod day;
 pub mod devices;
 pub mod dice;
 pub mod extras;

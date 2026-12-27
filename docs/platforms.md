@@ -33,6 +33,7 @@ Reports from Linux and macOS are very welcome.
 | Switch sound device | ✅ | ✅ `pactl` | ✅ |
 | Touchpad, keyboard, shortcuts | ✅ | ✅ `xdotool` or `ydotool` | ➖ needs permission |
 | Messages of other programs | ✅ | ❌ | ❌ |
+| Your day: time of each program | ✅ | ➖ X11 windows | ✅ |
 | Clipboard history | ✅ | ✅ `xclip`, `xsel` or `wl-clipboard` | ✅ |
 | Dim when idle, screensavers | ✅ | ✅ GNOME, KDE or `xprintidle` | ✅ |
 | Shortcuts that work everywhere | ✅ | ✅ Wayland may ask first | ✅ |
@@ -63,6 +64,7 @@ Reports from Linux and macOS are very welcome.
 | Volume per app on macOS | macOS has no such setting. All sound would have to pass through Margo |
 | Messages on macOS | macOS lets no program read the notifications of others |
 | Messages on Linux | Not built yet. A program could listen to them on D-Bus, but nobody has tried it with Margo |
+| Your day on pure Wayland | Wayland does not tell which window is in front. Without any X server the widget says so. With XWayland it counts only the programs that use it |
 | Hanging apps on macOS | macOS keeps this to itself |
 | Pure Wayland windows on Linux | Wayland hides windows and the pointer from other programs on purpose |
 

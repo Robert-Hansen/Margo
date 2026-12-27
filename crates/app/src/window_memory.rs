@@ -56,6 +56,7 @@ pub fn geometry(s: &mut Deck, g: rune::WindowGeometry, tx: &mut Tx) -> bool {
 
 pub fn finish(s: &mut Deck, _: &mut Tx) {
     game::stop();
+    s.day.lock().unwrap().finish();
     s.links.lock().unwrap().leave();
     s.setup.startup.window.flush()
 }

@@ -454,8 +454,7 @@ pub mod system {
 
     /// The program whose window is in front, and whether it fills a display.
     pub fn front() -> Option<(u32, String, bool)> {
-        // SAFETY: Windows checks the window. `display` knows its size, `path` goes with
-        // its length, and the handle is closed once.
+        // SAFETY: Windows checks the window, and `display` knows its size.
         unsafe {
             let mut process = 0;
             let window = GetForegroundWindow();
@@ -472,18 +471,7 @@ pub mod system {
             if process == 0 {
                 return None;
             }
-            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
-            let mut path = [0u16; 1024];
-            let mut size = path.len() as u32;
-            let read = QueryFullProcessImageNameW(
-                handle,
-                PROCESS_NAME_WIN32,
-                PWSTR(path.as_mut_ptr()),
-                &mut size,
-            );
-            let _ = CloseHandle(handle);
-            read.ok()?;
-            let path = String::from_utf16_lossy(&path[..size as usize]);
+            let path = crate::front::path(process)?;
             let name = std::path::Path::new(&path).file_stem()?;
             Some((process, name.to_string_lossy().into_owned(), full))
         }
@@ -557,7 +545,7 @@ pub mod system {
     #[cfg(target_os = "linux")]
     pub fn front() -> Option<(u32, String, bool)> {
         let (window, process, full) = crate::x11::front()?;
-        let name = program(process)?;
+        let name = crate::front::program(process)?;
         if let Some(line) = LINE.lock().unwrap().as_ref() {
             line.retain(alive);
             if plays(&name) {
@@ -565,18 +553,6 @@ pub mod system {
             }
         }
         Some((process, name, full))
-    }
-
-    /// Games for Windows run inside Wine, which names the process after them.
-    #[cfg(target_os = "linux")]
-    fn program(process: u32) -> Option<String> {
-        let exe = std::fs::read_link(format!("/proc/{process}/exe")).ok();
-        let file = exe.and_then(|p| Some(p.file_stem()?.to_string_lossy().into_owned()));
-        file.filter(|f| !f.starts_with("wine")).or_else(|| {
-            let name = std::fs::read_to_string(format!("/proc/{process}/comm")).ok()?;
-            let name = name.trim();
-            Some(name.strip_suffix(".exe").unwrap_or(name).to_owned())
-        })
     }
 
     #[cfg(target_os = "macos")]

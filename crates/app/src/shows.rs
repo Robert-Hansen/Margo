@@ -298,6 +298,7 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
         folder::MACRO => folder::show(s, r.id),
         kinds::HOUSE => s.links.lock().unwrap().house = house::House::sample(),
         kinds::MESSAGES => messages::pose(s, r.id),
+        kinds::DAY => day::pose(s, r.id),
         kinds::AGENTS => *s.agents.lock().unwrap() = agents::Agents::sample(),
         _ => {}
     }

@@ -8,13 +8,14 @@ publish.workspace = true
 
 [features]
 # Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
-testing = ["margo-ui-agents/testing", "margo-ui-house/testing", "margo-ui-tasks/testing", "margo-ui-now-playing/testing", "margo-ui-lag/testing", "margo-ui-race/testing", "margo-ui-links/testing", "margo-ui-battery/testing", "margo-ui-clipboard/testing", "margo-ui-dice/testing", "margo-ui-counters/testing", "margo-ui-feeds/testing", "margo-ui-folder/testing", "margo-ui-game/testing", "margo-ui-messages/testing", "margo-ui-music/testing", "margo-ui-power/testing", "margo-ui-rain/testing", "margo-ui-twitch/testing", "margo-ui-unifi/testing"]
+testing = ["margo-ui-agents/testing", "margo-ui-house/testing", "margo-ui-tasks/testing", "margo-ui-now-playing/testing", "margo-ui-lag/testing", "margo-ui-race/testing", "margo-ui-links/testing", "margo-ui-battery/testing", "margo-ui-clipboard/testing", "margo-ui-day/testing", "margo-ui-dice/testing", "margo-ui-counters/testing", "margo-ui-feeds/testing", "margo-ui-folder/testing", "margo-ui-game/testing", "margo-ui-messages/testing", "margo-ui-music/testing", "margo-ui-power/testing", "margo-ui-rain/testing", "margo-ui-twitch/testing", "margo-ui-unifi/testing"]
 
 [dependencies]
 margo-ui-agents.workspace = true
 margo-ui-battery.workspace = true
 margo-ui-clipboard.workspace = true
 margo-ui-counters.workspace = true
+margo-ui-day.workspace = true
 margo-ui-dice.workspace = true
 margo-ui-feeds.workspace = true
 margo-ui-folder.workspace = true
@@ -43,6 +44,7 @@ margo-ui-house = { workspace = true, features = ["testing"] }
 margo-ui-battery = { workspace = true, features = ["testing"] }
 margo-ui-clipboard = { workspace = true, features = ["testing"] }
 margo-ui-counters = { workspace = true, features = ["testing"] }
+margo-ui-day = { workspace = true, features = ["testing"] }
 margo-ui-dice = { workspace = true, features = ["testing"] }
 margo-ui-feeds = { workspace = true, features = ["testing"] }
 margo-ui-folder = { workspace = true, features = ["testing"] }

@@ -66,6 +66,7 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - For the UniFi widgets, in the same file: the addresses of devices you know, the names you gave to people and ports, who is home and since when, which devices are blocked for a while, and what Margo should tell you.
 - What coding agents do and ask. It stays in memory and is never kept or sent anywhere. They reach Margo through the file `.margo/agents.sock` in your home folder, which other people on this computer cannot open.
 - Messages of other programs, once you turned that widget on. Margo reads them from the notifications of Windows, only while the widget is in view. They stay in memory, are never written to a file or the log, and are never sent anywhere. Margo forgets them when you turn the widget off or remove it, and when it closes. Pictures of the editor show made-up ones.
+- How long each program was in front and when, once you turned on the widget **Your day**, in `day.json`: its name and the times, and never titles of windows, addresses or names of files. Margo erases days that are older than you chose, 7 days at first, also while the widget is off. **Erase all times** in its settings erases every day at once. The times are never in the log, a backup, an exported screen or the automatic copies, and are never sent anywhere. Pictures of the editor show made-up ones.
 - What you chose for the power price, and the reminders you set there, in `power.json`.
 - The server you typed for “Is it me or them?”, in `lag.json`. What was measured stays in memory.
 - What you chose for races, in `race.json`. The race itself stays in memory. While the racing widget is in view, Margo listens to one port. Only programs on this computer can reach it, unless you say that the game runs on something else.
@@ -83,4 +84,4 @@ submit the issue yourself.
 Before an update, and before you replace everything, Margo copies settings into
 `backups/`. It keeps the newest two of these copies and a copy from before switching to Nightly.
 **Preferences › Backup › Automatic copies** restores them.
-They hold neither your Google sign-in nor the history of music and games, nor the log.
+They hold neither your Google sign-in nor the history of music, games and programs, nor the log.

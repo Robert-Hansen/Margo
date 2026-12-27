@@ -16,6 +16,8 @@ pub const LINES: bones::Rows = bones::Rows {
     column: COLUMN,
     round: false,
 };
+/// The height of a line of an explanation, for letters of one pixel.
+const EXPLAIN: f32 = 1.36;
 /// How high the wide button at the bottom of a page is.
 pub const WIDE: f32 = 108.;
 
@@ -51,6 +53,9 @@ pub const TEAL: u32 = 0x0F7A6A;
 pub const CYAN: u32 = 0x0F6A8A;
 pub const BROWN: u32 = 0x8A5A00;
 pub const RED: u32 = 0xA83246;
+
+/// What a button does.
+pub type Press = Box<dyn Fn(&mut Deck)>;
 
 pub struct Button<'a> {
     pub glyph: &'a str,
@@ -136,6 +141,52 @@ impl Sheet {
         }
         let face = face.role("button").focusable(true);
         p.add(flair::hold(face, &self.key(b.key), 28. * p.u, f))
+    }
+
+    /// The widget while it cannot show anything, with all of the reason.
+    pub fn explain(
+        &self,
+        item: layout::Widget,
+        [w, h]: [f32; 2],
+        glyph: &str,
+        [title, text]: [&str; 2],
+        button: Option<(&'static str, Press)>,
+    ) -> El {
+        let mut p = Pen::new(item, w, h, [370., 300.], 1.4);
+        let inner = p.w - 16.;
+        let high = if button.is_some() { 84. } else { 0. };
+        let icon = if p.h > 330. { 74. } else { 0. };
+        // The text gets smaller until everything has its place.
+        let room = p.h - icon - 62. - high - 24.;
+        let at = |size: f32| (size, pen::wrap_all(text, size * p.u, inner.min(720.) * p.u));
+        let whole = |size: f32, lines: usize| lines as f32 * size * EXPLAIN;
+        let mut sizes = [32., 29., 26., 24., 22.].into_iter().map(at);
+        let fits = sizes.find(|(size, lines)| whole(*size, lines.len()) <= room);
+        let (size, lines) = fits.unwrap_or_else(|| at(20.));
+        let body = whole(size, lines.len());
+        let mut y = ((p.h - icon - 62. - body - high - 24.) / 2.).max(0.);
+        if icon > 0. {
+            p.symbol([(p.w - 56.) / 2., y], 56., glyph, ink(0.92));
+            y += icon
+        }
+        p.middle([8., y, inner, 54.], title, 38., ink(1.));
+        y += 62.;
+        for (i, line) in lines.iter().enumerate() {
+            let area = [8., y + i as f32 * size * EXPLAIN, inner, size * EXPLAIN];
+            p.middle(area, line, size, dim())
+        }
+        if let Some((name, press)) = button {
+            let w = inner.min(320.);
+            let area = [(p.w - w) / 2., y + body + 24., w, high];
+            let b = Button {
+                glyph: "",
+                name,
+                fill: blue(),
+                key: "sheet-on",
+            };
+            self.button(&mut p, area, &b, press)
+        }
+        p.done()
     }
 
     /// The title of a widget, and words at its end after a symbol. Returns where those begin.

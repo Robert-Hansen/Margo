@@ -220,6 +220,27 @@ pub fn wrap(text: &str, size: f32, w: f32, most: usize) -> Vec<String> {
     lines
 }
 
+/// The lines of a text, broken inside a word only where it is longer than a line.
+pub fn wrap_all(text: &str, size: f32, w: f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    for part in text.lines().filter(|part| !part.trim().is_empty()) {
+        for line in wrap(part, size, w, usize::MAX) {
+            let mut rest = line.as_str();
+            while width(rest, size) > w {
+                let ends: Vec<_> = rest.char_indices().map(|(i, _)| i).skip(1).collect();
+                let fits = ends.partition_point(|&end| width(&rest[..end], size) <= w);
+                let Some(&end) = ends.get(fits.max(1) - 1) else {
+                    break;
+                };
+                lines.push(rest[..end].to_owned());
+                rest = &rest[end..]
+            }
+            lines.push(rest.to_owned())
+        }
+    }
+    lines
+}
+
 /// The size at which a text fits in so many lines. Some fonts are much wider than others.
 pub fn fits(text: &str, size: f32, w: f32, lines: usize, u: f32) -> f32 {
     let whole = |size: f32| {
@@ -324,5 +345,15 @@ mod tests {
         assert!(size < 30.);
         let lines = wrap(text, size * 0.86, 280., 2);
         assert!(lines.iter().all(|l| width(l, size * 0.86) <= 280.));
+    }
+
+    #[test]
+    fn nothing_of_a_text_is_lost() {
+        let long = format!("Look at https://example.com/{} now\nBye", "a/".repeat(300));
+        let lines = wrap_all(&long, 30., 500.);
+        assert!(lines.len() > 3 && lines.iter().all(|l| width(l, 30.) <= 500.));
+        let plain = |t: &str| t.split_whitespace().collect::<String>();
+        assert_eq!(plain(&lines.concat()), plain(&long));
+        assert_eq!(lines.last().unwrap(), "Bye");
     }
 }

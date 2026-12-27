@@ -123,6 +123,7 @@ widgets-house-about = Heating, locks, blinds, lights and scenes from Home Assist
 widgets-messages-about = Read what other programs tell you, such as a chat or your mail.
 widgets-lag-about = Why a game or a call stutters: your WiFi, your provider or the server at the other end.
 widgets-race-about = Your lap against your best one, gear, speed, tyres and fuel, from F1 25.
+widgets-day-about = How long each program was in front today, and when.
 
 ## Names
 
@@ -223,6 +224,7 @@ widgets-house = Whole home
 widgets-messages = Messages
 widgets-lag = Is it me or them?
 widgets-race = Racing
+widgets-day = Your day
 
 ## What each widget asks for
 

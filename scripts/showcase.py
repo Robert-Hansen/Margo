@@ -69,6 +69,7 @@ QUIET = {
     "agents": "neptune|agents:0,0,48,12",
     "house": "aurora|house:0,0,48,12",
     "messages": "night-drive|messages:0,0,48,12",
+    "your-day": "horizon|day:0,0,48,12",
     "twitch": "night-market|twitch-live:0,0,16,12|twitch-chat.1:16,0,19,12|twitch-channel:35,0,13,6|twitch-channel.1:35,6,13,6",
     "twitch-stream": "night-market|twitch-stream:0,0,13,12|twitch-chat:13,0,14,12|twitch-ask:27,0,11,12|twitch-ads:38,0,10,6|twitch-events:38,6,10,6",
     "rain": "horizon|rain:0,0,48,12",
@@ -163,8 +164,8 @@ def start(name, more, size="1280x360"):
     if name == "case-rendering":
         # Instrument is dark at night.
         env["MARGO_HOUR"] = "22.2"
-    if name == "power":
-        # The made-up prices begin in the evening.
+    if name in ("power", "your-day"):
+        # The made-up prices begin in the evening, and the made-up day ends there.
         env["MARGO_HOUR"] = "17.2"
     env.update(more)
     scene = "show" if name in SCREENS else name

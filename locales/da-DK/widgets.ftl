@@ -123,6 +123,7 @@ widgets-house-about = Varme, låse, persienner, lys og scener fra Home Assistant
 widgets-messages-about = Læs, hvad andre programmer fortæller dig, såsom en chat eller din mail.
 widgets-lag-about = Hvorfor et spil eller et opkald hakker: din WiFi, din udbyder eller serveren i den anden ende.
 widgets-race-about = Din omgang mod din bedste, gear, fart, dæk og brændstof fra F1 25.
+widgets-day-about = Hvor længe hvert program var forrest i dag, og hvornår.
 
 ## Names
 
@@ -223,6 +224,7 @@ widgets-house = Hele hjemmet
 widgets-messages = Beskeder
 widgets-lag = Er det mig eller dem?
 widgets-race = Racerløb
+widgets-day = Din dag
 
 ## What each widget asks for
 

@@ -2180,6 +2180,7 @@ dependencies = [
  "margo-sensors-tasks",
  "margo-services-agents",
  "margo-services-calendar",
+ "margo-services-day",
  "margo-services-feeds",
  "margo-services-lag",
  "margo-services-links",
@@ -2486,6 +2487,17 @@ version = "0.1.2"
 dependencies = [
  "margo-services-player",
  "rune",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "margo-services-day"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-log",
+ "margo-platform",
  "serde",
  "serde_json",
 ]
@@ -2826,6 +2838,7 @@ dependencies = [
  "margo-ui-battery",
  "margo-ui-clipboard",
  "margo-ui-counters",
+ "margo-ui-day",
  "margo-ui-dice",
  "margo-ui-feeds",
  "margo-ui-folder",
@@ -2914,6 +2927,16 @@ dependencies = [
  "margo-ui-gauges",
  "rune",
  "sysinfo",
+]
+
+[[package]]
+name = "margo-ui-day"
+version = "0.1.2"
+dependencies = [
+ "chrono",
+ "margo-ui-kit",
+ "rune",
+ "rune-kit",
 ]
 
 [[package]]
