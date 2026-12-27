@@ -250,7 +250,7 @@ def sheet(names, pool):
 
 def check():
     """Whether the documents and the folder agree. Returns how many pictures are missing."""
-    text = "".join(f.read_text("utf8") for f in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")])
+    text = "".join(f.read_text("utf8") for f in [ROOT / "README.md", *(ROOT / "docs").rglob("*.md")])
     used = set(re.findall(r"pictures/([\w-]+\.\w+)", text))
     there = {f.name for f in OUT.iterdir()}
     for title, names in (("missing", used - there), ("not used", there - used)):

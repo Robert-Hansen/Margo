@@ -73,7 +73,7 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | Lyrics | Read the line that is sung now |
 | Now Playing, Media keys | Control any player on the computer |
 | Image / Video, Slideshow | Show your own files |
-| Discord call | See and control a call, see [Connections](connections.md#discord) |
+| Discord call | See and control a call, see [Discord](connections/discord.md) |
 
 ### Video
 
@@ -85,66 +85,17 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 
 <img src="pictures/twitch-stream.png" alt="Your stream with viewers and a graph, your chat, a poll, the next ad and the last raid" width="100%">
 
-| Widget | Use it to |
-| --- | --- |
-| Live on Twitch | See who of those you follow is live. Swipe up for more, and tap one to open the stream |
-| Twitch chat | Read a chat. Send one of your own messages with a tap, or write on the display |
-| Twitch streamer | Keep an eye on one channel: live or not, and when the next stream is |
-| My Twitch stream | See your viewers over the last hour. Make a clip or a marker |
-| What happened on Twitch | See new followers, subscribers, bits and raids |
-| Twitch polls | Ask your chat with a poll or a prediction |
-| Twitch ads | See when the next ad comes. Move it by five minutes or run it now |
-| Twitch raid | Send your viewers to somebody else |
+**Live on Twitch**, **Twitch chat**, **Twitch streamer**, **My Twitch stream**, **What happened on Twitch**, **Twitch polls**, **Twitch ads** and **Twitch raid**.
 
-[Connect Twitch](connections.md#twitch) once for all of them.
-
-**Good to know**
-
-- Choose the channel of a chat or streamer on the right side of the main window. A chat without one is your own.
-- Tap the picture or name on top of a chat to change to somebody else who is live.
-- Scroll a chat with a finger to read older messages. A button takes you back to the newest.
-- Tap a message to see what else its writer said, answer it or open their page on Twitch. In your own chat you can also delete it or give the writer a break of ten minutes. The chat waits meanwhile.
-- A chat says so when you are in a timeout there, or banned from it.
-- The button in the corner of a chat opens your messages. Add your own in the main window. Each chat keeps up to 30.
-- Write your own questions for polls in the main window. Each widget keeps up to eight.
-- Running ads, ending a poll and saying who was right take two taps. A raid takes a long press, and Twitch then counts down before your viewers leave.
-- Small sizes show the most important part, such as the newest message.
+[What each one does, and how to connect](connections/twitch.md)
 
 ## UniFi
 
 <img src="pictures/unifi.png" alt="The speed of the internet, the devices in the network, the equipment, a new device, a picture for guests to scan and the ports of a switch" width="100%">
 
-| Widget | Use it to |
-| --- | --- |
-| Home internet | See how fast it is now and over the last hour. Touch the graph for a moment, or **connected** for everything in your network |
-| Network equipment | See what is offline. Open a device to see its load and restart it |
-| Devices | See everything in your network, the fastest first: which WiFi or cable, for how long, and its last hour. Block a device or disconnect it |
-| New on your network | Hear about devices that you do not know yet |
-| Guest WiFi | Let guests scan a picture to join, and give them a code |
-| Switch ports | See what is connected and how fast. Turn the power of a port off and on |
-| Doorbell | See who is at the door, and who rang before |
-| Cameras | See up to four cameras. Touch one to see it large |
-| Who is home | See who is there, by their phones |
-| Doors and rooms | See open doors, temperatures and water |
+**Home internet**, **Network equipment**, **Devices**, **New on your network**, **Guest WiFi**, **Switch ports**, **Doorbell**, **Cameras**, **Who is home** and **Doors and rooms**.
 
-<img src="pictures/unifi-home.png" alt="The front door with the last rings, four cameras, who is home, and doors and rooms" width="100%">
-
-[Connect UniFi](connections.md#unifi) once for all of them. The first six read UniFi Network, and so does **Who is home**. The doorbell, cameras, doors and rooms read UniFi Protect.
-
-**Good to know**
-
-- Restarting a device and turning off the power of a port take a long press, because others lose their connection for a moment.
-- Margo can tell you when a device is back, when somebody comes home or leaves, when a door stays open for ten minutes, or when a room gets too cold. Open it and touch the button at the bottom. A card then shows on any screen.
-- When somebody rings, or a sensor finds water, a card shows on your other screens as well. This needs the widget on one of them.
-- UniFi does not tell who lives with you. Choose their phones on the right side of the main window, and give them a name. A phone counts as away two to three minutes after it left the WiFi.
-- A port shows the name of what UniFi finds on it. A computer with virtual machines, such as Proxmox, lists all of them, with itself on top. A name that you write in the main window comes first.
-- **Devices** blocks something for an hour, until six the next morning, or always. Margo allows it again when the time is over, or at its next start. The computer with Margo cannot be blocked there.
-- UniFi counts traffic about every 20 seconds, so speeds are the average of that time. The speed of a device includes traffic inside your home, such as from a server to your computer. **Home internet** only counts what goes in and out.
-- A device that you disconnect may come back by itself. Only blocking keeps it out.
-- Speeds, blocking and the names on ports use a part of UniFi that is not published. An update of UniFi may change it. **Devices** then lists everything without them, and a phone counts as away after five minutes.
-- Everybody who sees the display can join the WiFi that **Guest WiFi** shows. Codes need a guest WiFi with a hotspot page that asks for them.
-- The pictures of cameras change every three seconds. There is no sound.
-- **Doorbell** lists who rang since Margo started. UniFi does not tell about earlier rings.
+[What each one does, and how to connect](connections/unifi.md)
 
 ## Controls
 
@@ -157,7 +108,8 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 | Launch, Screen jump | Open an app or another screen |
 | Touchpad, Keyboard | Move the pointer and type with the display |
 | Notifications | Open the notifications of your system |
-| OBS control, Smart lights | See [Connections](connections.md) |
+| OBS control | Record, stream and change scenes, see [OBS](connections/obs.md) |
+| Smart lights | Switch and dim, see [Philips Hue](connections/hue.md) or [Home Assistant](connections/home-assistant.md) |
 
 ## Time and productivity
 
