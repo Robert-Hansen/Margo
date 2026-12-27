@@ -43,7 +43,8 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
 }
 
 /// What the widgets need of Twitch. None when it should not connect. While it moves, only
-/// what is in view counts, except for chats and events, which would miss something.
+/// what is in view counts, except for events, which would miss something, and chats, which may
+/// go on for a while or always.
 pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
     if s.access.viewer || !s.links.lock().unwrap().used.on(Service::Twitch) {
         return None;
@@ -60,7 +61,11 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
                 kinds::TWITCH_LIVE => wants.live |= here,
                 kinds::TWITCH_CHAT => {
                     wants.live |= here && choosing == Some(r.id);
-                    wants.chats.push(twitch::Kept::read(&name()).channel)
+                    let chat = twitch::Kept::read(&name());
+                    let visible = here && !s.strip.still();
+                    if s.links.lock().unwrap().follows(&chat, visible) {
+                        wants.chats.push(chat.channel)
+                    }
                 }
                 kinds::TWITCH_CHANNEL if here && !name().is_empty() => wants.ones.push(name()),
                 kinds::TWITCH_STREAM => wants.mine = true,
@@ -752,6 +757,56 @@ mod tests {
         s.links.lock().unwrap().used.remove(Service::Twitch);
         s.active = true;
         assert!(streams(&s, true).is_none());
+    }
+
+    #[test]
+    fn a_chat_out_of_view_pauses_unless_it_should_go_on() {
+        let mut s = init();
+        s.links.lock().unwrap().used.add(Service::Twitch);
+        s.active = true;
+        s.layouts[0] = vec![
+            layout::placed(kinds::TWITCH_CHAT, 0, 0, 12, 12),
+            layout::placed(kinds::TWITCH_CHAT, 12, 0, 12, 12),
+        ];
+        let set = |s: &Deck, n: usize, channel: &str, goes_on| {
+            let mut kept = twitch::Kept::read(channel);
+            kept.goes_on = goes_on;
+            s.work.set(s.layouts[0][n].id, kept.saved(), 0)
+        };
+        let chats = |s: &Deck| streams(s, false).unwrap().chats;
+        let long_ago = |s: &Deck| {
+            for at in s.links.lock().unwrap().seen.values_mut() {
+                *at = at.checked_sub(AWAY).unwrap()
+            }
+        };
+        set(&s, 0, "nova", None);
+        // The person's own.
+        set(&s, 1, "", None);
+        assert_eq!(chats(&s), ["", "nova"]);
+        // In view it never ends.
+        long_ago(&s);
+        assert_eq!(chats(&s), ["", "nova"]);
+        s.page = 1;
+        assert_eq!(chats(&s), ["", "nova"]);
+        long_ago(&s);
+        assert_eq!(chats(&s), [""]);
+        // It comes back with its screen, and then has its time again.
+        s.page = 0;
+        assert_eq!(chats(&s), ["", "nova"]);
+        s.page = 1;
+        assert_eq!(chats(&s), ["", "nova"]);
+        // Nobody sees it behind a screensaver either.
+        s.page = 0;
+        (s.strip.dim, s.strip.clock) = (true, true);
+        long_ago(&s);
+        assert_eq!(chats(&s), [""]);
+        // What the person chose counts more.
+        set(&s, 0, "nova", Some(true));
+        set(&s, 1, "", Some(false));
+        assert_eq!(chats(&s), ["nova"]);
+        // One widget is enough for a chat to go on.
+        set(&s, 1, "nova", Some(false));
+        assert_eq!(chats(&s), ["nova"]);
     }
 
     #[test]

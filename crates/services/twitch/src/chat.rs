@@ -80,10 +80,16 @@ fn first_messages() -> Vec<String> {
     all.map(Into::into).into()
 }
 
+/// How a chat that goes on out of view is marked behind its channel, and one that pauses.
+const GOES_ON: &str = "goes-on";
+const PAUSES: &str = "pauses";
+
 /// What a chat widget keeps: its channel in the first line, then a message in each line.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Kept {
     pub channel: String,
+    /// Whether it goes on while nobody sees it. None until the person chose.
+    pub goes_on: Option<bool>,
     pub messages: Vec<String>,
 }
 
@@ -96,15 +102,26 @@ impl Kept {
             }
             None => (source, first_messages()),
         };
+        let (channel, mark) = channel.split_once('\t').unwrap_or((channel, ""));
         Self {
             channel: channel.into(),
+            goes_on: match mark {
+                GOES_ON => Some(true),
+                PAUSES => Some(false),
+                _ => None,
+            },
             messages,
         }
     }
 
     pub fn saved(&self) -> String {
         // Without messages the line ends all the same, so that the first ones do not return.
-        format!("{}\n{}", self.channel, self.messages.join("\n"))
+        let mark = match self.goes_on {
+            Some(true) => format!("\t{GOES_ON}"),
+            Some(false) => format!("\t{PAUSES}"),
+            None => String::new(),
+        };
+        format!("{}{mark}\n{}", self.channel, self.messages.join("\n"))
     }
 
     /// Adds a message. Says whether there was something to add.
@@ -264,7 +281,12 @@ mod tests {
         for bad in ["Drink some water!", " ", &long] {
             assert!(!kept.add(bad), "{bad}");
         }
-        assert_eq!(Kept::read(&kept.saved()), kept);
+        for goes_on in [None, Some(true), Some(false)] {
+            for channel in ["nova", ""] {
+                (kept.goes_on, kept.channel) = (goes_on, channel.into());
+                assert_eq!(Kept::read(&kept.saved()), kept);
+            }
+        }
         kept.messages.clear();
         assert!(Kept::read(&kept.saved()).messages.is_empty());
     }

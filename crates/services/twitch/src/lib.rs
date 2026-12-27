@@ -298,6 +298,12 @@ impl Twitch {
         self.login(login) == self.me.login
     }
 
+    /// Whether a chat goes on while nobody sees it. The person's own does, until they choose:
+    /// whoever streams should miss nothing.
+    pub fn goes_on(&self, chat: &Kept) -> bool {
+        chat.goes_on.unwrap_or_else(|| self.is_mine(&chat.channel))
+    }
+
     /// The live channels that viewers can be sent to.
     pub fn others(&self) -> Vec<&Channel> {
         let all = self.live.iter().flat_map(|l| &l.all);

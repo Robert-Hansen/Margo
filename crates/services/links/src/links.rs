@@ -12,6 +12,8 @@ use ytm::{Engine, LAUNCHES};
 
 pub const OBS: usize = kinds::OBS;
 pub const LIGHTS: usize = kinds::LIGHTS;
+/// How long a chat goes on while nobody sees it. Twitch does not tell later what was written.
+pub const AWAY: Duration = Duration::from_mins(5);
 pub const FILE: &str = "links.json";
 /// Where OBS listens when it runs on this computer.
 pub const HERE: &str = "127.0.0.1:4455";
@@ -97,6 +99,8 @@ pub struct Hub {
     pub twitch: twitch::Twitch,
     /// What the screens need of Twitch. None while it should not connect.
     pub streams: Option<twitch::Wants>,
+    /// When each chat was last in view.
+    pub seen: std::collections::HashMap<String, Instant>,
     pub unifi: unifi::Unifi,
     /// The same for the UniFi console.
     pub home: Option<unifi::Wants>,
