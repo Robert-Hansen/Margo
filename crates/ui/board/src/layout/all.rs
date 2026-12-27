@@ -26,7 +26,7 @@ pub fn instead(s: &Deck, i: usize, kind: usize) -> Option<Vec<Widget>> {
         ..*r
     };
     r.constrain();
-    r.legal().then_some(list)
+    (r.legal() && sound(&list)).then_some(list)
 }
 
 /// Where the chosen widget can go, the best place first.
@@ -65,6 +65,15 @@ pub fn spots(s: &Deck) -> Vec<Spot> {
             at: i,
         })
     }
+    if let Place::Beside(i) = choice.place
+        && let Some((list, at)) = share(s, i, choice.kind)
+    {
+        all.push(Spot {
+            place: Place::Beside(i),
+            list,
+            at,
+        })
+    }
     all.push(Spot {
         place: Place::New,
         list: vec![r],
@@ -87,7 +96,7 @@ pub fn place_choice(s: &mut Deck) {
     match spot.place {
         Place::Screen(p) => select_page(s, p),
         Place::New => add_screen(s),
-        Place::Here | Place::Instead(_) => {}
+        Place::Here | Place::Instead(_) | Place::Beside(_) => {}
     }
     commit(s, spot.list, spot.at);
     prefs::close(s)
@@ -158,7 +167,7 @@ fn cards(s: &Deck, list: &[usize], w: f32, k: &Kit) -> El {
 fn mini(s: &Deck, spot: &Spot) -> El {
     let (w, h) = (92., 26.);
     let page = match spot.place {
-        Place::Here | Place::Instead(_) => s.page,
+        Place::Here | Place::Instead(_) | Place::Beside(_) => s.page,
         Place::Screen(p) => p,
         Place::New => {
             return el()
@@ -178,11 +187,13 @@ fn mini(s: &Deck, spot: &Spot) -> El {
     }
     let [x, y, width, height] = spot.list[spot.at].pixels(w, h);
     let mark = el().absolute(x, y).size(width, height).radius(2.).inert();
-    picture.child(if matches!(spot.place, Place::Instead(_)) {
-        mark.border(1.5, ink(1.))
-    } else {
-        mark.fill(brand())
-    })
+    picture.child(
+        if matches!(spot.place, Place::Instead(_) | Place::Beside(_)) {
+            mark.border(1.5, ink(1.))
+        } else {
+            mark.fill(brand())
+        },
+    )
 }
 
 /// Which part of the screen the widget would get.
@@ -217,6 +228,11 @@ fn option(s: &Deck, spot: &Spot, on: bool) -> El {
                 t!("editor-in-place").into()
             };
             ("place-instead", title, t!("editor-in-place-help"))
+        }
+        Place::Beside(i) => {
+            let widget = name(s.layouts[s.page][i].kind);
+            let title = t!("stacks-with", widget = widget);
+            ("place-beside", title, t!("stacks-with-help"))
         }
         Place::New => (
             "place-new",
@@ -323,7 +339,7 @@ fn details(s: &Deck, w: f32, k: &Kit) -> El {
             .key("library-size"),
         );
     let free = all[0].place == Place::Here;
-    if free && !matches!(s.edit.choice.place, Place::Instead(_)) {
+    if free && !matches!(all[now].place, Place::Instead(_) | Place::Beside(_)) {
         let (cols, rows) = grid(r.tall);
         pane = pane
             .child(
@@ -363,6 +379,7 @@ fn details(s: &Deck, w: f32, k: &Kit) -> El {
         Place::Here => t!("editor-add-to", screen = display_name(s, s.page)),
         Place::Screen(p) => t!("editor-add-to", screen = display_name(s, p)),
         Place::Instead(i) => t!("editor-replace", widget = name(s.layouts[s.page][i].kind)),
+        Place::Beside(_) => t!("stacks-add").into(),
         Place::New => t!("editor-add-to-new").into(),
     };
     // The button stays in view while the rest scrolls.

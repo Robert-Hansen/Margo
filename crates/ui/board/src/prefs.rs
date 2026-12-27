@@ -21,6 +21,12 @@ pub fn swap(s: &mut Deck, i: usize) {
     s.edit.choice.place = layout::Place::Instead(i)
 }
 
+/// Chooses a widget that shares the place of another one.
+pub fn beside(s: &mut Deck, i: usize) {
+    library(s);
+    s.edit.choice.place = layout::Place::Beside(i)
+}
+
 pub fn close(s: &mut Deck) {
     s.commands.edit = None;
     s.font_menu.close();

@@ -47,12 +47,13 @@ pub fn redo(s: &mut Deck) {
 pub fn remove(s: &mut Deck, i: usize) {
     let mut list = s.layouts[s.page].clone();
     if i < list.len() {
-        list.remove(i);
+        list = take(&list, i);
         commit(s, list, 0)
     }
 }
 
 pub fn commit(s: &mut Deck, mut list: Vec<Widget>, i: usize) {
+    settle(&mut list);
     if touch::active(s) {
         return touch::stage(s, list, i);
     }
@@ -170,7 +171,7 @@ pub fn drag(s: &mut Deck, d: &mut rune::Drag, i: usize, corner: i32) {
         if d.dx.hypot(d.dy) < 3. && s.edit.moving.is_none() {
             return;
         }
-        let proposed = placement(list, i, r, x, y);
+        let proposed = placement(list, i, r, x, y).filter(|next| agreed(list, next));
         if matches!(d.phase, rune::Phase::Up) {
             s.edit.moving = None;
             s.edit.ghost = None;
@@ -198,7 +199,7 @@ pub fn drag(s: &mut Deck, d: &mut rune::Drag, i: usize, corner: i32) {
         }
         return;
     }
-    let proposed = resize_plan(list, i, r);
+    let proposed = resize_plan(list, i, r).filter(|next| agreed(list, next));
     let valid = proposed.is_some();
     if !matches!(d.phase, rune::Phase::Up) {
         let direction = if corner == 1 { 1 } else { -1 };
@@ -238,7 +239,7 @@ pub fn drag(s: &mut Deck, d: &mut rune::Drag, i: usize, corner: i32) {
 
 pub fn duplicate(s: &mut Deck, i: usize) {
     let mut list = s.layouts[s.page].clone();
-    let original = list[i];
+    let original = list[i].inner();
     let [min_w, min_h, _, _] = original.bounds();
     let Some(mut copy) = nearest_space(&list, None, original).or_else(|| {
         nearest_space(

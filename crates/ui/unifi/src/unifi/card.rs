@@ -6,7 +6,12 @@ use needs::Need;
 fn screens(s: &Deck, kind: usize) -> Option<(usize, bool)> {
     let has = |page: &Vec<layout::Widget>| page.iter().any(|r| r.kind == kind);
     let first = s.layouts.iter().position(has)?;
-    Some((first, s.layouts.get(s.page).is_some_and(has)))
+    Some((
+        first,
+        s.layouts
+            .get(s.page)
+            .is_some_and(|page| layout::seen(page).any(|r| r.kind == kind)),
+    ))
 }
 
 /// What the card tells, and the screen with more about it. Somebody at the door and water

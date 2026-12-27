@@ -4,9 +4,7 @@ use needs::Need;
 
 /// The questions that no widget shows now. `covered` says whether something hides the widgets.
 pub fn need(s: &Deck, covered: bool) -> Vec<Need> {
-    let on = |page: &Vec<layout::Widget>| page.iter().any(|r| r.kind == kinds::AGENTS);
-    let here = s.layouts.get(s.page).is_some_and(on) && !covered;
-    if here || !s.strip.agents || s.access.viewer {
+    if here(s) && !covered || !s.strip.agents || s.access.viewer {
         return Vec::new();
     }
     let a = s.agents.lock().unwrap();

@@ -39,12 +39,27 @@ On a small or strongly scaled screen the window gets smaller as a whole, so noth
 
 Right-click a widget or a screen for more, such as duplicate, export and remove.
 
+### Widgets that share one place
+
+<img src="pictures/stack.png" alt="Weather, a timer and a calendar share one place. The timer came to the front, and buttons beside it bring back the others" width="100%">
+
+A small display fills up quickly. Several widgets can take turns in one place:
+
+- Select a widget and press **Add a widget to this place** in its settings. Up to six can share.
+- Swipe up or down to change between them, or tap the buttons at the side. Where these do not all fit, one button goes to the next.
+- The widget that has something to tell comes forward by itself, and goes back afterwards: a timer that rings within a minute, a meeting, somebody at the door, water on the floor, rain, cheap power, a call, or a coding agent that asks. When you choose another one meanwhile, that one stays.
+- Turn off **Comes forward by itself** to choose only by hand.
+- The widgets behind rest: they draw nothing. A timer behind still rings.
+
+They all have the same size, so the place is no larger than the smallest of them allows.
+
 ### Edit on the display itself
 
 Hold a widget with your finger, or choose **Edit screen** in the [quick panel](#the-quick-panel). The screen gets smaller and the buttons stand beside it:
 
 - Drag a widget to move it, or the corners of the selected one to resize it.
 - **Replace** puts another widget in its place, and **Remove** takes it away.
+- **Share place** adds another widget [to the same place](#widgets-that-share-one-place).
 - **Add widget** opens the list of widgets that still fit.
 - **Undo** goes one step back. **Cancel** leaves the screen as it was, **Done** keeps the changes.
 
@@ -53,6 +68,7 @@ Hold a widget with your finger, or choose **Edit screen** in the [quick panel](#
 | Do this | To |
 | --- | --- |
 | Swipe sideways | Change the screen |
+| Swipe up or down on widgets that share a place | Show the next one |
 | Pull down from the top edge | Open the quick panel |
 | Drag a slider | Change volume or light |
 | Tap a speaker or microphone | Mute it |

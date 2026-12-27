@@ -229,6 +229,14 @@ pub fn turn_list(list: &mut Vec<Widget>, tall: bool) {
     if list.iter().all(|r| r.tall == tall) {
         return;
     }
+    if list.iter().any(|r| r.stack.behind) {
+        let mut front: Vec<_> = seen(list).copied().collect();
+        turn_list(&mut front, tall);
+        let places = list.iter_mut().filter(|r| !r.stack.behind);
+        places.zip(front).for_each(|(r, next)| *r = next);
+        settle(list);
+        return agree(list);
+    }
     let mut next: Vec<Option<Widget>> = vec![None; list.len()];
     let mut fixed: Vec<Widget> = list.iter().filter(|r| r.tall == tall).copied().collect();
     for (spot, &r) in next.iter_mut().zip(list.iter()) {

@@ -72,6 +72,7 @@ fn widget(s: &Deck, pane: El, i: usize, kind: usize, kit: &Kit, layer: &mut Vec<
                 .child(controls::beside(|| {
                     layout::inspector(s, controls::SIDE, kit, layer)
                 }))
+                .children((!s.edit.styling).then(|| layout::stack_settings(s, i, kit)))
                 .child(el().h(20.)),
         )
 }

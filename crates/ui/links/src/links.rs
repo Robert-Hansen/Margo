@@ -46,8 +46,9 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
 
 /// Whether the rest of the house has to be read, because somebody sees it.
 fn in_house(s: &Deck) -> bool {
-    let here = s.layouts.get(s.page).into_iter().flatten();
-    s.active && !s.strip.still() && here.into_iter().any(|r| r.kind == kinds::HOUSE)
+    let page = s.layouts.get(s.page);
+    let here = page.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::HOUSE));
+    s.active && !s.strip.still() && here
 }
 
 /// What the widgets need of Twitch. None when it should not connect. While it moves, only
@@ -63,7 +64,7 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
     for (page, widgets) in s.layouts.iter().enumerate() {
         for r in widgets.iter().filter(|r| kinds::is_twitch(r.kind)) {
             any = true;
-            let here = page == s.page;
+            let here = page == s.page && !r.stack.behind;
             let name = || s.work.config(r.id).unwrap_or_default().0;
             match r.kind {
                 kinds::TWITCH_LIVE => wants.live |= here,
@@ -127,7 +128,7 @@ pub fn home(s: &Deck, open: bool) -> Option<unifi::Wants> {
                 kind: r.kind,
                 id: r.id,
                 chosen: &chosen,
-                here: page == s.page,
+                here: page == s.page && !r.stack.behind,
                 pictures: pictures(*r, cameras, !hub.unifi.rings.is_empty()),
             };
             hub.wish(&mut wants, &look)

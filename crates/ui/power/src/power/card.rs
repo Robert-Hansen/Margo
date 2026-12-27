@@ -33,7 +33,7 @@ pub fn watch(s: &mut Deck, visible: bool) {
         return;
     }
     let here = s.layouts.get(s.page);
-    let here = here.is_some_and(|page| page.iter().any(|r| r.kind == kinds::POWER));
+    let here = here.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::POWER));
     let seen = here && (visible || s.active && !s.strip.still());
     let now = now();
     service::watch(&s.power, telemetry::location(), seen, now);

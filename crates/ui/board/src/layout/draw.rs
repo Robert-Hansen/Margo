@@ -112,7 +112,9 @@ pub fn board(s: &Deck, page: usize, w: f32, h: f32, preview: bool) -> El {
 
 pub fn draw_board(s: &Deck, page: usize, w: f32, h: f32, preview: bool) -> El {
     let mut stage = el().key(format!("canvas{page}")).size(w, h);
-    let places: Vec<_> = s.layouts[page].iter().map(|item| item.cells()).collect();
+    let places: Vec<_> = layout::seen(&s.layouts[page])
+        .map(|item| item.cells())
+        .collect();
     if let Some(back) = themes::backdrop(w, h, &places) {
         stage = stage.child(back)
     }
@@ -171,6 +173,9 @@ pub fn draw_board(s: &Deck, page: usize, w: f32, h: f32, preview: bool) -> El {
     }
     let resizing = moving.is_some_and(|m| matches!(m.source, DragSource::Resize));
     for (i, &original) in s.layouts[page].iter().enumerate() {
+        if original.stack.behind {
+            continue;
+        }
         let held = moving.filter(|m| !resizing && m.index == i);
         let item = moving
             .filter(|m| resizing || m.index != i)
@@ -182,7 +187,7 @@ pub fn draw_board(s: &Deck, page: usize, w: f32, h: f32, preview: bool) -> El {
         let gap = widget_gap(s, page, w.max(h));
         let (x, y, width, height) = (x + gap, y + gap, width - 2. * gap, height - 2. * gap);
         let (content, cw, ch) = themes::on_widget(item, i, || {
-            widget_face(s, item, page * 4 + i, width, height, w.max(h), preview)
+            stack::face(s, page, i, item, [width, height], w.max(h), preview)
         });
         let mut area = el()
             .absolute(x, y)

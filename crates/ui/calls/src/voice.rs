@@ -31,7 +31,7 @@ pub fn frame_delay(s: &Deck) -> u8 {
     let shown = s
         .layouts
         .get(s.page)
-        .is_some_and(|list| list.iter().any(|r| r.kind == KIND));
+        .is_some_and(|list| layout::seen(list).any(|r| r.kind == KIND));
     let busy = m
         .busy
         .is_some_and(|at| at.elapsed() < Duration::from_secs(4));

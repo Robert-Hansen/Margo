@@ -9,6 +9,7 @@ pub mod shows;
 #[path = "shows_off.rs"]
 pub mod shows;
 pub mod side;
+pub mod stacks;
 pub mod stage;
 pub mod strip;
 pub mod waits;

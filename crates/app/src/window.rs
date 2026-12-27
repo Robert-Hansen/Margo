@@ -126,6 +126,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         links::watch(s, tx.window_visible());
         connections::settle(s);
         agents::watch(s);
+        stacks::watch(s);
         messages::watch(s);
         battery::watch(s);
         tasks::watch(s);
