@@ -468,12 +468,10 @@ fn address(hue: bool, text: &str) -> Result<String, &'static str> {
     }
 }
 
-fn client(hue: bool) -> reqwest::blocking::Client {
+fn client(_hue: bool) -> reqwest::blocking::Client {
     reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(6))
         .redirect(reqwest::redirect::Policy::none())
-        // A bridge signs its own certificate. Only addresses at home get here.
-        .danger_accept_invalid_certs(hue)
         .no_proxy()
         .build()
         .unwrap_or_default()
