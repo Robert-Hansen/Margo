@@ -313,17 +313,35 @@ impl House {
 
     pub fn play(&mut self, scene: &str) -> Option<Value> {
         let known = self.scenes().iter().any(|s| s.id == scene);
-        known.then(|| {
-            self.failed = None;
-            self.ran = Some((scene.into(), Instant::now()));
-            json!({"op":"do","id":scene,"act":"on"})
-        })
+        known.then(|| self.start(scene)).flatten()
+    }
+
+    /// Starts a scene, also while nobody looks at the house and it is not known. The name comes
+    /// from a settings file, so it must not lead to a lock or another device.
+    pub fn start(&mut self, scene: &str) -> Option<Value> {
+        let name = scene.strip_prefix("scene.")?;
+        let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
+        if name.is_empty() || !name.bytes().all(plain) {
+            return None;
+        }
+        self.failed = None;
+        self.ran = Some((scene.into(), Instant::now()));
+        Some(json!({"op":"do","id":scene,"act":"on"}))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_scenes_start_by_themselves() {
+        let mut home = House::default();
+        for id in ["lock.front", "scene.", "scene.a/b", "scene.a.b", "movie"] {
+            assert_eq!(home.start(id), None, "{id}")
+        }
+        assert_eq!(home.start("scene.movie_2").unwrap()["id"], "scene.movie_2");
+    }
 
     fn thing(home: &House, id: &str) -> Thing {
         home.things().into_iter().find(|t| t.id == id).unwrap()

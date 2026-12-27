@@ -48,7 +48,8 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
 fn in_house(s: &Deck) -> bool {
     let page = s.layouts.get(s.page);
     let here = page.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::HOUSE));
-    s.active && !s.strip.still() && here
+    // The settings of a rule show the scenes to choose from.
+    s.active && !s.strip.still() && here || s.panel == PROFILES && s.scenes.open.is_some()
 }
 
 /// What the widgets need of Twitch. None when it should not connect. While it moves, only
@@ -134,11 +135,22 @@ pub fn home(s: &Deck, open: bool) -> Option<unifi::Wants> {
             hub.wish(&mut wants, &look)
         }
     }
+    let asked = s.scenes.wants_people();
+    if asked {
+        let look = console::Look {
+            kind: kinds::UNIFI_HOME,
+            id: 0,
+            chosen: "",
+            here: false,
+            pictures: 0,
+        };
+        hub.wish(&mut wants, &look)
+    }
     for ids in [&mut wants.ports, &mut wants.stills] {
         ids.sort();
         ids.dedup()
     }
-    (any && s.active || open).then_some(wants)
+    (any && s.active || asked || open).then_some(wants)
 }
 
 /// The list for somebody who had connections before there was one: what has an address or is
@@ -218,7 +230,7 @@ pub fn watch(s: &Deck, visible: bool) {
     drop(hub);
     if s.work.calendar() != address {
         s.work.set_calendar(&address);
-        s.work.tick(&s.layouts)
+        s.work.tick(&s.layouts, s.scenes.wants_meetings())
     }
 }
 

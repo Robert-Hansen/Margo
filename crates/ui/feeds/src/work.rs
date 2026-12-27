@@ -72,7 +72,7 @@ fn apply(s: &mut Deck, r: layout::Widget) {
         .map_or(0, |v| v.1);
     s.work.set(r.id, source, checked);
     save(s);
-    s.work.tick(&s.layouts);
+    s.work.tick(&s.layouts, s.scenes.wants_meetings());
 }
 
 /// The tasks and their checks without the `i`th, if that still is `name`.

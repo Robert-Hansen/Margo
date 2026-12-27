@@ -3188,6 +3188,7 @@ dependencies = [
 name = "margo-ui-settings"
 version = "0.1.2"
 dependencies = [
+ "chrono",
  "margo-ui-backup",
  "margo-ui-connections",
  "margo-ui-profiles",

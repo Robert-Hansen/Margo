@@ -597,7 +597,7 @@ fn exchange(s: &Deck, file: &File) -> io::Result<()> {
         manual: file.manual,
         delay: file.delay,
         auto_key: file.auto_key,
-        order: file.order,
+        order: file.order.clone(),
     };
     for (i, part) in file.profiles.iter().enumerate() {
         let id = if i == 0 { 0 } else { layout::fresh_id() };
@@ -619,8 +619,8 @@ fn exchange(s: &Deck, file: &File) -> io::Result<()> {
     {
         write("shortcuts.json", file.shortcuts.clone())?
     }
-    if serde_json::from_value::<[scenes::Scene; 2]>(file.scenes.clone()).is_ok() {
-        write(scenes::FILE, file.scenes.clone())?
+    if let Some(scenes) = scenes::received(file.scenes.clone()) {
+        write(scenes::FILE, json!(scenes))?
     }
     if file.strip.is_object() && serde_json::from_value::<strip::Strip>(file.strip.clone()).is_ok()
     {

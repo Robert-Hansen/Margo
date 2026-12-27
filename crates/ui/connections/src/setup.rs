@@ -93,7 +93,7 @@ pub fn uses(s: &Deck, service: Service) -> (usize, usize) {
     };
     let widgets = s.layouts.iter().flatten().filter(uses).count();
     let scenes = s.scenes.scenes.iter();
-    let lit = scenes.filter(|scene| scene.on && scene.lights.is_some());
+    let lit = scenes.filter(|scene| scene.on && (scene.lights.is_some() || scene.house.is_some()));
     (widgets, if service.lights() { lit.count() } else { 0 })
 }
 

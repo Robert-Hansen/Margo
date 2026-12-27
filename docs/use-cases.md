@@ -16,7 +16,7 @@ See if the game runs well and who is talking, without leaving it.
 
 - **Widgets:** Game stats, Discord call, Resource trends, Device batteries, Clock face
 - **Theme:** Neptune
-- **Tip:** a [scene](automation.md#scenes) can open this screen when a game starts
+- **Tip:** a [rule](automation.md#rules) can open this screen when a game starts
 
 ## Work
 

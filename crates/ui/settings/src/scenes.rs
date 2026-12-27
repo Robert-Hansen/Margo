@@ -1,14 +1,18 @@
-//! What happens by itself when a game starts or a call begins: another screen, another
-//! volume, a dark display and the lights at home.
+//! What happens by itself: looks at what lasts now, and changes the screen, the sound, the
+//! lights and more.
+mod form;
+#[cfg(test)]
+mod tests;
+mod words;
+
+pub use form::settings;
 pub use margo_ui_profiles::scenes::*;
+pub use words::{changes, glyph, missing, sentence};
 
 use super::*;
-
-const LEVELS: [u8; 5] = [10, 25, 50, 75, 100];
-/// Brightness of the lights in percent, where zero is off.
-const LIGHTS: [u8; 3] = [0, 30, 100];
-/// Seconds a change has to last. Calls and games blink out for a moment now and then.
-const SETTLE: u8 = 3;
+use chrono::{Datelike, Timelike};
+use needs::Need;
+use used::Service;
 
 fn set_volume(id: &str, level: f32) {
     if let Some((_, tx)) = FEED.get() {
@@ -26,7 +30,7 @@ fn show(s: &mut Deck, page: usize) {
     select_page(s, page)
 }
 
-/// What the events of now want. Where several do, the highest in the list counts.
+/// What the lines of now want. Where several do, the highest in the list counts.
 fn wish(s: &Deck) -> Wish {
     let mut wish = Wish::default();
     let book = &s.profiles.book;
@@ -35,7 +39,17 @@ fn wish(s: &Deck) -> Wish {
             continue;
         };
         let v = &s.scenes.scenes[i];
-        if !s.scenes.active[i] {
+        let now = s.scenes.now[i];
+        if !now.active {
+            continue;
+        }
+        wish.dim |= v.dim;
+        if wish.theme.is_none()
+            && let Some(theme) = &v.theme
+        {
+            wish.theme = themes::all().iter().copied().find(|t| t.slug() == *theme)
+        }
+        if now.late {
             continue;
         }
         // A rule above it already says what is on the display.
@@ -43,16 +57,54 @@ fn wish(s: &Deck) -> Wish {
             wish.screen = wish.screen.or(v.screen.map(|p| (p, v.back)))
         }
         wish.volume = wish.volume.or(v.volume.map(|l| (l, v.back)));
-        wish.lights = wish.lights.or(v.lights.map(|l| (l, v.back)));
-        wish.dim |= v.dim
+        let lights = || v.lights.clone().map(|l| (l, v.back));
+        wish.lights = wish.lights.or_else(lights)
     }
     wish
+}
+
+/// Changes the lights, and puts the ones back that nothing changes any more.
+fn light(s: &mut Deck, old: Option<(Lights, bool)>, new: Option<(Lights, bool)>) {
+    let mut hub = s.links.lock().unwrap();
+    let lamp = |v: &Option<(Lights, bool)>| v.as_ref().map(|v| v.0.lamp.clone());
+    let same = lamp(&old) == lamp(&new);
+    if let Some((was, back)) = old.filter(|_| !same) {
+        let (lit, level) = s.scenes.before.lights.take().unwrap_or_default();
+        if back && (lit || was.level > 0) {
+            set(&mut hub, was.lamp.as_deref(), lit, level)
+        }
+    }
+    if let Some((now, _)) = new {
+        if !same {
+            s.scenes.before.lights = Some(match &now.lamp {
+                None => (hub.lit(), hub.lit().then_some(100.)),
+                Some(id) => {
+                    let mut rows = hub.lamps.rows.iter();
+                    rows.find(|l| l.id == *id)
+                        .map_or_default(|l| (l.on, l.level))
+                }
+            })
+        }
+        let level = f32::from(now.level);
+        let on = now.level > 0;
+        set(&mut hub, now.lamp.as_deref(), on, on.then_some(level))
+    }
+}
+
+fn set(hub: &mut links::Hub, lamp: Option<&str>, on: bool, level: Option<f32>) {
+    let level = level.filter(|_| on);
+    match lamp {
+        Some(id) => hub.lamp(id, on, level),
+        None => {
+            let _ = hub.all(on, level);
+        }
+    }
 }
 
 /// Changes what is different from before, and puts back what nothing changes any more.
 fn settle(s: &mut Deck) {
     let new = wish(s);
-    let old = std::mem::replace(&mut s.scenes.wish, new);
+    let old = std::mem::replace(&mut s.scenes.wish, new.clone());
     if new == old {
         return;
     }
@@ -86,221 +138,169 @@ fn settle(s: &mut Deck) {
         }
     }
     if new.lights != old.lights {
-        let mut hub = s.links.lock().unwrap();
-        if let Some((level, _)) = new.lights {
-            if old.lights.is_none() {
-                s.scenes.before.lit = hub.lit()
-            }
-            let _ = hub.all(level > 0, (level > 0).then_some(f32::from(level)));
-        } else if let Some((level, true)) = old.lights {
-            let lit = s.scenes.before.lit;
-            if lit || level > 0 {
-                let _ = hub.all(lit, lit.then_some(100.));
-            }
-        }
+        light(s, old.lights, new.lights)
     }
     if new.dim != old.dim {
         s.strip.forced = new.dim
     }
 }
 
-/// Runs once a second on the controller.
-pub fn tick(s: &mut Deck) {
-    let now = [game::playing(), s.links.lock().unwrap().call];
-    follow(s, now)
+/// The minute of the day of a time such as 07:12.
+fn minute(time: &str) -> Option<u16> {
+    let (hour, minute) = time.split_once(':')?;
+    let minute = hour.parse::<u16>().ok()? * 60 + minute.parse::<u16>().ok()?;
+    (minute < DAY).then_some(minute)
 }
 
-pub fn follow(s: &mut Deck, now: [bool; 2]) {
-    for (i, now) in now.into_iter().enumerate() {
-        let on = now && s.scenes.scenes[i].on;
-        if on == s.scenes.active[i] {
-            s.scenes.changing[i] = 0;
-            continue;
-        }
-        s.scenes.changing[i] += 1;
-        if s.scenes.changing[i] >= SETTLE {
-            s.scenes.changing[i] = 0;
-            s.scenes.active[i] = on
-        }
+fn facts(s: &Deck) -> Facts {
+    let now = themes::clock();
+    let state = &s.scenes;
+    let weather = s.data.weather.as_ref();
+    let sun = weather.and_then(|v| Some([minute(&v.rise)?, minute(&v.set)?]));
+    let apps = &s.profiles.apps.names;
+    let keys: Vec<_> = state.sensors().collect();
+    let sensors = if keys.is_empty() {
+        Vec::new()
+    } else {
+        let all = devices::catalogue(s).into_iter();
+        let wanted = all.filter(|v| keys.contains(&v.key.as_str()));
+        wanted.filter_map(|v| Some((v.key, v.value?))).collect()
+    };
+    let meetings = state
+        .wants_meetings()
+        .then(|| s.work.meetings(&s.layouts, now.timestamp()));
+    let hub = s.links.lock().unwrap();
+    let console = &hub.unifi;
+    let known = console.ready() && console.clients.is_some() && !console.kept.people.is_empty();
+    Facts {
+        game: state.wants_games() && game::playing(),
+        call: hub.call,
+        minute: (now.hour() * 60 + now.minute()) as u16,
+        weekday: now.weekday().num_days_from_monday() as u8,
+        sun,
+        home: known.then(|| console.kept.people.iter().any(|p| p.home)),
+        apps: (!apps.is_empty()).then(|| apps.clone()),
+        sensors,
+        meetings: meetings.flatten(),
+    }
+}
+
+/// Runs once a second on the controller.
+pub fn tick(s: &mut Deck) {
+    let facts = facts(s);
+    follow(s, &facts)
+}
+
+pub fn follow(s: &mut Deck, facts: &Facts) {
+    for i in s.scenes.follow(facts) {
+        begin(s, i, facts)
     }
     settle(s)
 }
 
-pub fn change(s: &mut Deck, i: usize, edit: impl Fn(&mut Scene)) {
-    edit(&mut s.scenes.scenes[i]);
-    if profiles::stored()
-        && profiles::write(0, FILE, &serde_json::to_vec(&s.scenes.scenes).unwrap()).is_err()
-    {
+/// Does what happens once, when a line begins.
+fn begin(s: &mut Deck, i: usize, facts: &Facts) {
+    let v = s.scenes.scenes[i].clone();
+    if v.tell {
+        tell(s, i, &v, facts)
+    }
+    if let Some(id) = v.button.filter(|id| folder::is_macro(s, *id)) {
+        folder::start(s, id)
+    }
+    if let Some(scene) = &v.house {
+        let mut hub = s.links.lock().unwrap();
+        if hub.used.on(Service::Home) {
+            let order = hub.house.start(scene);
+            hub.to_house(order)
+        }
+    }
+}
+
+fn tell(s: &mut Deck, i: usize, v: &Scene, facts: &Facts) {
+    let time = themes::clock().format("%H:%M").to_string();
+    let line = sentence(s, v);
+    let value = facts
+        .sensors
+        .iter()
+        .find(|(key, _)| matches!(&v.when, When::Sensor { key: wanted, .. } if wanted == key));
+    let sensor =
+        value.and_then(|(key, _)| devices::catalogue(s).into_iter().find(|v| v.key == *key));
+    let (title, about) = match sensor {
+        Some(sensor) => (
+            format!("{}: {}", words::called(&sensor), sensor.display()),
+            format!("{line}  ·  {time}"),
+        ),
+        None => (line, time),
+    };
+    remind::message(s, format!("{title}  ·  {about}"));
+    let told = &mut s.scenes.told;
+    told.retain(|t| t.line != i);
+    told.push(Told {
+        line: i,
+        title,
+        about,
+    })
+}
+
+/// What a line has to say, on the card at the side of the display.
+pub fn need(s: &Deck) -> Option<Need> {
+    let told = s.scenes.told.first()?;
+    let line = told.line;
+    let words = [told.title.clone(), told.about.clone()];
+    let close = move |s: &mut Deck| s.scenes.told.retain(|t| t.line != line);
+    let need = Need::new(format!("scene-{line}-{}", told.about), "bell", words);
+    Some(need.main("scene-dismiss", t!("prefs-dismiss"), close))
+}
+
+fn save(s: &mut Deck) -> bool {
+    let bytes = serde_json::to_vec(&s.scenes.scenes).unwrap();
+    let saved = !profiles::stored() || profiles::write(0, FILE, &bytes).is_ok();
+    if !saved {
         s.status = t!("scenes-not-saved").into()
     }
+    saved
 }
 
-/// What event `i` changes.
-pub fn settings(s: &Deck, i: usize, w: f32, k: &Kit) -> El {
-    let v = s.scenes.scenes[i];
-    let pick = |key, names: &[&str], now: Option<usize>, set: fn(&mut Scene, Option<usize>)| {
-        controls::choice_action(k, key, names, now.map_or(0, |n| n + 1), move |s, n| {
-            change(s, i, |v| set(v, n.checked_sub(1)))
-        })
-    };
-    let help = [t!("scenes-game-help"), t!("scenes-call-help")][i];
-    let mut rows = vec![muted(help).w_full().wrap().py(12.)];
-    let mut names = vec![t!("scenes-keep").to_owned()];
-    names.extend((0..s.layouts.len().min(6)).map(|p| {
-        let name = display_name(s, p);
-        if name.chars().count() > 10 {
-            t!("screens-number", number = p + 1)
-        } else {
-            name
-        }
-    }));
-    let names: Vec<_> = names.iter().map(String::as_str).collect();
-    rows.push(setting(
-        t!("common-screen"),
-        "",
-        pick("scene-screen", &names, v.screen, |v, n| v.screen = n),
-    ));
-    rows.push(setting(
-        t!("common-volume"),
-        "",
-        pick(
-            "scene-volume",
-            &[t!("scenes-keep"), "10%", "25%", "50%", "75%", "100%"],
-            v.volume.and_then(|l| LEVELS.iter().position(|n| *n == l)),
-            |v, n| v.volume = n.map(|n| LEVELS[n]),
-        ),
-    ));
-    rows.push(setting(
-        t!("common-touch-display"),
-        t!("scenes-touch-display-help"),
-        pick(
-            "scene-dim",
-            &[t!("scenes-keep"), t!("scenes-dim")],
-            v.dim.then_some(0),
-            |v, n| v.dim = n.is_some(),
-        ),
-    ));
-    rows.push(setting(
-        t!("widgets-lights"),
-        t!("scenes-lights-help"),
-        pick(
-            "scene-lights",
-            &[
-                t!("scenes-keep"),
-                t!("common-off"),
-                "30%",
-                t!("scenes-full"),
-            ],
-            v.lights.and_then(|l| LIGHTS.iter().position(|n| *n == l)),
-            |v, n| v.lights = n.map(|n| LIGHTS[n]),
-        ),
-    ));
-    rows.push(setting(
-        t!("scenes-back"),
-        "",
-        controls::toggle(t!("scenes-back"), v.back)
-            .on_toggle(move |s: &mut Deck| change(s, i, |v| v.back = !v.back))
-            .build(k)
-            .key("scene-back"),
-    ));
-    group(w, rows)
+pub fn change(s: &mut Deck, i: usize, edit: impl Fn(&mut Scene)) {
+    let v = &mut s.scenes.scenes[i];
+    let when = v.when.clone();
+    edit(v);
+    if v.when != when {
+        s.scenes.restart(i)
+    }
+    save(s);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn deck() -> Deck {
-        let mut s = init();
-        assert!(s.layouts.len() > 1);
-        s.scenes.scenes[0] = Scene {
-            on: true,
-            screen: Some(1),
-            volume: Some(50),
-            lights: Some(30),
-            ..Default::default()
-        };
-        s.data.channels = vec![telemetry::Channel {
-            id: "Output:1".into(),
-            level: 0.8,
-            ..Default::default()
-        }];
-        s
+/// Adds a line at the end of the list, and opens it.
+pub fn add(s: &mut Deck) {
+    let mut book = s.profiles.book.clone();
+    let i = s.scenes.scenes.len();
+    let mut lines = book.lines();
+    lines.push(profiles::Line::Event(i));
+    book.order.events.push(0);
+    book.arrange(&lines);
+    s.scenes.scenes.push(Scene {
+        on: true,
+        when: When::Time(8 * 60, 16 * 60),
+        ..Scene::default()
+    });
+    s.scenes.now.push(Now::default());
+    if save(s) && profiles::commit(s, book) {
+        s.scenes.open = Some(i);
+        access::audit(s, "add automation", i + 1)
+    } else {
+        s.scenes.remove(i);
+        save(s);
     }
+}
 
-    fn seconds(s: &mut Deck, now: [bool; 2], n: usize) {
-        (0..n).for_each(|_| follow(s, now))
-    }
-
-    #[test]
-    fn a_game_changes_the_screen_and_puts_it_back() {
-        let mut s = deck();
-        s.scenes.scenes[0].dim = true;
-        let (yes, no) = ([true, false], [false; 2]);
-        seconds(&mut s, yes, 2);
-        // A short blink does nothing.
-        seconds(&mut s, no, 1);
-        seconds(&mut s, yes, 2);
-        assert_eq!(s.page, 0);
-        seconds(&mut s, yes, 1);
-        assert_eq!(s.page, 1);
-        assert!(s.strip.forced);
-        assert_eq!(s.scenes.before.volume, Some(("Output:1".into(), 0.8)));
-        seconds(&mut s, no, 3);
-        assert!(s.page == 0 && !s.strip.forced);
-        // A screen that was chosen during the game stays.
-        seconds(&mut s, yes, 3);
-        select_page(&mut s, 0);
-        seconds(&mut s, no, 3);
-        assert_eq!(s.page, 0);
-        s.scenes.scenes[0].on = false;
-        seconds(&mut s, yes, 5);
-        assert!(!s.scenes.active[0]);
-    }
-
-    #[test]
-    fn turning_it_off_during_a_game_ends_it() {
-        let mut s = deck();
-        seconds(&mut s, [true, false], 3);
-        assert_eq!(s.page, 1);
-        change(&mut s, 0, |v| v.on = false);
-        seconds(&mut s, [true, false], 3);
-        assert_eq!(s.page, 0);
-    }
-
-    #[test]
-    fn the_highest_one_counts_for_each_thing() {
-        let mut s = deck();
-        s.scenes.scenes[1] = Scene {
-            on: true,
-            volume: Some(25),
-            ..Default::default()
-        };
-        seconds(&mut s, [true; 2], 3);
-        // The call is above, but has no wish for the screen.
-        assert_eq!(s.scenes.wish.volume, Some((25, true)));
-        assert_eq!(s.page, 1);
-        // The game goes on after the call, and the first volume is remembered.
-        seconds(&mut s, [true, false], 3);
-        assert_eq!(s.scenes.wish.volume, Some((50, true)));
-        assert_eq!(s.scenes.before.volume, Some(("Output:1".into(), 0.8)));
-        seconds(&mut s, [false; 2], 3);
-        assert_eq!((s.scenes.wish, s.page), (Wish::default(), 0));
-    }
-
-    #[test]
-    fn a_rule_above_keeps_the_screen() {
-        let mut s = deck();
-        profiles::scene(&mut s);
-        s.profiles.apps.focused = "Code.exe".into();
-        seconds(&mut s, [true, false], 3);
-        assert_eq!(s.page, 1, "the game is above the rule");
-        seconds(&mut s, [false; 2], 3);
-        let mut lines = s.profiles.book.lines();
-        lines.reverse();
-        s.profiles.book.arrange(&lines);
-        seconds(&mut s, [true, false], 3);
-        assert_eq!(s.page, 0);
-        assert_eq!(s.scenes.wish.volume, Some((50, true)));
+pub fn remove(s: &mut Deck, i: usize) {
+    let mut book = s.profiles.book.clone();
+    book.drop_event(i);
+    if profiles::commit(s, book) {
+        s.scenes.remove(i);
+        save(s);
+        settle(s);
+        access::audit(s, "remove automation", i + 1)
     }
 }

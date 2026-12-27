@@ -256,7 +256,6 @@ common-shortcut = Shortcut
 common-shortcuts = Shortcuts
 common-appearance = Appearance
 common-when = When
-common-touch-display = Touch display
 common-show = Show
 
 ## How long ago something was

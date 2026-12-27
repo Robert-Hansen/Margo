@@ -1,9 +1,10 @@
-//! What happens by itself, as one list of sentences: when this, do that. Games and calls change
-//! the screen, the sound and the lights, and rules choose a profile.
+//! What happens by itself, as one list of sentences: when this, do that. Some lines change the
+//! screen, the sound or the lights, others choose a profile.
 use super::*;
 use controls::SelectField;
 use profiles::{Line, Matches};
 use rune::Tx;
+use scenes::When;
 
 /// The height of a line, and the room between two.
 pub const ROW: f32 = 68.;
@@ -115,29 +116,6 @@ fn grip(s: &Deck, at: usize, heights: Vec<f32>) -> El {
         })
 }
 
-/// What an event changes, each with a symbol.
-fn changes(s: &Deck, i: usize) -> Vec<(&'static str, String)> {
-    let v = &s.scenes.scenes[i];
-    let mut list = Vec::new();
-    if let Some(p) = v.screen.filter(|p| *p < s.layouts.len()) {
-        list.push(("screen", t!("scenes-to-screen", name = display_name(s, p))))
-    }
-    if let Some(level) = v.volume {
-        list.push(("speaker", t!("scenes-to-volume", level = level)))
-    }
-    if v.dim {
-        list.push(("moon", t!("scenes-to-dim").into()))
-    }
-    if let Some(level) = v.lights {
-        let text = match level {
-            0 => t!("folder-lights-off").into(),
-            _ => t!("scenes-to-lights", level = level),
-        };
-        list.push(("sun", text))
-    }
-    list
-}
-
 fn chip((glyph, text): (&'static str, String)) -> El {
     row()
         .h(28.)
@@ -165,15 +143,15 @@ fn card(s: &Deck, line: Line) -> Card {
     let book = &s.profiles.book;
     match line {
         Line::Event(i) => Card {
-            glyph: ["play", "headphones"][i],
-            title: [t!("scenes-when-game"), t!("scenes-when-call")][i].into(),
-            note: None,
+            glyph: scenes::glyph(&s.scenes.scenes[i].when),
+            title: scenes::sentence(s, &s.scenes.scenes[i]),
+            note: scenes::missing(s, &s.scenes.scenes[i]).filter(|_| s.scenes.scenes[i].on),
             results: if s.scenes.scenes[i].on {
-                changes(s, i)
+                scenes::changes(s, &s.scenes.scenes[i])
             } else {
                 Vec::new()
             },
-            active: s.scenes.active[i],
+            active: s.scenes.now[i].active,
             on: s.scenes.scenes[i].on,
         },
         Line::Rule(i) => {
@@ -196,7 +174,14 @@ fn card(s: &Deck, line: Line) -> Card {
     }
 }
 
-fn line(s: &Deck, k: &Kit, w: f32, at: usize, line: Line, heights: &[f32]) -> El {
+fn line(
+    s: &Deck,
+    k: &Kit,
+    w: f32,
+    (at, line): (usize, Line),
+    heights: &[f32],
+    layer: &mut Vec<El>,
+) -> El {
     let v = card(s, line);
     let reading = finder::reading();
     let open = matches!(line, Line::Event(i) if s.scenes.open == Some(i));
@@ -204,7 +189,8 @@ fn line(s: &Deck, k: &Kit, w: f32, at: usize, line: Line, heights: &[f32]) -> El
         Line::Event(i) => format!("event-{i}"),
         Line::Rule(i) => format!("rule-{i}"),
     };
-    let wide = w > 640.;
+    // More than two would leave no room for the words, so they stand below them.
+    let wide = w > 640. && v.results.len() < 3;
     let mut title = col()
         .gap(2.)
         .min_w(0.)
@@ -262,7 +248,7 @@ fn line(s: &Deck, k: &Kit, w: f32, at: usize, line: Line, heights: &[f32]) -> El
             Line::Event(i) => {
                 scenes::change(s, i, |v| v.on = !v.on);
                 // Turned on for the first time, it needs to hear what to do.
-                if s.scenes.scenes[i].on && changes(s, i).is_empty() {
+                if s.scenes.scenes[i].on && scenes::changes(s, &s.scenes.scenes[i]).is_empty() {
                     s.scenes.open = Some(i)
                 }
             }
@@ -305,7 +291,7 @@ fn line(s: &Deck, k: &Kit, w: f32, at: usize, line: Line, heights: &[f32]) -> El
                         .pb(8.)
                         .key(format!("{DETAILS}{i}"))
                         .child(el().w_full().h(1.).fill(ui(0.36)))
-                        .child(scenes::settings(s, i, w - 28., k)),
+                        .child(scenes::settings(s, i, w - 28., k, layer)),
                 ),
         ),
         _ => None,
@@ -322,7 +308,7 @@ fn line(s: &Deck, k: &Kit, w: f32, at: usize, line: Line, heights: &[f32]) -> El
 }
 
 /// The lines, and the one under a finger or mouse on its way to another place.
-fn list(s: &Deck, k: &Kit, w: f32) -> El {
+fn list(s: &Deck, k: &Kit, w: f32, layer: &mut Vec<El>) -> El {
     let lines = s.profiles.book.lines();
     let heights = heights(s, &lines);
     let mut all = col().w(w).gap(GAP);
@@ -346,7 +332,7 @@ fn list(s: &Deck, k: &Kit, w: f32) -> El {
         }
         all = all.child(
             item.offset(0., offset)
-                .child(line(s, k, w, at, l, &heights)),
+                .child(line(s, k, w, (at, l), &heights, layer)),
         )
     }
     all
@@ -429,9 +415,19 @@ pub fn page(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
     if s.profiles.building {
         return page.child(profiles::builder(s, k, w, layer));
     }
-    let add = controls::button(t!("common-add"))
+    let add = controls::button(t!("profiles-new-rule"))
         .leading(icons::symbol("plus", 15., controls::on_mark()))
         .variant(ButtonVariant::Contrast)
+        .on_press(|s: &mut Deck, tx: &mut Tx| {
+            scenes::add(s);
+            if let Some(i) = s.scenes.open {
+                tx.scroll_into_view(format!("{DETAILS}{i}"))
+            }
+        })
+        .build(k)
+        .clickable()
+        .key("new-scene");
+    let switch = controls::button(t!("scenes-switch-profile"))
         .on_press(|s: &mut Deck| {
             s.profiles.building = true;
             s.profiles.target = s.profiles.current;
@@ -483,12 +479,13 @@ pub fn page(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
             .gap(14.)
             .center_y()
             .child(muted(t!("profiles-order")).grow(1.).min_w(0.).wrap())
+            .child(switch)
             .child(add),
         t!("profiles-add-rule"),
         t!("profiles-rules-words"),
     ))
     .children(chosen)
-    .child(list(s, k, w))
+    .child(list(s, k, w, layer))
     .child(otherwise(s, k, w, layer))
     .children(all)
     .child(el().h(16.))
@@ -497,20 +494,54 @@ pub fn page(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
 /// Everything the page can show, for pictures.
 pub fn scene(s: &mut Deck) {
     profiles::scene(s);
-    s.scenes.scenes[0] = scenes::Scene {
+    let all = |level| Some(scenes::Lights::all(level));
+    let base = scenes::Scene {
         on: true,
-        screen: Some(1),
-        volume: Some(50),
-        lights: Some(30),
         ..Default::default()
     };
-    s.scenes.scenes[1] = scenes::Scene {
-        on: true,
-        volume: Some(25),
-        ..Default::default()
-    };
-    s.scenes.active[0] = true;
-    s.profiles.book.rules[0].off = true
+    let lines = [
+        scenes::Scene {
+            screen: Some(1),
+            volume: Some(50),
+            lights: all(30),
+            ..base.clone()
+        },
+        scenes::Scene {
+            when: When::Call,
+            volume: Some(25),
+            ..base.clone()
+        },
+        scenes::Scene {
+            when: When::Night,
+            home: true,
+            lights: all(60),
+            theme: Some("night-drive".into()),
+            ..base.clone()
+        },
+        scenes::Scene {
+            when: When::Sensor {
+                key: "cpu".into(),
+                above: true,
+                level: 95.,
+            },
+            tell: true,
+            ..base.clone()
+        },
+        scenes::Scene {
+            when: When::Meeting(5),
+            screen: Some(0),
+            weekdays: true,
+            ..base
+        },
+    ];
+    s.scenes = scenes::State::of(lines.into());
+    s.profiles.book.fit(5);
+    s.scenes.now[0].active = true;
+    s.profiles.book.rules[0].off = true;
+    s.work.set_calendar("https://example.com/a.ics");
+    let mut hub = s.links.lock().unwrap();
+    hub.used = used::Used::first(&[used::Service::Unifi], false);
+    hub.unifi = unifi::Unifi::sample()
 }
 
 #[cfg(test)]

@@ -38,7 +38,7 @@ Reports from Linux and macOS are very welcome.
 | Dim when idle, screensavers | ✅ | ✅ GNOME, KDE or `xprintidle` | ✅ |
 | Shortcuts that work everywhere | ✅ | ✅ Wayland may ask first | ✅ |
 | Keep the pointer off the display | ✅ | ➖ X11 only | ✅ |
-| Scene when a game starts | ✅ | ➖ games that use X11 | ✅ |
+| Rule when a game starts | ✅ | ➖ games that use X11 | ✅ |
 | Frames per second | ✅ | ➖ games that use X11 | ❌ |
 | Is it me or them? | ✅ | ✅ `ping` and `ip` | ✅ |
 | Restart after a crash | ✅ | ✅ | ✅ |
