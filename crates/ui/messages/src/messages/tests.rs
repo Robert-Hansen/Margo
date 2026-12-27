@@ -111,7 +111,7 @@ fn it_reads_only_after_somebody_turned_it_on() {
     assert_eq!((count(&rt), on(&rt.state)), (0, false));
     rt.state.messages.lock().unwrap().reach = Reach::Unknown;
     rt.frame(0.);
-    tap(&mut rt, "messages-on");
+    tap(&mut rt, "sheet-on");
     assert!(on(&rt.state));
 }
 
@@ -137,14 +137,4 @@ fn the_editor_shows_only_made_up_messages() {
     let mut rt = rune::Runtime::new(s, view, (1280., 360.), rune::Env::new(true, 1.));
     rt.frame(0.);
     assert!(has(&rt, "message-3") && !has(&rt, &format!("message-{real}")));
-}
-
-#[test]
-fn nothing_of_a_text_is_lost() {
-    let long = format!("Look at https://example.com/{} now\nBye", "a/".repeat(300));
-    let lines = wrap(&long, 30., 500.);
-    assert!(lines.len() > 3 && lines.iter().all(|l| pen::width(l, 30.) <= 500.));
-    let plain = |t: &str| t.split_whitespace().collect::<String>();
-    assert_eq!(plain(&lines.concat()), plain(&long));
-    assert_eq!(lines.last().unwrap(), "Bye");
 }

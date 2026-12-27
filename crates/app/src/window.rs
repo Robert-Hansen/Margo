@@ -128,6 +128,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         agents::watch(s);
         stacks::watch(s);
         messages::watch(s);
+        day::watch(s, strip::idle);
         battery::watch(s);
         tasks::watch(s);
         let window = tx.window_visible() && (platform::in_front() || !s.active);
@@ -750,6 +751,7 @@ pub fn run() {
         d.links = state.links.clone();
         d.agents = state.agents.clone();
         d.messages = state.messages.clone();
+        d.day = state.day.clone();
         let handle = app.overlay(
             OverlaySpec::new(OUTPUT_NAME, (1600., 450.), overlay)
                 .options(OverlayOptions {

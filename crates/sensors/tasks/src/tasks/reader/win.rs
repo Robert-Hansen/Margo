@@ -1,9 +1,9 @@
 //! Open apps on Windows.
 use super::*;
+use front::{alias, class, description, inside, owner, path, title};
 use std::path::Path;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
-use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::Performance::*;
 use windows::Win32::System::SystemInformation::*;
 use windows::Win32::System::Threading::*;
@@ -11,7 +11,6 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::BOOL;
 use windows::core::HSTRING;
-use windows::core::PWSTR;
 use windows::core::w;
 
 /// Programs under which others start without belonging to them.
@@ -44,14 +43,6 @@ pub struct Process {
 /// How soon a process gets the processor when nobody changed it.
 const NORMAL: i32 = 8;
 
-/// The program that a helper with windows belongs to.
-pub fn alias(name: &str) -> &str {
-    match name {
-        "steamwebhelper.exe" => "steam.exe",
-        name => name,
-    }
-}
-
 /// The app each process belongs to: its own program if that has a window, else the program that
 /// started it.
 pub fn owners(all: &[Process], windowed: &[String]) -> HashMap<u32, String> {
@@ -80,23 +71,6 @@ pub fn owners(all: &[Process], windowed: &[String]) -> HashMap<u32, String> {
             (p.id, found.to_string())
         })
         .collect()
-}
-
-/// A name for people, from the description of a program or else from its file name.
-pub fn title(described: &str, file: &str) -> String {
-    let text = described
-        .replace(['®', '™'], "")
-        .replace("(R)", "")
-        .replace("(TM)", "");
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if !text.is_empty() && text.chars().count() <= 40 && !text.to_lowercase().ends_with(".exe") {
-        return text;
-    }
-    let stem = file.strip_suffix(".exe").unwrap_or(file);
-    let mut letters = stem.chars();
-    letters
-        .next()
-        .map_or_default(|c| c.to_uppercase().chain(letters).collect())
 }
 
 #[link(name = "ntdll", kind = "raw-dylib")]
@@ -177,20 +151,6 @@ pub struct Window {
     pub hung: bool,
     pub small: bool,
     pub hidden: bool,
-}
-
-pub fn class(window: HWND) -> String {
-    let mut text = [0; 64];
-    // SAFETY: Windows writes no more than the length of the buffer, which it is told.
-    let n = unsafe { GetClassNameW(window, &mut text) };
-    String::from_utf16_lossy(&text[..n.max(0) as usize])
-}
-
-pub fn owner(window: HWND) -> u32 {
-    let mut id = 0;
-    // SAFETY: `id` is alive, and Windows checks the window.
-    unsafe { GetWindowThreadProcessId(window, Some(&mut id)) };
-    id
 }
 
 /// The windows that a person would call open.
@@ -283,30 +243,6 @@ pub fn ghost(window: HWND) -> Option<HWND> {
     (real != 0).then_some(HWND(real as *mut _))
 }
 
-pub fn inside(window: HWND, frame: u32) -> Option<u32> {
-    unsafe extern "system" fn visit(child: HWND, p: LPARAM) -> BOOL {
-        // SAFETY: `EnumChildWindows` below calls this at once with its own numbers, which
-        // nobody else uses meanwhile.
-        let found = unsafe { &mut *(p.0 as *mut [u32; 2]) };
-        let id = owner(child);
-        if id != found[0] {
-            found[1] = id
-        }
-        (found[1] == 0).into()
-    }
-
-    let mut found = [frame, 0];
-    // SAFETY: `found` outlives the call, which is done with `visit` when it returns.
-    unsafe {
-        let _ = EnumChildWindows(
-            Some(window),
-            Some(visit),
-            LPARAM(std::ptr::from_mut::<[u32; 2]>(&mut found) as isize),
-        );
-    }
-    (found[1] != 0).then_some(found[1])
-}
-
 /// Asks Windows how busy each process keeps the graphics card.
 pub struct Graphics {
     pub query: PDH_HQUERY,
@@ -383,60 +319,6 @@ impl Drop for Graphics {
 pub fn engine(name: &str) -> Option<(u32, &str)> {
     let (id, part) = name.strip_prefix("pid_")?.split_once('_')?;
     Some((id.parse().ok()?, part))
-}
-
-pub fn path(id: u32) -> Option<String> {
-    // SAFETY: The handle is checked and closed once. `text` goes with its length.
-    unsafe {
-        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id).ok()?;
-        let mut text = [0u16; 1024];
-        let mut size = text.len() as u32;
-        let read = QueryFullProcessImageNameW(
-            process,
-            PROCESS_NAME_WIN32,
-            PWSTR(text.as_mut_ptr()),
-            &mut size,
-        );
-        let _ = CloseHandle(process);
-        read.ok()?;
-        Some(String::from_utf16_lossy(&text[..size as usize]))
-    }
-}
-
-/// What the maker calls the program.
-pub fn description(path: &str) -> Option<String> {
-    let file = HSTRING::from(path);
-    // SAFETY: Windows only reads the name of the file.
-    let size = unsafe { GetFileVersionInfoSizeW(&file, None) };
-    if size == 0 {
-        return None;
-    }
-    let mut data = vec![0u8; size as usize];
-    // SAFETY: `data` is as large as Windows asked for.
-    unsafe { GetFileVersionInfoW(&file, None, size, data.as_mut_ptr().cast()) }.ok()?;
-    // Windows answers with a place inside `data`, so it is read from there and never beyond.
-    let ask = |key: &str| {
-        let (mut at, mut size) = (std::ptr::null_mut(), 0);
-        let key = HSTRING::from(key);
-        // SAFETY: `data` is what Windows wrote above, and the rest outlives the call.
-        let found = unsafe { VerQueryValueW(data.as_ptr().cast(), &key, &mut at, &mut size) };
-        let from = (at as usize).checked_sub(data.as_ptr() as usize)?;
-        let rest = data.get(from..)?;
-        (found.as_bool() && size > 0).then_some((rest, size as usize))
-    };
-    let (bytes, size) = ask("\\VarFileInfo\\Translation")?;
-    let &[a, b, c, d, ..] = bytes.get(..size)? else {
-        return None;
-    };
-    let (tongue, signs) = (u16::from_le_bytes([a, b]), u16::from_le_bytes([c, d]));
-    // The size of a text counts its signs, which have two bytes each.
-    let (bytes, size) = ask(&format!(
-        "\\StringFileInfo\\{tongue:04x}{signs:04x}\\FileDescription"
-    ))?;
-    let wide = bytes.get(..size * 2)?.as_chunks::<2>().0;
-    let wide: Vec<_> = wide.iter().map(|c| u16::from_le_bytes(*c)).collect();
-    let text = String::from_utf16_lossy(&wide);
-    Some(text.trim_end_matches('\0').trim().to_string())
 }
 
 pub struct Card {
@@ -878,13 +760,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn names_are_for_people() {
-        assert_eq!(title("Microsoft® Word", "winword.exe"), "Microsoft Word");
-        assert_eq!(title("", "blender.exe"), "Blender");
-        assert_eq!(title("setup.exe", "setup.exe"), "Setup");
-    }
-
-    #[test]
     fn less_power_is_what_the_app_has_now() {
         let mut memory = Memory::default();
         let mut gentle = |id: u32, base| {
@@ -986,15 +861,5 @@ mod tests {
         assert_eq!(engine("other"), None);
         // An answer that breaks off is not read past its end.
         assert!(parse(&[0; 100], 100, 0).is_empty());
-    }
-
-    #[test]
-    fn programs_say_what_they_are_called() {
-        let root = std::env::var("SystemRoot").unwrap();
-        let name = description(&format!("{root}\\explorer.exe")).unwrap();
-        assert!(!name.is_empty() && !name.contains('\0'));
-        // A file without a name, and none at all.
-        assert_eq!(description(&format!("{root}\\win.ini")), None);
-        assert_eq!(description("nothing.exe"), None);
     }
 }

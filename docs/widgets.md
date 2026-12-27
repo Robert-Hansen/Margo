@@ -13,6 +13,7 @@ Search under **Add a widget**, below the screen, or pick a group. **All widgets*
 - [UniFi](#unifi)
 - [Controls](#controls)
 - [Time and productivity](#time-and-productivity)
+- [Your day](#your-day)
 - [Weather and air](#weather-and-air)
 - [Power price](#power-price)
 - [Online data](#online-data)
@@ -138,10 +139,39 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 - **Dates:** Calendar, Calendar events, Week strip, Countdown, Deadline, Progress
 - **Timers:** Focus timer, Timers & alarms, Chronograph
 - **Notes:** Checklist, Quick note, Clipboard history
+- **Programs:** [Your day](#your-day)
 
 **Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running. It cannot wake a sleeping computer, but tells you afterwards what you missed.
 
 **Clipboard history** is off until you turn it on. It keeps the last 20 texts in memory only and skips what password managers mark as private.
+
+## Your day
+
+<img src="pictures/your-day.png" alt="Four programs with their time today, and the day by hour as blocks in the colours of the programs" width="100%">
+
+How long each program was in front today, and when. Touch a program to light up only its blocks, and to see how long it was in front the day before. Touch it again to see all of them. The arrows lead to earlier days. After two minutes the widget shows the whole of today again. Smaller sizes show the list first and open a program in its place.
+
+It is off until you turn it on. Margo then keeps the name of the program in front and when that was, never the title of its window, an address or the name of a file. [What stays on your computer](settings-and-privacy.md#what-stays-on-your-computer) says more.
+
+| Setting | What it does | At first |
+| --- | --- | --- |
+| Away after | So long without a key or touch, nobody is there. The time since the last key then does not count | 5 minutes |
+| Keep times for | Older days are erased, also while the widget is turned off | 7 days |
+| Leave out programs | They are not counted, and the time they have is erased | None |
+| Erase all times | Erases every day | |
+
+**Good to know**
+
+- It counts while the widget is on any screen of the profile in use, also when another screen is shown or another widget stands in front of it in the same place. Otherwise the day would have holes. Margo looks at the front window once a second, together with the clock, and writes to the disk every five minutes at most. When no widget is turned on, it does not look at all.
+- A locked or sleeping computer does not count, and neither does the empty desktop.
+- Controllers do not count as keys or touch. Choose a longer time under **Away after** if you play with one or watch films. With **Never**, only locking and sleep stop it.
+- While you only read or watch, the last minutes appear once you touch something again.
+- Each minute on the right belongs to the program that had most of it. The times on the left are exact. Programs with less than a minute are not in the list.
+- A break is at least as long as **Away after**, or five minutes with **Never**.
+- The eight programs with the most time have a colour of their own, the others are grey.
+- A program appears under **Leave out programs** once it was counted.
+- Screens and profiles that come from a file always have it turned off, also those from your own backup.
+- The load of the graphics card and pictures a second are not shown. Reading them all day would keep the computer busy for this widget alone. [Game stats](#games-and-fitness) shows them for the game in front.
 
 ## Weather and air
 

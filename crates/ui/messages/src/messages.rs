@@ -9,9 +9,9 @@ pub use samples::*;
 
 use super::*;
 use controls::setting;
-use pen::Pen;
+use pen::{Pen, wrap_all};
 use rune_kit::Kit;
-use sheet::{Button, Front, Sheet, ago, dim, lasts};
+use sheet::{Button, Front, Press, Sheet, ago, dim, lasts};
 
 /// What the widget is made for, in pixels of the display. Smaller ones shrink a little.
 const BASE: [f32; 2] = [370., 300.];
@@ -61,53 +61,6 @@ pub fn watch(s: &Deck) {
     follow(&s.messages, wanted, shown && here)
 }
 
-type Press = Box<dyn Fn(&mut Deck)>;
-
-/// The widget while it cannot show anything, with all of the reason.
-fn page(
-    item: layout::Widget,
-    [w, h]: [f32; 2],
-    sheet: &Sheet,
-    [title, text]: [&str; 2],
-    button: Option<(&'static str, Press)>,
-) -> El {
-    let mut p = Pen::new(item, w, h, BASE, 1.4);
-    let inner = p.w - 16.;
-    let high = if button.is_some() { 84. } else { 0. };
-    let icon = if p.h > 330. { 74. } else { 0. };
-    // The text gets smaller until everything has its place.
-    let room = p.h - icon - 62. - high - 24.;
-    let at = |size: f32| (size, wrap(text, size * p.u, inner.min(720.) * p.u));
-    let whole = |size: f32, lines: usize| lines as f32 * size * LINE;
-    let mut sizes = [32., 29., 26., 24., 22.].into_iter().map(at);
-    let fits = sizes.find(|(size, lines)| whole(*size, lines.len()) <= room);
-    let (size, lines) = fits.unwrap_or_else(|| at(20.));
-    let body = whole(size, lines.len());
-    let mut y = ((p.h - icon - 62. - body - high - 24.) / 2.).max(0.);
-    if icon > 0. {
-        p.symbol([(p.w - 56.) / 2., y], 56., "chat", ink(0.92));
-        y += icon
-    }
-    p.middle([8., y, inner, 54.], title, 38., ink(1.));
-    y += 62.;
-    for (i, line) in lines.iter().enumerate() {
-        let area = [8., y + i as f32 * size * LINE, inner, size * LINE];
-        p.middle(area, line, size, dim())
-    }
-    if let Some((name, press)) = button {
-        let w = inner.min(320.);
-        let area = [(p.w - w) / 2., y + body + 24., w, high];
-        let b = Button {
-            glyph: "",
-            name,
-            fill: blue(),
-            key: "messages-on",
-        };
-        sheet.button(&mut p, area, &b, press)
-    }
-    p.done()
-}
-
 pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El {
     let id = item.id;
     let name = t!("widgets-messages");
@@ -116,7 +69,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     if !preview && (reach == Reach::Missing || reach == Reach::Refused || !enabled(s, id)) {
         drop(shared);
         let sheet = Sheet::new(s, id, false);
-        let page = |title, text, button| page(item, [w, h], &sheet, [title, text], button);
+        let page = |title, text, button| sheet.explain(item, [w, h], "chat", [title, text], button);
         if reach == Reach::Missing {
             return page(name, t!("messages-missing"), None);
         }
@@ -155,27 +108,6 @@ fn until(at: i64) -> String {
     let at = Local.timestamp_opt(at, 0).single();
     let time = at.map(|at| at.written("%H:%M")).unwrap_or_default();
     t!("messages-quiet-until", time = time)
-}
-
-/// The lines of a text, broken inside a word only where it is longer than a line.
-fn wrap(text: &str, size: f32, w: f32) -> Vec<String> {
-    let mut lines = Vec::new();
-    for part in text.lines().filter(|part| !part.trim().is_empty()) {
-        for line in pen::wrap(part, size, w, usize::MAX) {
-            let mut rest = line.as_str();
-            while pen::width(rest, size) > w {
-                let ends: Vec<_> = rest.char_indices().map(|(i, _)| i).skip(1).collect();
-                let fits = ends.partition_point(|&end| pen::width(&rest[..end], size) <= w);
-                let Some(&end) = ends.get(fits.max(1) - 1) else {
-                    break;
-                };
-                lines.push(rest[..end].to_owned());
-                rest = &rest[end..]
-            }
-            lines.push(rest.to_owned())
-        }
-    }
-    lines
 }
 
 impl View<'_> {
@@ -305,7 +237,7 @@ impl View<'_> {
     /// The whole text, as large as it fits.
     fn text(&self, p: &mut Pen, [top, bottom]: [f32; 2], id: u32, text: &str) {
         let (w, room) = (p.w - 16., bottom - top);
-        let at = |size: f32| (size, wrap(text, size * p.u, w * p.u));
+        let at = |size: f32| (size, wrap_all(text, size * p.u, w * p.u));
         let whole = |(size, lines): &(f32, Vec<String>)| lines.len() as f32 * size * LINE;
         // A short line in huge letters would look like a poster.
         let from = SIZES.partition_point(|size| *size > p.w / 11.);

@@ -71,6 +71,7 @@ pub fn activate(s: &mut Deck, i: usize) {
     next.links = s.links.clone();
     next.agents = s.agents.clone();
     next.messages = s.messages.clone();
+    next.day = s.day.clone();
     next.link_form = std::mem::take(&mut s.link_form);
     next.backup = std::mem::take(&mut s.backup);
     let undo = next.backup.undo.take().filter(|_| same);

@@ -69,6 +69,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::RSS,
             kinds::CHECKLIST,
             kinds::MESSAGES,
+            kinds::DAY,
         ],
     ),
     (
@@ -87,6 +88,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::PROGRESS,
             kinds::FOCUS,
             kinds::DEADLINE,
+            kinds::DAY,
         ],
     ),
     (

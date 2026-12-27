@@ -78,6 +78,9 @@ pub struct Deck {
     pub messages: messages::Shared,
     pub needs: needs::Needs,
     pub stacks: stacks::Stacks,
+    pub day: day::Shared,
+    /// The menu of programs in the settings of the day.
+    pub day_menu: rune_kit::ComboboxState,
     pub link_form: links::Form,
     pub scenes: scenes::State,
     /// The page of the first-start guide that is open.
@@ -258,6 +261,8 @@ fn load(profile: u64, used: bool) -> Deck {
         messages: Default::default(),
         needs: Default::default(),
         stacks: Default::default(),
+        day: Default::default(),
+        day_menu: Default::default(),
         link_form: Default::default(),
         scenes: scenes::State::load(),
         guide: None,

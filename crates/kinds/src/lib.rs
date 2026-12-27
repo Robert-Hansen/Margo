@@ -132,6 +132,7 @@ kinds! {
     MESSAGES = 119,
     LAG = 120,
     RACE = 121,
+    DAY = 122,
 }
 
 /// The widget with a name such as `now-playing`.
