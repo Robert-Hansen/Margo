@@ -52,3 +52,10 @@ if [[ -n $setup ]]; then
     cp -f target/release/margo-installer.exe target/Margo-Setup.exe
     echo "Built target/Margo-Setup.exe"
 fi
+
+# Where that library is missing the programs would not even start. .cargo/config.toml puts it in.
+if [[ $kind == release && -n $ending ]]; then
+    for file in "$folder/margo.exe" "$folder/margo-player.exe" ${setup:+target/Margo-Setup.exe}; do
+        ! grep -aqi "vcruntime140[_0-9]*\.dll" "$file" || fail "$file needs VCRUNTIME140.dll"
+    done
+fi

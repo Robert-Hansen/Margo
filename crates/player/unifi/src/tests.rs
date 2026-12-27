@@ -508,3 +508,18 @@ fn a_key_is_kept_only_when_the_app_says_so() {
     assert_eq!(hear(&told, "state"), "refused");
     assert!(KEPT.lock().unwrap().is_none());
 }
+
+/// Whatever is due must be taken from the list, or the worker would never rest again.
+#[test]
+fn a_light_without_cameras_on_screen_does_not_keep_it_awake() {
+    let (web, _all) = serve(answer);
+    let (tx, _rx) = channel();
+    let mut worker = Worker::new(tx, WAYS, Box::new(|_| {}));
+    worker.order(&json!({"op":"connect","host":web,"key":" good ","wants":{}}));
+    worker.work();
+    assert!(worker.ready);
+    worker.order(&json!({"op":"light","id":"lamp","on":true}));
+    assert!(worker.due.is_empty(), "{:?}", worker.due);
+    worker.order(&json!({"op":"light","id":"lamp","on":true,"wants":{"cameras":true}}));
+    assert!(worker.due.contains_key("cameras"));
+}

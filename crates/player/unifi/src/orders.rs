@@ -60,7 +60,10 @@ impl Worker {
             }
             "light" => {
                 api.light(id, m["on"] == true)?;
-                self.after("cameras", Duration::from_secs(1))
+                // Nobody would take it out of the list otherwise, and the worker would not rest.
+                if self.wants.cameras {
+                    self.after("cameras", Duration::from_secs(1))
+                }
             }
             _ => {}
         }

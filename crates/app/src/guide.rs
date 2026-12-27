@@ -15,13 +15,19 @@ pub fn begin(s: &mut Deck) {
     }
 }
 
+/// Whether the chosen display is another than the main one. There Margo would cover the desktop
+/// all of a sudden, and at every start. Whoever wants that turns it on in the Preferences.
+fn aside(s: &Deck) -> bool {
+    s.displays.get(s.selected).is_some_and(|d| !d.primary)
+}
+
 pub fn finish(s: &mut Deck) {
     s.guide = None;
     s.panel = 2 + s.page;
     s.access.tips |= 1;
     let _ = profiles::write(0, "tips.bin", &[s.access.tips]);
     save(s);
-    if !s.active && !s.displays.is_empty() {
+    if !s.active && aside(s) {
         s.setup.pending_output = None;
         start(s)
     }
@@ -312,6 +318,25 @@ mod tests {
         assert_eq!(themes::of(&rt.state, 0), READY[3].theme());
         tap(&mut rt, "guide-next");
         assert!(rt.state.guide.is_none() && rt.state.panel == 2);
+    }
+
+    #[test]
+    fn the_only_display_is_not_covered() {
+        let mut s = init();
+        s.displays.clear();
+        assert!(!aside(&s));
+        for (n, primary) in [true, false].into_iter().enumerate() {
+            s.displays.push(rune::Display {
+                id: None,
+                name: None,
+                position: (0, 0),
+                size: (1920, 1080),
+                primary,
+                scale: 1.,
+            });
+            s.selected = n;
+            assert_eq!(aside(&s), !primary);
+        }
     }
 
     #[test]

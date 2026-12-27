@@ -176,6 +176,7 @@ pub struct Window {
     pub process: u32,
     pub hung: bool,
     pub small: bool,
+    pub hidden: bool,
 }
 
 pub fn class(window: HWND) -> String {
@@ -194,6 +195,14 @@ pub fn owner(window: HWND) -> u32 {
 
 /// The windows that a person would call open.
 pub fn windows() -> Vec<Window> {
+    every_window()
+        .into_iter()
+        .filter(|w| !w.hidden || w.hung)
+        .collect()
+}
+
+/// Also those that Windows hides, such as the ones on another virtual desktop.
+fn every_window() -> Vec<Window> {
     unsafe extern "system" fn visit(window: HWND, p: LPARAM) -> BOOL {
         // SAFETY: `EnumWindows` below calls this at once with its own list, which nobody
         // else uses meanwhile.
@@ -244,8 +253,6 @@ pub unsafe fn window_of(window: HWND) -> Option<Window> {
         if kind == "Ghost" {
             window = ghost(window)?;
             hung = true;
-        } else if hidden != 0 && !hung {
-            return None;
         }
         if matches!(kind.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd") {
             return None;
@@ -260,6 +267,7 @@ pub unsafe fn window_of(window: HWND) -> Option<Window> {
             process,
             hung,
             small: IsIconic(window).as_bool(),
+            hidden: hidden != 0,
         })
     }
 }
@@ -724,10 +732,14 @@ pub fn moment(t: FILETIME) -> i64 {
     (i64::from(t.dwHighDateTime) << 32) | i64::from(t.dwLowDateTime)
 }
 
-/// Does something with each process of the app, unless Windows gave its number to another.
-pub fn each(app: &App, rights: PROCESS_ACCESS_RIGHTS, act: impl Fn(HANDLE) -> bool) -> bool {
+/// Does something with each of these processes, unless Windows gave its number to another.
+pub fn each(
+    ids: &[(u32, i64)],
+    rights: PROCESS_ACCESS_RIGHTS,
+    act: impl Fn(HANDLE) -> bool,
+) -> bool {
     let mut done = false;
-    for &(id, start) in &app.ids {
+    for &(id, start) in ids {
         // SAFETY: The handle is checked, lent to `act` and closed once.
         unsafe {
             let rights = rights | PROCESS_QUERY_LIMITED_INFORMATION;
@@ -770,19 +782,42 @@ pub fn front(app: &App) -> bool {
     }
 }
 
+/// The processes to end and the windows to ask, for an app that is to be closed.
+fn ending(app: &App, open: &[Window]) -> (Vec<(u32, i64)>, Vec<isize>) {
+    let own = |id: u32| open.iter().filter(move |w| w.process == id);
+    if app.state == State::Hung {
+        // Another program with the same file name may be fine and have unsaved work.
+        let mut stuck = app.ids.clone();
+        stuck.retain(|p| own(p.0).any(|w| w.hung));
+        if !stuck.is_empty() {
+            return (stuck, Vec::new());
+        }
+    }
+    let ask: Vec<_> = app
+        .ids
+        .iter()
+        .flat_map(|p| own(p.0))
+        .map(|w| w.handle)
+        .collect();
+    // Nobody saw a window, and there is none on another virtual desktop either.
+    if ask.is_empty() && app.windows.is_empty() {
+        return (app.ids.clone(), ask);
+    }
+    (Vec::new(), ask)
+}
+
 /// Asks an app to close, so that it can still ask about unsaved work. One that does not
 /// respond or has no window is ended.
 pub fn close(app: &App) -> bool {
     if app.mine {
         return false;
     }
-    if app.state == State::Hung || app.windows.is_empty() {
-        // SAFETY: `each` lends a handle that may end the process.
-        return each(app, PROCESS_TERMINATE, |p| unsafe {
-            TerminateProcess(p, 1).is_ok()
-        });
-    }
-    app.windows.iter().fold(false, |done, &window| {
+    let (end, ask) = ending(app, &every_window());
+    // SAFETY: `each` lends a handle that may end the process.
+    let ended = each(&end, PROCESS_TERMINATE, |p| unsafe {
+        TerminateProcess(p, 1).is_ok()
+    });
+    ask.iter().fold(ended, |done, &window| {
         let window = Some(handle(window));
         // SAFETY: Windows checks the window, and the message has no memory with it.
         done | unsafe { PostMessageW(window, WM_CLOSE, WPARAM(0), LPARAM(0)).is_ok() }
@@ -822,7 +857,7 @@ pub fn gentle(app: &App, on: bool) -> bool {
         NORMAL_PRIORITY_CLASS
     };
     // SAFETY: `each` lends a handle that may change the process. `power` goes with its size.
-    each(app, PROCESS_SET_INFORMATION, |p| unsafe {
+    each(&app.ids, PROCESS_SET_INFORMATION, |p| unsafe {
         let power = PROCESS_POWER_THROTTLING_STATE {
             Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
             ControlMask: flag,
@@ -865,6 +900,7 @@ mod tests {
                 process: id,
                 hung: false,
                 small: false,
+                hidden: false,
             };
             memory.next(vec![app.clone()], vec![window()], None);
             let look = memory.next(vec![app], vec![window()], None).unwrap();
@@ -875,6 +911,51 @@ mod tests {
         assert!(gentle(4_000_000_000, 6));
         // The app started again, with full power.
         assert!(!gentle(4_000_000_004, 8));
+    }
+
+    #[test]
+    fn only_what_is_stuck_or_has_no_window_is_ended() {
+        let window = |process: u32, hung, hidden| Window {
+            handle: process as isize * 10,
+            process,
+            hung,
+            small: false,
+            hidden,
+        };
+        // Two programs with the same file name.
+        let all: Vec<_> = [4_000_000_000, 4_000_000_004]
+            .map(|id| Process {
+                id,
+                name: "margo-test.exe".into(),
+                start: id.into(),
+                ..Default::default()
+            })
+            .into();
+        let [a, b] = [all[0].id, all[1].id];
+        let mut memory = Memory::default();
+        let mut app = |hung| {
+            let windows = || vec![window(a, hung, false), window(b, false, false)];
+            memory.next(all.clone(), windows(), None);
+            let look = memory.next(all.clone(), windows(), None).unwrap();
+            look.apps[0].clone()
+        };
+        let both = [window(a, true, false), window(b, false, false)];
+        let handles = vec![a as isize * 10, b as isize * 10];
+        // The healthy one goes on.
+        assert_eq!(ending(&app(true), &both), (vec![(a, a.into())], vec![]));
+        // It answers again, or stopped only after somebody looked.
+        let well = [window(a, false, false), window(b, false, false)];
+        assert_eq!(ending(&app(true), &well), (vec![], handles.clone()));
+        assert_eq!(ending(&app(false), &both), (vec![], handles));
+        // Its windows are on another virtual desktop.
+        let mut away = app(false);
+        away.state = State::Background;
+        away.windows.clear();
+        let hidden = [window(a, false, true)];
+        assert_eq!(ending(&away, &hidden), (vec![], vec![a as isize * 10]));
+        assert_eq!(ending(&away, &[]), (away.ids.clone(), vec![]));
+        // The windows closed meanwhile, so there is nothing left to do.
+        assert_eq!(ending(&app(false), &[]), (vec![], vec![]));
     }
 
     #[test]

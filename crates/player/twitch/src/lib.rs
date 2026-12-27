@@ -112,6 +112,9 @@ struct Worker {
     /// The next planned stream of channels that are not live.
     plans: HashMap<String, (Instant, Value)>,
     follows: u64,
+    /// When they were counted. Not in `due`, where only what is always taken may wait: anything
+    /// that stays there would keep the worker awake.
+    counted: Option<Instant>,
     /// The channels whose pictures were loaded.
     faces: HashSet<String>,
 }
@@ -143,6 +146,7 @@ impl Worker {
             known: HashMap::new(),
             plans: HashMap::new(),
             follows: 0,
+            counted: None,
             faces: HashSet::new(),
         }
     }
@@ -349,7 +353,8 @@ impl Worker {
                 self.feed = Feed::default();
                 self.known.clear();
                 self.plans.clear();
-                self.follows = 0
+                self.follows = 0;
+                self.counted = None
             }
             "wants" => {}
             _ if self.me.is_some() => {

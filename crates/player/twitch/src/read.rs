@@ -104,12 +104,13 @@ impl Worker {
     }
 
     fn read_live(&mut self, me: &str) -> Result<(), Why> {
-        if self.follows == 0 || self.is_due("follows") {
+        let fresh = self.counted.is_some_and(|at| at.elapsed() < SELDOM);
+        if self.follows == 0 || !fresh {
             let query = [("user_id", me), ("first", "1")];
             if let Some(v) = self.ask("channels/followed", &query)? {
                 self.follows = v["total"].as_u64().unwrap_or(0)
             }
-            self.after("follows", SELDOM)
+            self.counted = Some(Instant::now())
         }
         let Some(v) = self.ask("streams/followed", &[("user_id", me)])? else {
             return Ok(());

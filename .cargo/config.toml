@@ -1,8 +1,13 @@
 # rust-lld comes with Rust and links much faster than link.exe. Some dependencies leave out
 # their debug files, and without the flag it would warn about each of them.
+# `crt-static` puts the C runtime into the programs. Not every Windows has VCRUNTIME140.dll, and
+# without it not even the installer would open.
 [target.x86_64-pc-windows-msvc]
 linker = "rust-lld"
-rustflags = ["-C", "link-arg=/ignore:4099"]
+rustflags = ["-C", "link-arg=/ignore:4099", "-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
 
 [alias]
 # Tests of all crates. A word behind it picks some: `cargo t lyrics`.

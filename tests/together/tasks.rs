@@ -34,9 +34,9 @@ fn a_row_opens_the_app_and_back_again() {
     tap(&mut rt, &format!("tasks-row-blender-{n}"));
     assert_eq!(choice(n).app.as_deref(), Some("blender"));
     rt.frame(0.016);
-    assert!(rt.find(&format!("tasks-close-{n}")).is_some());
+    assert!(rt.find(&format!("tasks-close-blender-{n}")).is_some());
     // A short tap only tells what to do.
-    tap(&mut rt, &format!("tasks-close-{n}"));
+    tap(&mut rt, &format!("tasks-close-blender-{n}"));
     assert_eq!(choice(n).note.unwrap().1, "Keep holding to close it");
     tap(&mut rt, &format!("tasks-back-{n}"));
     assert_eq!(choice(n).app, None);
@@ -97,10 +97,10 @@ fn an_app_that_hangs_can_wait() {
     }
     let mut rt = screen(HELP, 8, 7);
     let n = id(&rt);
-    assert!(rt.find(&format!("tasks-close-{n}")).is_some());
+    assert!(rt.find(&format!("tasks-close-edge-{n}")).is_some());
     tap(&mut rt, &format!("tasks-wait-{n}"));
     rt.frame(0.016);
-    assert!(rt.find(&format!("tasks-close-{n}")).is_none());
+    assert!(rt.find(&format!("tasks-close-edge-{n}")).is_none());
     WAITING.lock().unwrap().clear();
 }
 
@@ -108,10 +108,14 @@ fn an_app_that_hangs_can_wait() {
 fn a_viewer_cannot_close_apps() {
     let mut rt = screen(DETAILS, 24, 8);
     let n = id(&rt);
-    assert!(rt.find(&format!("tasks-close-{n}")).is_some());
+    assert!(rt.find(&format!("tasks-close-blender-{n}")).is_some());
+    // Holding acts on what is there at the end, so another app has another button.
+    tap(&mut rt, &format!("tasks-row-chrome-{n}"));
+    assert!(rt.find(&format!("tasks-close-blender-{n}")).is_none());
+    assert!(rt.find(&format!("tasks-close-chrome-{n}")).is_some());
     rt.update(|s, _| s.access.viewer = true);
     rt.frame(0.016);
-    assert!(rt.find(&format!("tasks-close-{n}")).is_none());
+    assert!(rt.find(&format!("tasks-close-chrome-{n}")).is_none());
 }
 
 /// Two of the same widget that share an id also share their choices and move each other's parts.
