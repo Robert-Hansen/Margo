@@ -141,7 +141,7 @@ impl Api {
         let mut all = Vec::new();
         for _ in 0..PAGES {
             let mut v = self.site(&format!("{path}?limit={PAGE}&offset={}", all.len()))?;
-            let Value::Array(page) = v["data"].take() else {
+            let Some(Value::Array(page)) = v.get_mut("data").map(Value::take) else {
                 return Err(Why::Not);
             };
             let last = page.is_empty();
@@ -167,8 +167,8 @@ impl Api {
             Why::Refused => Why::Not,
             why => why,
         })?;
-        match v["data"].take() {
-            Value::Array(all) => Ok(all),
+        match v.get_mut("data").map(Value::take) {
+            Some(Value::Array(all)) => Ok(all),
             _ => Err(Why::Not),
         }
     }

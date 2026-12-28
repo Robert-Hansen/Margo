@@ -214,8 +214,10 @@ impl Scene {
 /// The lines of a file. The first two had no words for what they wait for.
 pub fn read(mut file: Value) -> Option<Vec<Scene>> {
     for (i, scene) in file.as_array_mut()?.iter_mut().enumerate() {
-        if i == 1 && scene.get("when").is_none() {
-            scene["when"] = "Call".into()
+        if i == 1
+            && let Some(line) = scene.as_object_mut()
+        {
+            line.entry("when").or_insert("Call".into());
         }
     }
     serde_json::from_value(file).ok()
@@ -477,6 +479,7 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn lasts(when: When, facts: &Facts) -> Option<bool> {
         when.lasts(false, facts)
@@ -535,6 +538,17 @@ mod tests {
         // Without another profile, a line from an older file belongs to this one.
         assert!(s.screens_moved(9, true, gone));
         assert_eq!(screens(&s), [None, Some(1), Some(2), Some(1)]);
+    }
+
+    #[test]
+    fn a_damaged_file_has_no_lines() {
+        for file in [json!([{}, 5]), json!([1, "x"]), json!(3)] {
+            assert_eq!(read(file.clone()), None, "{file}");
+            assert_eq!(received(file), None);
+        }
+        assert_eq!(read(json!([{}, {}])).unwrap()[1].when, When::Call);
+        // Nothing instead of a line is nothing to go by either.
+        assert_eq!(read(json!([{}, null])), None);
     }
 
     #[test]

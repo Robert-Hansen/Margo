@@ -2,7 +2,7 @@
 use super::*;
 use backup::{Backup, Before, FILES, File, Opened, Undo, Way};
 use profiles::{Book, Profile, Rule};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -593,9 +593,9 @@ pub fn prepare(s: &mut Deck, file: &File, settings: &Path) -> io::Result<()> {
 fn exchange(s: &Deck, file: &File) -> io::Result<()> {
     let write = |name: &str, data: Value| profiles::write(0, name, data.to_string().as_bytes());
     // The new screens are not shown before somebody turns the overlay on.
-    if let Some(mut overlay) = profiles::json::<Value>(0, output::FILE) {
-        overlay["enabled"] = json!(false);
-        write(output::FILE, overlay)?
+    if let Some(mut overlay) = profiles::json::<Map<String, Value>>(0, output::FILE) {
+        overlay.insert("enabled".into(), json!(false));
+        write(output::FILE, overlay.into())?
     }
     if file.old {
         empty(s.profile)?;

@@ -163,7 +163,7 @@ fn without(all: &mut Map<String, Value>) {
         };
         let before = groups.len();
         groups.retain_mut(|group| {
-            let Some(hooks) = group["hooks"].as_array_mut() else {
+            let Some(hooks) = group.get_mut("hooks").and_then(Value::as_array_mut) else {
                 return true;
             };
             let count = hooks.len();
@@ -307,6 +307,14 @@ mod tests {
 
     fn object(v: Value) -> Map<String, Value> {
         v.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn odd_groups_stay_as_they_are() {
+        let odd = object(json!({"hooks":{"Stop":[5, "x", {"hooks":7}]}}));
+        let mut all = odd.clone();
+        without(&mut all);
+        assert_eq!(all, odd);
     }
 
     fn theirs() -> Map<String, Value> {
