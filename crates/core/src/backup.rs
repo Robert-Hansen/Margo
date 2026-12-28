@@ -379,7 +379,7 @@ pub fn shown(content: &Backup) -> Deck {
     let mut s = glance(u64::MAX);
     s.layouts = content.layouts.clone();
     s.names = content.names.clone();
-    s.sidebar = screens::Sidebar::new(content.titles.clone());
+    s.sidebar.renew(content.titles.clone());
     s.looks = themes::from_list(&content.looks, &s.names);
     s.theme = content.theme;
     s.custom.rgb = content.custom;

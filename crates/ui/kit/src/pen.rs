@@ -1,6 +1,11 @@
 //! Draws widgets in pixels of the display, with text that fits and colours that can be read.
 use super::*;
 
+/// How small a line gets, as a part of its size, before it takes two lines.
+const SMALL: f32 = 0.78;
+/// And how small when there is no room for them, before the end of it fades out.
+const LEAST: f32 = 0.45;
+
 #[derive(Clone, Copy)]
 pub enum Side {
     Left,
@@ -114,20 +119,27 @@ impl Pen {
         wrap(text, size * self.u, w * self.u, most)
     }
 
+    /// The size at which all of a line has room, if that is not less than this part of `size`.
+    fn whole(&self, text: &str, size: f32, w: f32, least: f32) -> Option<f32> {
+        let wide = self.width(text, size);
+        if wide <= w {
+            return Some(size);
+        }
+        if wide * least > w {
+            return None;
+        }
+        let size = size * (w / wide) * 0.985;
+        // Smaller letters may be relatively wider.
+        Some(size * (w / self.width(text, size)).min(1.))
+    }
+
     pub fn sized(&mut self, area: [f32; 4], text: &str, size: f32, c: Color, side: Side) {
         let [x, y, w, h] = area;
         if w <= 1. || text.is_empty() {
             return;
         }
-        let small = size * 0.78;
-        let wide = self.width(text, size);
-        if wide <= w {
-            return self.place(area, side, label(text, size * self.u, c));
-        }
-        if wide * 0.78 <= w {
-            let size = size * (w / wide) * 0.985;
-            // Smaller letters may be relatively wider.
-            let size = size * (w / self.width(text, size)).min(1.);
+        let small = size * SMALL;
+        if let Some(size) = self.whole(text, size, w, SMALL) {
             return self.place(area, side, label(text, size * self.u, c));
         }
         // Then it takes two lines, where there is room for them.
@@ -144,6 +156,10 @@ impl Pen {
                 self.place(area, side, label(text, small * self.u, c))
             }
             return;
+        }
+        // Smaller still is better than cut off. Only long names from elsewhere fade out.
+        if let Some(size) = self.whole(text, size, w, LEAST) {
+            return self.place(area, side, label(text, size * self.u, c));
         }
         let text = label(text, small * self.u, c)
             .max_w(w * self.u)
@@ -345,6 +361,22 @@ mod tests {
         assert!(size < 30.);
         let lines = wrap(text, size * 0.86, 280., 2);
         assert!(lines.iter().all(|l| width(l, size * 0.86) <= 280.));
+    }
+
+    #[test]
+    fn only_long_names_are_cut_off() {
+        let pen = Pen {
+            u: 1.,
+            w: 1.,
+            h: 1.,
+            el: el(),
+        };
+        let text = "Another program listens";
+        let wide = width(text, 30.);
+        assert_eq!(pen.whole(text, 30., wide, LEAST), Some(30.));
+        let size = pen.whole(text, 30., wide * 0.5, LEAST).unwrap();
+        assert!(size > 13. && width(text, size) <= wide * 0.5, "{size}");
+        assert_eq!(pen.whole(text, 30., wide * 0.4, LEAST), None);
     }
 
     #[test]

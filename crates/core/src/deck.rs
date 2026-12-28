@@ -106,7 +106,6 @@ pub struct Deck {
     pub active: bool,
     pub output: Option<rune::OverlayHandle<Deck>>,
     pub controller: Option<rune::AppHandle<Deck>>,
-    pub pick: Option<usize>,
     pub sys: System,
     pub last: Instant,
     pub history: [f32; 24],
@@ -286,7 +285,6 @@ fn load(profile: u64, used: bool) -> Deck {
         output: None,
         controller: None,
         quick: Default::default(),
-        pick: Some(0),
         sys,
         last: Instant::now(),
         history,
@@ -594,7 +592,6 @@ pub fn select_page(s: &mut Deck, p: usize) {
         sensor.close();
     }
     s.page = p;
-    s.pick = Some(4 * p);
     layout::select(s, 0);
     startup::refresh_menu(s);
     if s.active {

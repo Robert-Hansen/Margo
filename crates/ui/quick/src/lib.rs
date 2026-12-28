@@ -189,20 +189,26 @@ fn pressable(part: El, key: impl Into<String>, name: &str) -> El {
         .label(name.to_owned())
 }
 
+/// How high the list of screens is.
+const LIST: f32 = 200.;
+
 /// Two screens beside each other. More than four scroll.
 fn screens(s: &Deck, u: f32) -> El {
     let w = 2. * TILE + 10.;
     let mut rows = col()
         .w(w * u)
-        .h(200. * u)
+        .h(LIST * u)
         .gap(10. * u)
         .key("quick-screens")
-        .scroll(rune::ScrollSpec::default());
+        .scroll(rune::ScrollSpec::default())
+        .on_scroll_offset_state(|s: &mut Deck, pos, _| s.quick.offset = pos.offset[1]);
     let all: Vec<usize> = (0..s.layouts.len()).collect();
-    for pair in all.chunks(2) {
+    for (n, pair) in all.chunks(2).enumerate() {
+        let high = 105. * u;
+        let seen = screens::near(n as f32 * high, high, s.quick.offset, LIST * u);
         let mut line = row().gap(10. * u);
         for &i in pair {
-            line = line.child(tile(s, i, u))
+            line = line.child(tile(s, i, u, seen))
         }
         rows = rows.child(line)
     }
@@ -217,7 +223,8 @@ fn screens(s: &Deck, u: f32) -> El {
     col().w(w * u).gap(10. * u).child(head).child(rows)
 }
 
-fn tile(s: &Deck, i: usize, u: f32) -> El {
+/// `seen` is off for a screen that is scrolled out of view.
+fn tile(s: &Deck, i: usize, u: f32, seen: bool) -> El {
     let here = i == s.page;
     let name = display_name(s, i);
     let (w, h) = ((TILE - 16.) * u, 59. * u);
@@ -234,7 +241,7 @@ fn tile(s: &Deck, i: usize, u: f32) -> El {
         .child(
             el().size(w, h)
                 .clip_rounded(8. * u)
-                .child(layout::thumbnail(s, i, w, h, "quick")),
+                .children(seen.then(|| layout::thumbnail(s, i, w, h, "quick"))),
         )
         .child(fitted(&name, 14. * u, w, ink(1.)))
         .on_press(move |s: &mut Deck| {

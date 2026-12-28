@@ -649,6 +649,15 @@ pub struct Editor {
 }
 
 impl Editor {
+    /// Starts again for other screens. The place of the screen in the window is only told when it
+    /// changes, so it stays.
+    pub fn renew(&mut self) {
+        *self = Self {
+            bounds: self.bounds,
+            ..Self::default()
+        }
+    }
+
     pub fn live_preview(&self) -> Option<MovePreview> {
         let m = self.moving.as_ref()?;
         let [left, top, w, h] = self.bounds;

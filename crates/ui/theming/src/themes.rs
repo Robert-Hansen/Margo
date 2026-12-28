@@ -20,6 +20,7 @@ pub fn begin(s: &mut Deck) {
     s.theming = Draft {
         pick: s.looks.get(&id).copied(),
         ticks: BTreeSet::from([id]),
+        offset: s.theming.offset,
     }
 }
 
@@ -162,6 +163,7 @@ pub fn page(s: &Deck, w: f32, h: f32, k: &Kit) -> El {
     }
     let mut list = col().w(side).gap(8.);
     for p in 0..s.layouts.len() {
+        let seen = screens::near(p as f32 * 68., 68., s.theming.offset, h);
         let id = s.names[p];
         let on = s.theming.ticks.contains(&id);
         let name = display_name(s, p);
@@ -180,7 +182,7 @@ pub fn page(s: &Deck, w: f32, h: f32, k: &Kit) -> El {
                 .child(
                     el().size(118., 33.)
                         .clip_rounded(5.)
-                        .child(screen_picture(s, p, 118., 33.)),
+                        .children(seen.then(|| screen_picture(s, p, 118., 33.))),
                 )
                 .child(
                     col()
@@ -219,7 +221,8 @@ pub fn page(s: &Deck, w: f32, h: f32, k: &Kit) -> El {
             list.mt(8.)
                 .shrink()
                 .min_h(0.)
-                .scroll(rune::ScrollSpec::default()),
+                .scroll(rune::ScrollSpec::default())
+                .on_scroll_offset_state(|s: &mut Deck, pos, _| s.theming.offset = pos.offset[1]),
         );
     if s.layouts.len() > 1 {
         chooser = chooser.child(

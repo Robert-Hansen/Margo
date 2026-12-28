@@ -255,15 +255,6 @@ pub fn need(s: &Deck) -> Option<Need> {
     Some(need.main("scene-dismiss", t!("prefs-dismiss"), close))
 }
 
-fn save(s: &mut Deck) -> bool {
-    let bytes = serde_json::to_vec(&s.scenes.scenes).unwrap();
-    let saved = !profiles::stored() || profiles::write(0, FILE, &bytes).is_ok();
-    if !saved {
-        s.status = t!("scenes-not-saved").into()
-    }
-    saved
-}
-
 pub fn change(s: &mut Deck, i: usize, edit: impl Fn(&mut Scene)) {
     let v = &mut s.scenes.scenes[i];
     let when = v.when.clone();
@@ -271,7 +262,7 @@ pub fn change(s: &mut Deck, i: usize, edit: impl Fn(&mut Scene)) {
     if v.when != when {
         s.scenes.restart(i)
     }
-    save(s);
+    keep(s);
 }
 
 /// Adds a line at the end of the list, and opens it.
@@ -288,12 +279,12 @@ pub fn add(s: &mut Deck) {
         ..Scene::default()
     });
     s.scenes.now.push(Now::default());
-    if save(s) && profiles::commit(s, book) {
+    if keep(s) && profiles::commit(s, book) {
         s.scenes.open = Some(i);
         access::audit(s, "add automation", i + 1)
     } else {
         s.scenes.remove(i);
-        save(s);
+        keep(s);
     }
 }
 
@@ -302,7 +293,7 @@ pub fn remove(s: &mut Deck, i: usize) {
     book.drop_event(i);
     if profiles::commit(s, book) {
         s.scenes.remove(i);
-        save(s);
+        keep(s);
         settle(s);
         access::audit(s, "remove automation", i + 1)
     }
