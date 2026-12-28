@@ -8,4 +8,4 @@ mod values;
 pub use kept::{Kept, Look, address};
 pub use secret::split;
 pub use state::{Fault, Point, Shared, State, watch};
-pub use values::{Row, number, rows, text, written};
+pub use values::{Row, number, plain, rows, text, written};

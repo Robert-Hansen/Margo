@@ -69,7 +69,7 @@ Check that Vulkan works with `vulkaninfo --summary`. On Ubuntu, `mesa-vulkan-dri
 <details>
 <summary>Touchpad and keyboard do nothing</summary>
 
-Install `xdotool` on X11. On Wayland install `ydotool` and start its service.
+Install `xdotool` on X11. On Wayland install `ydotool` 1.0 or newer and start its service.
 
 </details>
 

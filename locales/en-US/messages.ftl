@@ -13,6 +13,8 @@ messages-missing = Margo can only read messages on Windows.
 messages-new = { $count } new
 messages-quiet-until = Quiet until { $time }
 messages-none = No messages
+messages-lost = Cannot read messages
+messages-lost-help = Margo keeps trying.
 messages-none-help = New ones appear here.
 
 ## One message

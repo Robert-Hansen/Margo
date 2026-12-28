@@ -104,14 +104,18 @@ fn asked(all: &Receiver<Asked>, what: &str) -> Asked {
 static KEPT: Mutex<Option<String>> = Mutex::new(None);
 
 const KEEPS: Store = Store {
-    load: || KEPT.lock().unwrap().clone(),
+    load: || Ok(KEPT.lock().unwrap().clone()),
     save: |text| *KEPT.lock().unwrap() = Some(text.into()),
     clear: || *KEPT.lock().unwrap() = None,
 };
 
 /// Somebody who signed in before.
 const KNOWN: Store = Store {
-    load: || Some(json!({"access":"a","refresh":"b","until":api::now() + 9_000}).to_string()),
+    load: || {
+        Ok(Some(
+            json!({"access":"a","refresh":"b","until":api::now() + 9_000}).to_string(),
+        ))
+    },
     save: |_| {},
     clear: || {},
 };
@@ -205,6 +209,64 @@ fn no_network_is_tried_again() {
     let (door, told) = work(places("http://127.0.0.1:1/", "ws://127.0.0.1:1/"), KNOWN);
     door.send(json!({"op":"open","app":"x"}));
     assert_eq!(hear(&told, "state"), "lost");
+    // A button says that nothing happens.
+    door.send(json!({"op":"clip"}));
+    assert_eq!(hear(&told, "note"), "Twitch does not answer");
+}
+
+#[test]
+fn a_twitch_that_was_given_up_is_still_looked_for() {
+    let (tx, _rx) = channel();
+    let (out, told) = channel();
+    let nowhere = places("http://127.0.0.1:1/", "ws://127.0.0.1:1/");
+    let tell = Box::new(move |v| {
+        let _ = out.send(v);
+    });
+    let mut worker = Worker::new(tx, nowhere, KNOWN, tell);
+    worker.tries = Tries::new(&[]);
+    worker.order(&json!({"op":"open","app":"x"}));
+    worker.tries = Tries::new(&[]);
+    worker.work();
+    assert_eq!(hear(&told, "state"), "stopped");
+    assert!(worker.on && worker.due.contains_key("enter"));
+}
+
+#[test]
+fn a_store_that_does_not_open_is_no_missing_sign_in() {
+    static OPENS: Mutex<bool> = Mutex::new(false);
+    let store = Store {
+        load: || {
+            let opens = *OPENS.lock().unwrap();
+            if opens { (KNOWN.load)() } else { Err(()) }
+        },
+        ..KNOWN
+    };
+    let (web, _all) = serve(answer);
+    let (door, told) = work(places(&web, "ws://127.0.0.1:1/"), store);
+    door.send(json!({"op":"open","app":"x"}));
+    assert_eq!(hear(&told, "state"), "locked");
+    *OPENS.lock().unwrap() = true;
+    door.send(json!({"op":"open"}));
+    assert_eq!(hear(&told, "state"), "ready");
+}
+
+#[test]
+fn a_refusal_does_not_mean_that_a_channel_is_missing() {
+    let (web, _all) = serve(|what| match what {
+        "GET /users?login=nova" | "GET /channels/ads?broadcaster_id=1" => (429, json!({})),
+        _ => answer(what),
+    });
+    let (tx, _rx) = channel();
+    let mut worker = Worker::new(
+        tx,
+        places(&web, "ws://127.0.0.1:1/"),
+        KNOWN,
+        Box::new(|_| {}),
+    );
+    worker.order(&json!({"op":"open","app":"x","wants":{"ones":["nova"],"ads":true}}));
+    worker.work();
+    assert!(!worker.known.is_empty() && !worker.known.contains_key("nova"));
+    assert_eq!(worker.feed.ads["unknown"], true);
 }
 
 fn message(kind: &str, session: &Value) -> Value {

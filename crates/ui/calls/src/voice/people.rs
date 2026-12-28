@@ -147,6 +147,16 @@ pub fn obstacle(m: &State, w: f32, h: f32, u: f32) -> Option<El> {
     Some(page)
 }
 
+/// A list in its place. A finger scrolls to what does not fit.
+pub fn scrolled(key: &str, list: El, [w, h]: [f32; 2], whole: f32) -> El {
+    let place = col().key(key.to_owned()).size(w, h.max(0.));
+    if whole <= h + 1. {
+        return place.child(list);
+    }
+    let place = place.scroll(rune::ScrollSpec::default());
+    place.scroll_edge_fade(24.).child(list)
+}
+
 pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
     if !preview && let Some(rest) = connections::rest(s, KIND) {
         let words = ["discord", "Discord", t!("calls-connect-help")];
@@ -195,11 +205,12 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
             note.unwrap_or(t!("calls-tap-to-choose")),
             ink(0.92),
         );
-        let space = tall - 46. * u;
+        let space = tall - 46. * u - gap;
         let across = ((inner + gap) / (230. * u)).floor().clamp(1., 4.) as usize;
-        let down = (space / (TOUCH * u + gap)).floor().max(1.) as usize;
         let wide = (inner - gap * (across - 1) as f32) / across as f32;
-        let mut list = col().gap(gap);
+        let rows = m.favorites.len().max(1).div_ceil(across);
+        let whole = rows as f32 * (TOUCH * u + gap) - gap;
+        let mut list = col().size(inner, whole).gap(gap);
         if m.favorites.is_empty() {
             list = list.child(button(
                 "heart",
@@ -210,7 +221,7 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
                 State::show,
             ))
         }
-        for line in m.favorites[..m.favorites.len().min(across * down)].chunks(across) {
+        for line in m.favorites.chunks(across) {
             let mut r = row().gap(gap);
             for c in line {
                 let id = c.id.clone();
@@ -224,7 +235,12 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
         return col()
             .size(w, h)
             .center()
-            .child(body.child(head).child(list));
+            .child(body.child(head).child(scrolled(
+                "voice-favorites",
+                list,
+                [inner, space],
+                whole,
+            )));
     };
     if let Some(p) = m.chosen() {
         return col()
@@ -241,40 +257,21 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
     );
     let space = tall - (46. + TOUCH) * u - 2. * gap;
     let across = (inner / (80. * u)).floor().max(1.) as usize;
-    let down = ((space + 1.) / (88. * u)).floor().max(1.) as usize;
     let cell = inner / across as f32;
-    let fits = across * down;
-    let all = &call.people;
-    // The last place counts the people who do not fit.
-    let shown = if all.len() > fits {
-        fits - 1
-    } else {
-        all.len()
-    };
-    let mut cells: Vec<El> = all[..shown]
-        .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let face = person(m, p, cell, u);
-            if Some(&p.id) == m.me.as_ref() {
-                return face;
-            }
-            let id = p.id.clone();
-            gesture(face.radius(14. * u), u, move |s| {
-                s.voice.person = Some(id.clone())
-            })
-            .key(format!("voice-person-{i}"))
+    let whole = call.people.len().div_ceil(across) as f32 * 88. * u;
+    let cells = call.people.iter().enumerate().map(|(i, p)| {
+        let face = person(m, p, cell, u);
+        if Some(&p.id) == m.me.as_ref() {
+            return face;
+        }
+        let id = p.id.clone();
+        gesture(face.radius(14. * u), u, move |s| {
+            s.voice.person = Some(id.clone())
         })
-        .collect();
-    if shown < all.len() {
-        cells.push(el().size(cell, 88. * u).center().child(label(
-            format!("+{}", all.len() - shown),
-            25. * u,
-            ink(0.9),
-        )))
-    }
-    let mut people = col().size(inner, space).center();
-    let mut cells = cells.into_iter().peekable();
+        .key(format!("voice-person-{i}"))
+    });
+    let mut people = col().size(inner, whole.max(space)).center();
+    let mut cells = cells.peekable();
     while cells.peek().is_some() {
         let mut r = row();
         for cell in cells.by_ref().take(across) {
@@ -282,6 +279,7 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
         }
         people = people.child(r)
     }
+    let people = scrolled("voice-people", people, [inner, space], whole);
     let third = (inner - 2. * gap) / 3.;
     let muted = m.mute || m.deaf;
     let state = |on| if on { red() } else { ink(0.32) };

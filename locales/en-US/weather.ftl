@@ -4,7 +4,6 @@
 
 weather-air-index = { $city } · EU AQI
 weather-particles = PM2.5  { $pm }    PM10  { $coarse }
-weather-no-air = Air quality unavailable
 
 ## Menu and settings of a widget
 
@@ -14,12 +13,14 @@ weather-clear = Clear
 
 ## Weather
 
-weather-no-daylight = Daylight unavailable
 weather-sunrise-title = SUNRISE
 weather-sunset-at = Sunset  { $time }
 weather-sunset-title = SUNSET
 weather-sunrise-at = Sunrise  { $time }
 weather-choose-city = Choose a weather city
+weather-silent = No answer from the weather service
+# In the place of the city, when the weather is an old one.
+weather-from = From { $time }
 weather-partly-cloudy = Partly cloudy
 weather-overcast = Overcast
 weather-fog = Fog
@@ -56,13 +57,8 @@ weather-unit-kmh = km/h
 weather-search-city = Search for a city
 weather-city-not-saved = Could not save city
 
-## Load, drives and network
-
-weather-no-forecast = Forecast unavailable
-
 ## Weather and uptime
 
-weather-unavailable = Weather unavailable
 weather-wind-in = { $city } · Wind
 
 ## Rain in the next two hours

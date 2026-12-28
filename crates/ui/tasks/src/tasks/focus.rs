@@ -146,7 +146,7 @@ impl View<'_> {
         let mut x = 20.;
         if back {
             let face = p
-                .area(12., 6., TOUCH, 62.)
+                .area(12., 3., TOUCH, TOUCH)
                 .center()
                 .child(icons::symbol("left", 28. * p.u, ink(1.)))
                 .label(t!("tasks-keep"));

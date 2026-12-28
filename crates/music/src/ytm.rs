@@ -15,6 +15,7 @@ pub mod sound;
 pub mod stats;
 pub mod touch;
 mod travel;
+mod unanswered;
 pub mod undo;
 
 pub use discord::APP_ID as DISCORD_APP;
@@ -159,6 +160,9 @@ pub struct State {
     pub verse: bool,
     /// The last request for similar songs, and the song it was for.
     pub similar: Option<(u64, String)>,
+    /// Similar songs and lyrics that nobody answered about.
+    pub unlike: unanswered::Unanswered,
+    pub unsung: unanswered::Unanswered,
     pub more_count: u64,
     pub alike: alike::Alike,
     pub calm: calm::Calm,
@@ -216,6 +220,9 @@ pub struct State {
     pub mood: String,
     pub hue: Option<Color>,
     pub engine: Option<Engine>,
+    /// When the player was last started, and how often it was since it last stayed.
+    pub started: Option<Instant>,
+    pub launches: u8,
     pub query: rune::TextEdit,
     pub finder: search::Finder,
     /// Music that played during a crash may go on by itself, once.
@@ -293,14 +300,19 @@ impl State {
     }
 
     pub fn prepare(&mut self) {
-        if self.initialized {
+        // One that stops at once must not be started again and again.
+        const PAUSE: Duration = Duration::from_secs(10);
+        if self.initialized || self.started.is_some_and(|at| at.elapsed() < PAUSE) {
             return;
         }
         self.initialized = true;
-        if !cfg!(any(test, feature = "testing")) && !shows::on() && self.engine.is_none() {
+        if self.absent() {
+            self.started = Some(Instant::now());
+            self.launches += 1;
             match Engine::start() {
                 Ok(e) => {
                     self.engine = Some(e);
+                    self.notice.clear();
                     if local_audio() {
                         self.category = Category::Playback;
                     }
@@ -318,6 +330,31 @@ impl State {
                 }
             }
         }
+    }
+
+    /// Whether the player should run and does not.
+    pub fn absent(&self) -> bool {
+        !cfg!(any(test, feature = "testing")) && !shows::on() && self.engine.is_none()
+    }
+
+    /// Start the player at once, because the person wants something from it.
+    pub fn start_again(&mut self) {
+        if self.engine.is_none() {
+            self.initialized = false;
+            self.started = None;
+            self.launches = 0
+        }
+        self.prepare()
+    }
+
+    /// Whether the sound is on its way. After an error it waits for the network instead.
+    pub fn loads(&self) -> bool {
+        self.playback == Playback::Loading && self.playback_error.is_empty()
+    }
+
+    /// Whether a touch on the main key stops the music.
+    pub fn runs(&self) -> bool {
+        matches!(self.playback, Playback::Playing | Playback::Loading)
     }
 
     /// Whether someone is signed in, while the engine runs.
@@ -383,6 +420,10 @@ impl State {
         while let Some(v) = self.engine.as_ref().and_then(|e| e.events.try_recv().ok()) {
             self.receive(v);
             news = true
+        }
+        // A player that stopped by itself comes back without a touch.
+        if self.launches > 0 && self.engine.is_none() {
+            self.prepare()
         }
         self.load_recent();
         self.follow_typing();
@@ -450,6 +491,7 @@ impl State {
             && self.lyrics.is_none()
             && !self.asking
             && let Some(t) = self.now()
+            && self.unsung.may_ask(&t.id)
         {
             let token = self.lyric_token + 1;
             let request = json!({"op":"lyrics","g":self.g,"token":token,"id":t.id,"song":if t.song.is_empty(){&t.title}else{&t.song},"artist":if t.main_artist.is_empty(){&t.artist}else{&t.main_artist},"len":if self.prefs.synced||self.verse{t.len}else{0}});

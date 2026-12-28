@@ -142,28 +142,36 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
             let mut controls = row().gap(10. * u);
             for (key, factor) in [("−", -1), (t!("common-reset"), 0), ("+", 1)] {
                 let b = el()
-                    .size(86. * u, 58. * u)
+                    .size(90. * u, sheet::TOUCH * u)
                     .radius(18. * u)
                     .fill(ink(0.32))
                     .center()
                     .child(label(key, 20. * u, ink(0.98)));
                 controls = controls.child(if preview {
                     b
+                } else if factor == 0 {
+                    // A count of a whole day is gone too easily with one tap.
+                    flair::hold(
+                        gesture(b, u, move |s| s.sessions.hint(id)),
+                        &format!("counter-reset-{id}"),
+                        18. * u,
+                        move |s| instruments::Sessions::set_number(s, id, 0),
+                    )
                 } else {
                     gesture(b, u, move |s| {
-                        let v = s.sessions.number(id);
-                        let next = if factor == 0 {
-                            0
-                        } else {
-                            (v + factor * [1, 5, 10][n]).clamp(-9999, 9999)
-                        };
-                        instruments::Sessions::set_number(s, id, next);
+                        let v = s.sessions.number(id) + factor * [1, 5, 10][n];
+                        instruments::Sessions::set_number(s, id, v.clamp(-9999, 9999));
                     })
                 })
             }
-            card.child(title(t!("widgets-counter")))
-                .child(big(value.to_string()))
-                .child(controls)
+            let hinted = !preview && s.sessions.hinted(id);
+            card.child(title(if hinted {
+                t!("common-hold-to-reset")
+            } else {
+                t!("widgets-counter")
+            }))
+            .child(big(value.to_string()))
+            .child(controls)
         }
         kinds::MUTE | kinds::SWITCH_AUDIO => {
             let mic = n == 0;
@@ -173,7 +181,11 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
                 .iter()
                 .find(|ch| ch.id.starts_with(if mic { "Input:" } else { "Output:" }));
             let Some(ch) = device else {
-                return card.child(small(t!("mixer-device-unavailable").into()));
+                if !s.data.looked.sound {
+                    return weather::waiting(315. * u, u);
+                }
+                let why = s.data.audio_error;
+                return card.child(small(why.unwrap_or(t!("mixer-device-unavailable")).into()));
             };
             let mute = kind == kinds::MUTE;
             let name = if mic {
@@ -191,18 +203,16 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
             } else {
                 "right"
             };
-            let note = if mute {
+            let note = if let Some(why) = s.data.audio_error.filter(|_| !preview) {
+                why.into()
+            } else if mute {
                 if ch.muted {
                     t!("mixer-tap-to-unmute").into()
                 } else {
                     t!("mixer-tap-to-mute").into()
                 }
             } else {
-                ch.name
-                    .replace("SteelSeries Sonar - ", "")
-                    .chars()
-                    .take(23)
-                    .collect()
+                ch.name.replace("SteelSeries Sonar - ", "")
             };
             let face = card
                 .child(title(if mute {
@@ -219,7 +229,9 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
                         .fill(c.alpha(0.2))
                         .child(icons::symbol(icon, 53. * u, c)),
                 )
-                .child(small(note));
+                .child(charts::whole(&note, 19. * u, w * 0.94, |t, size| {
+                    label(t, size, ink(0.78))
+                }));
             let channel = ch.id.clone();
             if preview {
                 face
@@ -240,7 +252,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
         }
         kinds::WIND => {
             let Some(v) = &s.data.weather else {
-                return card.child(small(t!("weather-unavailable").into()));
+                return weather::missing(s, false, 19. * u, 315. * u, u);
             };
             let speed = v.wind as f32 * [1., 0.621371, 1. / 3.6][n];
             card.child(
@@ -250,6 +262,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, u: f32, preview: boo
             )
             .child(big(decimal(speed, 1)))
             .child(small(["km/h", "mph", "m/s"][n].into()))
+            .children(weather::from(s, false).map(small))
         }
         kinds::UPTIME => {
             let secs = System::uptime();

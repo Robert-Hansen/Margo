@@ -163,7 +163,7 @@ impl Worker {
     /// How long to wait for a message. A song that plays has something to tell in between.
     fn wait(&self) -> Duration {
         if self.player.current().is_none_or(|s| s.is_paused()) {
-            Duration::from_secs(60)
+            self.current.rest()
         } else if self.player.controls.spectrum_on() {
             Duration::from_millis(33)
         } else {

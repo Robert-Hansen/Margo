@@ -26,6 +26,8 @@ pub struct Slot<T> {
     value: Option<T>,
     read: i64,
     next: i64,
+    /// How often it failed since it last worked.
+    fails: u32,
 }
 
 impl<T> Default for Slot<T> {
@@ -40,6 +42,7 @@ impl<T> Slot<T> {
             value: Some(value),
             read: now,
             next: now + QUARTER,
+            fails: 0,
         }
     }
 
@@ -48,7 +51,14 @@ impl<T> Slot<T> {
             value: None,
             read: 0,
             next,
+            fails: 0,
         }
+    }
+
+    /// Nothing came. The next try is after `wait`, and later each time.
+    fn lost(&mut self, wait: i64, now: i64) {
+        self.next = now + (wait << self.fails.min(4)).min(QUARTER.max(wait));
+        self.fails += 1
     }
 
     fn fresh(&self, now: i64) -> Option<&T> {
@@ -124,8 +134,10 @@ impl State {
     }
 
     /// Whether the first forecast is still on its way.
-    pub fn waits(&self) -> bool {
-        self.busy || !self.tried
+    pub fn waits(&self, now: i64) -> bool {
+        // After a failure the reason stays while it tries again. A forecast that just got too
+        // old is replaced in a moment.
+        self.rain(now).is_none() && !(self.tried && self.failing)
     }
 
     pub fn reminder(&self) -> Option<&Reminder> {
@@ -238,7 +250,12 @@ impl State {
         self.busy = false;
         self.tried = true;
         if let Some(met) = answer.met {
-            self.met.next = now + met.wait;
+            if met.said == Said::Failed {
+                self.met.lost(met.wait, now)
+            } else {
+                self.met.next = now + met.wait;
+                self.met.fails = 0
+            }
             match met.said {
                 Said::Rain(rain) => {
                     self.met.value = Some(rain);
@@ -252,7 +269,7 @@ impl State {
         }
         match answer.wide {
             Some(Some(wide)) => self.wide = Slot::read(wide, now),
-            Some(None) => self.wide.next = now + LOST,
+            Some(None) => self.wide.lost(LOST, now),
             None => {}
         }
         let failing = self.rain(now).is_none();

@@ -101,6 +101,7 @@ pub fn resources(p: &Part) -> El {
     let mut rows = col().gap((height - 164. * u) / 2.);
     for i in [[3, 2, 1], [2, 3, 1], [1, 3, 2]][n] {
         let v = dashboard::reading(s, i);
+        let none = v.is_none() && s.data.looked.graphics;
         let name = ["", "GPU", "RAM", "CPU"][i];
         let meter = el()
             .size(width, 10. * u)
@@ -121,14 +122,12 @@ pub fn resources(p: &Part) -> El {
                         .justify_between()
                         .center_y()
                         .child(label(name, 20. * u, muted))
-                        .child(updates::value(
-                            s,
-                            id,
-                            i,
-                            v.map_or("—".into(), |x| format!("{x:.0}%")),
-                            25. * u,
-                            white,
-                        )),
+                        .child(if none {
+                            label(t!("sensors-no-graphics"), 17. * u, muted)
+                        } else {
+                            let value = v.map_or("—".into(), |x| format!("{x:.0}%"));
+                            updates::value(s, id, i, value, 25. * u, white)
+                        }),
                 )
                 .child(meter),
         )

@@ -294,6 +294,8 @@ pub struct State {
     pub wish: Wish,
     pub before: Before,
     pub told: Vec<Told>,
+    /// When the sun rose and set last, and in which place.
+    sun: Option<(String, [u16; 2])>,
     /// The one whose settings are open, and how high they are.
     pub open: Option<usize>,
     pub height: f32,
@@ -318,10 +320,23 @@ impl State {
             wish: Wish::default(),
             before: Before::default(),
             told: Vec::new(),
+            sun: None,
             open: None,
             height: 0.,
             menus: Default::default(),
         }
+    }
+
+    /// Remembers the sun for as long as nobody knows more about this place.
+    pub fn keep_sun(&mut self, place: &str, sun: Option<[u16; 2]>) {
+        if let Some(sun) = sun.filter(|sun| self.last_sun(place) != Some(*sun)) {
+            self.sun = Some((place.into(), sun))
+        }
+    }
+
+    pub fn last_sun(&self, place: &str) -> Option<[u16; 2]> {
+        let (there, sun) = self.sun.as_ref()?;
+        (there == place).then_some(*sun)
     }
 
     pub fn load() -> Self {
@@ -453,6 +468,16 @@ mod tests {
         assert_eq!(on, [false, false, false, true]);
         assert_eq!(scenes[0].button, None);
         assert_eq!(scenes[1].house.as_deref(), Some("scene.movie"));
+    }
+
+    #[test]
+    fn the_last_sun_counts_for_its_place() {
+        let mut s = State::default();
+        let sun = [7 * 60, 16 * 60];
+        s.keep_sun("Aarhus", Some(sun));
+        s.keep_sun("Aarhus", None);
+        assert_eq!(s.last_sun("Aarhus"), Some(sun));
+        assert_eq!(s.last_sun("Lima"), None);
     }
 
     #[test]

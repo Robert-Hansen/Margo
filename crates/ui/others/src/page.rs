@@ -72,7 +72,11 @@ fn all(s: &Deck, w: f32, k: &Kit) -> El {
         .key("others-group");
     let choice = finder::findable(choice, t!("prefs-others"), "");
     let list = match s.others.state.step {
-        Step::Here => cards(s, w),
+        Step::Here => cards(s, w, k),
+        Step::Failed if !s.others.offers.is_empty() => {
+            col().w(w).gap(16.).child(failed(k)).child(cards(s, w, k))
+        }
+        _ if !s.others.offers.is_empty() => cards(s, w, k),
         Step::Failed => failed(k),
         Step::New | Step::Asking => muted(t!("common-loading")).py(40.),
     };
@@ -84,6 +88,18 @@ fn all(s: &Deck, w: f32, k: &Kit) -> El {
         .child(list)
         .child(controls::section(t!("others-share")).mt(8.))
         .child(share(w, k))
+}
+
+/// The list came, but not this screen.
+fn lost(file: &str, k: &Kit) -> El {
+    let key = format!("others-again-{file}");
+    let again = button(k, &key, t!("common-try-again"), ButtonVariant::Neutral);
+    let again = again.on_press(|s: &mut Deck| s.others.state.again());
+    col()
+        .w_full()
+        .gap(8.)
+        .child(muted(t!("others-not-loaded")).w_full().wrap())
+        .child(row().child(again))
 }
 
 fn failed(k: &Kit) -> El {
@@ -131,7 +147,7 @@ fn share(w: f32, k: &Kit) -> El {
     group(w, rows)
 }
 
-fn cards(s: &Deck, w: f32) -> El {
+fn cards(s: &Deck, w: f32, k: &Kit) -> El {
     let count = (((w + GAP) / (CARD + GAP)) as usize).clamp(1, 3);
     let wide = ((w - GAP * (count - 1) as f32) / count as f32).floor();
     let shown = |o: &&Offer| s.others.group.is_none_or(|g| g == o.entry.group);
@@ -140,7 +156,7 @@ fn cards(s: &Deck, w: f32) -> El {
         .offers
         .iter()
         .filter(shown)
-        .map(|offer| card(s, offer, wide))
+        .map(|offer| card(s, offer, wide, k))
         .collect();
     if list.is_empty() {
         return muted(t!("others-none")).py(40.);
@@ -174,7 +190,7 @@ fn drawn(deck: &Deck, w: f32, h: f32, key: String) -> El {
     })
 }
 
-fn card(s: &Deck, offer: &Offer, w: f32) -> El {
+fn card(s: &Deck, offer: &Offer, w: f32, k: &Kit) -> El {
     let (wide, file) = (w - 20., offer.entry.file.clone());
     let place = el()
         .size(wide, high(wide))
@@ -188,7 +204,8 @@ fn card(s: &Deck, offer: &Offer, w: f32) -> El {
             let picture = drawn(deck, wide, high(wide), key);
             (place.child(picture), ready(&needed(s, deck)))
         }
-        Content::Waiting => (place, muted(t!("common-loading"))),
+        Content::Waiting if s.others.state.busy() => (place, muted(t!("common-loading"))),
+        Content::Waiting => (place, lost(&file, k)),
         Content::Missing => (place, muted(t!("others-missing")).w_full().wrap()),
     };
     let title = name(&offer.entry);

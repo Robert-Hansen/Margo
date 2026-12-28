@@ -45,7 +45,9 @@ fn every_size_and_state_draws() {
     };
     let none = |a: &mut Agents| (a.sessions, a.asks) = Default::default();
     let blank = |a: &mut Agents| *a = Agents::default();
-    let states: [&dyn Fn(&mut Agents); 5] = [&long, &none, &blank, &|a| a.shut = true, &|_| ()];
+    let taken = |a: &mut Agents| a.shut = Some(Shut::Taken);
+    let failed = |a: &mut Agents| a.shut = Some(Shut::Failed);
+    let states: [&dyn Fn(&mut Agents); 6] = [&long, &none, &blank, &taken, &failed, &|_| ()];
     for change in states {
         for (w, h) in [
             (7, 5),
@@ -134,6 +136,16 @@ fn only_what_was_on_the_screen_can_be_allowed() {
     std::thread::sleep(CALM);
     tap(&mut rt, "agents-allow");
     assert_eq!(asks(&rt), 0);
+}
+
+#[test]
+fn a_limit_that_started_again_is_whole() {
+    let limit = Limit {
+        used: 80.,
+        again: 1000,
+    };
+    assert_eq!(left(&limit, 999), 20.);
+    assert_eq!(left(&limit, 1000), 100.);
 }
 
 #[test]

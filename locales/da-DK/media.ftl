@@ -29,6 +29,7 @@ media-fit = Tilpas
 # The picture covers the whole area.
 media-fill = Udfyld
 media-slide-duration = Tid pr. billede
+media-next-picture = Næste billede
 
 ## Files
 
@@ -68,6 +69,7 @@ media-choose-images-in-settings = Vælg billeder i indstillingerne
 media-shift = Shift
 media-space = Mellemrum
 media-right-click = Højreklik
+media-scroll = Rul
 media-click = Klik
 
 ## Background of a screen
@@ -102,6 +104,8 @@ media-stop-at-end = Stop ved slutningen
 
 media-no-track = Intet afspilles
 media-no-track-help = Start afspilning i din musikapp
+media-needs-playerctl = Kræver playerctl
+media-needs-playerctl-help = Installer det for at se, hvad der spiller
 media-tap-to-open = Tryk for at åbne afspilleren
 media-active-player = Aktiv afspiller
 media-open-now-playing = Åbn Spiller nu
@@ -110,3 +114,7 @@ media-open = Åbn { $name }
 media-back-to-widgets = Tilbage til widgets
 media-now-playing-title = SPILLER NU
 media-opens-in-browser = Åbner i din browser
+# On the touchpad and the keyboard, when they cannot work.
+media-needs-xdotool = Kræver xdotool. Installer det, så virker det her.
+media-needs-ydotool = Kræver ydotool 1.0 eller nyere og dets tjeneste.
+media-needs-permission = Tillad Margo i Systemindstillinger › Anonymitet & sikkerhed › Tilgængelighed.

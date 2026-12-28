@@ -6,6 +6,7 @@ mod sample;
 mod setup;
 
 use door::Door;
+pub use door::Shut;
 pub use setup::{Fault, Tool};
 
 use margo_platform::*;
@@ -140,8 +141,8 @@ pub struct Agents {
     /// Why the last change of their settings failed.
     pub fault: Option<Fault>,
     pub loaded: bool,
-    /// Another program has the door.
-    pub shut: bool,
+    /// Why the door did not open.
+    pub shut: Option<Shut>,
     door: Option<Door>,
     /// Whether somebody can see and answer a question now.
     seen: bool,
@@ -410,6 +411,12 @@ impl Agents {
             "Notification" if text(v, &["notification_type"]) == "permission_prompt" => {
                 s.turn(State::Waiting)
             }
+            // It waits for the next words, even if nobody heard its end.
+            "Notification" if text(v, &["notification_type"]) == "idle_prompt" => {
+                if matches!(s.state, State::Working | State::Waiting) {
+                    s.turn(State::Done)
+                }
+            }
             "Stop" | "StopFailure" => {
                 let good = event == "Stop";
                 s.turn(if good { State::Done } else { State::Failed });
@@ -546,9 +553,11 @@ pub fn follow(shared: &Shared, wanted: bool, seen: bool, cards: bool) {
         return;
     }
     if wanted {
-        let door = setup::socket().and_then(|path| Door::open(path, shared.clone()).ok());
-        a.shut = door.is_none();
-        a.door = door
+        let path = setup::socket().ok_or(std::io::ErrorKind::NotFound.into());
+        match path.and_then(|path| Door::open(path, shared.clone())) {
+            Ok(door) => (a.door, a.shut) = (Some(door), None),
+            Err(e) => a.shut = Some(Shut::why(&e)),
+        }
     } else {
         a.door = None;
         // Without a widget nobody could answer, so the terminal asks as always.

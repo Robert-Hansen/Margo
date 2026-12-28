@@ -285,7 +285,13 @@ impl Service {
             .send()
             .and_then(|r| r.error_for_status())
             .and_then(|r| r.json::<Value>())
-            .map_err(|_| ERROR)?;
+            .map_err(|e| {
+                if e.is_status() {
+                    ERROR
+                } else {
+                    transport::LOST
+                }
+            })?;
         match reply.pointer("/videoDetails/videoId") {
             Some(found) if found != id => Err(id!("player-different-song")),
             _ => Ok(reply),
@@ -512,8 +518,12 @@ impl Service {
     pub fn lyrics(&self, m: &Value) -> Value {
         let id = m["id"].as_str().unwrap_or_default();
         let len = m["len"].as_u64().unwrap_or(0).min(86400);
-        let found = (len > 0).then(|| self.lrclib(m, len)).flatten();
-        if let Some(v) = &found {
+        let found = if len > 0 {
+            self.lrclib(m, len)
+        } else {
+            Ok(None)
+        };
+        if let Ok(Some(v)) = &found {
             let timed = margo_player_engine::catalog::timed_lines(
                 v["syncedLyrics"].as_str().unwrap_or_default(),
             );
@@ -521,63 +531,81 @@ impl Service {
                 return json!({"timed":timed,"lyrics":""});
             }
         }
-        let plain = found
-            .and_then(|v| v["plainLyrics"].as_str().map(str::to_owned))
-            .or_else(|| self.plain_lyrics(id));
-        json!({"lyrics":plain.unwrap_or_default()})
+        let text = |v: &Value| v["plainLyrics"].as_str().map(str::to_owned);
+        let plain = match found.as_ref().ok().and_then(|v| text(v.as_ref()?)) {
+            Some(plain) => Ok(Some(plain)),
+            None => self.plain_lyrics(id),
+        };
+        match plain {
+            Ok(Some(plain)) => json!({"lyrics":plain}),
+            Ok(None) if found.is_ok() => json!({"lyrics":""}),
+            // Nobody knows yet whether this song has any.
+            _ => json!({"unanswered":"lyrics"}),
+        }
     }
 
-    fn lrclib(&self, m: &Value, len: u64) -> Option<Value> {
-        let song = m["song"].as_str().filter(|s| !s.is_empty())?;
-        let artist = m["artist"].as_str().filter(|s| !s.is_empty())?;
+    fn lrclib(&self, m: &Value, len: u64) -> Result<Option<Value>> {
+        let given = |name: &str| m[name].as_str().filter(|s| !s.is_empty());
+        let (Some(song), Some(artist)) = (given("song"), given("artist")) else {
+            return Ok(None);
+        };
         let get = |path: &str, extra: &[(&str, &str)]| {
             let mut url = reqwest::Url::parse("https://lrclib.net/api/")
-                .ok()?
-                .join(path)
-                .ok()?;
+                .and_then(|url| url.join(path))
+                .map_err(|_| SILENT)?;
             url.query_pairs_mut()
                 .append_pair("track_name", song)
                 .append_pair("artist_name", artist)
                 .extend_pairs(extra);
-            self.http
+            let reply = self
+                .http
                 .get(url)
                 .header("User-Agent", "margo")
                 .timeout(Duration::from_secs(8))
                 .send()
                 .and_then(|r| r.error_for_status())
-                .and_then(|r| r.json::<Value>())
-                .ok()
+                .and_then(|r| r.json::<Value>());
+            match reply {
+                Ok(v) => Ok(Some(v)),
+                Err(e) if e.status() == Some(reqwest::StatusCode::NOT_FOUND) => Ok(None),
+                Err(_) => Err(SILENT),
+            }
         };
         let has = |v: &Value| v["syncedLyrics"].is_string() || v["plainLyrics"].is_string();
-        get("get", &[("duration", &len.to_string())])
-            .filter(has)
-            .or_else(|| {
-                // Another release of the song fits only when its length is close.
-                let all = get("search", &[])?;
-                let near = |v: &&Value| {
-                    has(v)
-                        && v["duration"]
-                            .as_f64()
-                            .is_some_and(|d| (d - len as f64).abs() <= 3.)
-                };
-                let all = all.as_array()?;
-                all.iter()
-                    .filter(near)
-                    .max_by_key(|v| v["syncedLyrics"].is_string())
-                    .cloned()
-            })
+        let exact = get("get", &[("duration", &len.to_string())])?;
+        if let Some(v) = exact.filter(has) {
+            return Ok(Some(v));
+        }
+        // Another release of the song fits only when its length is close.
+        let all = get("search", &[])?;
+        let near = |v: &&Value| {
+            has(v)
+                && v["duration"]
+                    .as_f64()
+                    .is_some_and(|d| (d - len as f64).abs() <= 3.)
+        };
+        let all = all.as_ref().and_then(Value::as_array);
+        let near = all.into_iter().flatten().filter(near);
+        Ok(near.max_by_key(|v| v["syncedLyrics"].is_string()).cloned())
     }
 
-    fn plain_lyrics(&self, id: &str) -> Option<String> {
-        let page = self.post("next", json!({"videoId":id})).ok()?;
-        let tabs = find(&page, "watchNextTabbedResultsRenderer")?["tabs"].as_array()?;
-        let link = tabs.iter().find_map(|t| {
-            let to = &t["tabRenderer"]["endpoint"]["browseEndpoint"];
-            (find(to, "pageType")? == "MUSIC_PAGE_TYPE_TRACK_LYRICS").then_some(&to["browseId"])
-        })?;
-        let page = self.browse(link.as_str()?).ok()?;
-        let words = shelves::text(&find(&page, "musicDescriptionShelfRenderer")?["description"]);
-        (!words.is_empty()).then_some(words)
+    fn plain_lyrics(&self, id: &str) -> Result<Option<String>> {
+        let page = self.post("next", json!({"videoId":id}))?;
+        let link = || {
+            let tabs = find(&page, "watchNextTabbedResultsRenderer")?["tabs"].as_array()?;
+            tabs.iter().find_map(|t| {
+                let to = &t["tabRenderer"]["endpoint"]["browseEndpoint"];
+                (find(to, "pageType")? == "MUSIC_PAGE_TYPE_TRACK_LYRICS")
+                    .then(|| to["browseId"].as_str())?
+            })
+        };
+        let Some(link) = link() else {
+            return Ok(None);
+        };
+        let page = self.browse(link)?;
+        let words = find(&page, "musicDescriptionShelfRenderer")
+            .map(|shelf| shelves::text(&shelf["description"]));
+        Ok(words.filter(|w| !w.is_empty()))
     }
 
     /// Channels this Google account can use.

@@ -47,6 +47,8 @@ overrides:
       - libxkbcommon0
       - libxkbcommon-x11-0
     recommends:
+      - iproute2
+      - iputils-ping
       - mesa-vulkan-drivers
       - playerctl
       - pulseaudio-utils
@@ -64,7 +66,9 @@ overrides:
       - libxkbcommon-x11.so.0()(64bit)
     recommends:
       - /usr/bin/pactl
+      - /usr/bin/ping
       - /usr/bin/playerctl
+      - /usr/sbin/ip
   archlinux:
     depends:
       - alsa-lib

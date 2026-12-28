@@ -144,7 +144,13 @@ pub fn changes(s: &Deck, v: &Scene) -> Vec<(&'static str, String)> {
 /// What has to be set up before Margo can tell when it is time.
 pub fn missing(s: &Deck, v: &Scene) -> Option<&'static str> {
     if matches!(v.when, When::Night | When::Day) && s.data.weather.is_none() {
-        return Some(t!("scenes-needs-place"));
+        let city = &s.data.city;
+        if city.is_empty() {
+            return Some(t!("scenes-needs-place"));
+        }
+        if s.scenes.last_sun(city).is_none() {
+            return Some(t!("scenes-needs-sun"));
+        }
     }
     if v.home || matches!(v.when, When::Home | When::Away) {
         let hub = s.links.lock().unwrap();

@@ -207,6 +207,19 @@ fn who_waits_comes_first() {
 }
 
 #[test]
+fn an_agent_that_waits_for_words_is_done() {
+    let mut a = heard(&bash("PreToolUse", "ls"));
+    assert_eq!(a.sessions[0].state, State::Working);
+    let idle = event("Notification", &json!({"notification_type": "idle_prompt"}));
+    a.hear(Tool::Claude, &idle);
+    assert_eq!(a.sessions[0].state, State::Done);
+    // What went wrong stays wrong.
+    a.hear(Tool::Claude, &event("StopFailure", &json!({})));
+    a.hear(Tool::Claude, &idle);
+    assert_eq!(a.sessions[0].state, State::Failed);
+}
+
+#[test]
 fn limits_stay_until_new_ones_come() {
     let mut a = Agents::default();
     let five = json!({"used_percentage": 23.5, "resets_at": 9});

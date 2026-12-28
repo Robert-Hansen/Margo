@@ -61,7 +61,7 @@ impl Plot<'_> {
         let mut out = col().child(heading(title, detail, w, u));
         let height = (h - 34. * u) / rows.len().max(1) as f32;
         for (index, (name, value, number)) in rows.iter().enumerate() {
-            let width = w * 0.42;
+            let width = w * 0.37;
             let thick = (height * 0.32).min(15. * u);
             let part = motion::glide(
                 self.s,
@@ -75,10 +75,8 @@ impl Plot<'_> {
                     .center_y()
                     .justify_between()
                     .child(
-                        label(name, 17. * u, ink(0.94))
-                            .w(w * 0.32)
-                            .truncate_fade()
-                            .help_when_truncated(name.clone()),
+                        charts::whole(name, 17. * u, w * 0.38, |t, size| label(t, size, ink(0.94)))
+                            .w(w * 0.39),
                     )
                     .child(
                         el().size(width, thick)
@@ -279,6 +277,9 @@ pub fn draw(s: &Deck, kind: usize, n: usize, w: f32, h: f32, u: f32) -> El {
         }
         kinds::LOAD_TIMELINE => {
             let samples = &s.activity.samples;
+            if n == 2 && s.data.looked.graphics && samples.iter().all(|r| r[n].is_none()) {
+                return empty(title, t!("sensors-no-graphics"), u);
+            }
             let mut grid = row().gap(4. * u);
             let tile = (w - 20. * u) / 6.;
             let mut out = col().child(heading(
@@ -494,6 +495,9 @@ pub fn draw(s: &Deck, kind: usize, n: usize, w: f32, h: f32, u: f32) -> El {
                     )
                 })
                 .collect();
+            if rows.is_empty() && !s.data.looked.sound {
+                return weather::waiting(w, u);
+            }
             if rows.is_empty() {
                 return empty(title, t!("mixer-no-sessions"), u);
             }

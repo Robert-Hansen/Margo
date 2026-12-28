@@ -95,14 +95,14 @@ impl Twitch {
                 subs: 3,
                 peak: 151,
             }),
-            events: vec![
+            events: Some(vec![
                 event(What::Raid, "Kofi Plays", 42, 0),
                 event(What::Sub, "lunaria", 6, 4),
                 event(What::Follow, "fen_", 0, 9),
                 event(What::Bits, "Tobi", 200, 21),
                 event(What::Follow, "mossy_cat", 0, 34),
                 event(What::Gift, "pip", 5, 48),
-            ],
+            ]),
             poll: Some(Poll {
                 id: "poll".into(),
                 title: "Which boss next?".into(),

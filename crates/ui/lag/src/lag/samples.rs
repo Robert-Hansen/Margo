@@ -81,6 +81,11 @@ pub fn offline(s: &mut Deck) {
     with(s, State::offline(now()), &HALVES)
 }
 
+/// The programs that measure are not installed.
+pub fn helpless(s: &mut Deck) {
+    with(s, State::helpless(now()), &SIZES)
+}
+
 /// The first answers are on their way.
 pub fn soon(s: &mut Deck) {
     with(s, State::soon(), &SIZES)

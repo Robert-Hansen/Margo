@@ -66,6 +66,7 @@ pub(crate) fn state(t: &Twitch) -> (&str, &str) {
         "expired" => (t!("twitch-signed-out"), t!("twitch-sign-in-again")),
         "lost" => (t!("common-not-found"), t!("twitch-lost-help")),
         "stopped" => (t!("common-not-running"), t!("twitch-lost-help")),
+        "locked" => (t!("common-unavailable"), t!("player-lights-locked")),
         _ => (t!("common-connecting"), ""),
     }
 }

@@ -7,8 +7,49 @@ use std::{
 
 pub type Reading = (String, String, String);
 pub type Config = HashMap<u64, (String, u8)>;
-pub type ResultData = Result<Vec<Reading>, &'static str>;
+pub type ResultData<E = &'static str> = Result<Vec<Reading>, E>;
 pub const PATH: &str = "work-widgets.json";
+
+/// After something went wrong it asks again after so many seconds, then after twice as many, up
+/// to the second number.
+const SOON: [u64; 2] = [60, 600];
+/// The same for a service that wants to be left alone.
+const LATER: [u64; 2] = [900, 3600];
+/// Somebody who keeps touching a widget does not ask more often than this, in seconds.
+const CALM: i64 = 5;
+/// Between the words below a value and the page about it.
+const PAGE: char = '\n';
+
+/// Why nothing came.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Fault {
+    pub text: &'static str,
+    /// It was asked too often.
+    often: bool,
+}
+
+impl From<&'static str> for Fault {
+    fn from(text: &'static str) -> Self {
+        Self { text, often: false }
+    }
+}
+
+impl Fault {
+    /// From the code of a service, or 0 when it did not answer.
+    fn of(kind: usize, code: u16) -> Self {
+        // GitHub also says 403 to somebody who asks too often.
+        let github = matches!(kind, kinds::REPOSITORY..=kinds::PULLS);
+        match code {
+            0 => t!("feeds-no-answer").into(),
+            403 | 429 if github || code == 429 => Self {
+                text: t!("feeds-too-often"),
+                often: true,
+            },
+            400..=499 => t!("feeds-not-found").into(),
+            _ => t!("feeds-broken").into(),
+        }
+    }
+}
 
 #[derive(Default, Clone)]
 pub struct Entry {
@@ -17,10 +58,104 @@ pub struct Entry {
     pub readings: Vec<Reading>,
     pub index: usize,
     pub rotated: Option<Instant>,
-    pub attempt: Option<Instant>,
-    pub fetched: String,
+    /// When it was asked last, and when the readings came, in seconds since 1970. This clock
+    /// goes on while the computer sleeps.
+    pub asked: i64,
+    pub got: i64,
     pub busy: bool,
     pub error: Option<&'static str>,
+    /// How long to wait after something went wrong, in seconds.
+    pub pause: u64,
+    /// Somebody touched it to ask again.
+    pub touched: bool,
+    /// The appointment that somebody opened.
+    pub open: Option<Reading>,
+}
+
+impl Entry {
+    /// Whether to ask now. `every` is the usual time between two answers.
+    pub fn due(&self, every: u64, now: i64) -> bool {
+        let wait = if self.pause > 0 { self.pause } else { every } as i64;
+        // A clock that was set back must not stop it for hours.
+        !self.busy && (now < self.asked || now - self.asked >= wait)
+    }
+
+    pub fn receive(&mut self, result: ResultData<Fault>, now: i64) {
+        self.busy = false;
+        self.touched = false;
+        match result {
+            Ok(rows) => {
+                self.index %= rows.len().max(1);
+                self.readings = rows;
+                self.error = None;
+                self.pause = 0;
+                self.got = now
+            }
+            Err(fault) => {
+                let [first, longest] = if fault.often { LATER } else { SOON };
+                self.pause = (self.pause * 2).clamp(first, longest);
+                self.error = Some(fault.text)
+            }
+        }
+    }
+
+    /// Somebody touched it, so it asks again now.
+    pub fn again(&mut self, now: i64) {
+        if !self.busy && (now - self.asked).abs() >= CALM {
+            self.asked = 0;
+            self.touched = true
+        }
+    }
+}
+
+/// The words below a value, and the page that a touch opens.
+pub fn page(detail: &str) -> (&str, Option<&str>) {
+    match detail.split_once(PAGE) {
+        Some((words, page)) => (words, Some(page)),
+        None => (detail, None),
+    }
+}
+
+/// Puts a page behind the words, if it can be opened.
+fn with_page(words: &str, page: &str) -> String {
+    let page = page.trim();
+    let odd = |c: char| c.is_whitespace() || c.is_control();
+    if page.starts_with("https://") && !page.contains(odd) {
+        format!("{words}{PAGE}{page}")
+    } else {
+        words.into()
+    }
+}
+
+/// A large number with a space between the thousands, which every language understands.
+fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut all = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            all.push('\u{a0}')
+        }
+        all.push(c)
+    }
+    all
+}
+
+/// The result of a run on GitHub. One that Margo does not know stays as it is.
+fn outcome(name: String) -> String {
+    match name.as_str() {
+        "success" => t!("feeds-run-success"),
+        "failure" | "startup_failure" => t!("feeds-run-failure"),
+        "cancelled" => t!("feeds-run-cancelled"),
+        "skipped" => t!("feeds-run-skipped"),
+        "timed_out" => t!("feeds-run-timed-out"),
+        "action_required" => t!("feeds-run-approval"),
+        "neutral" | "completed" => t!("feeds-run-done"),
+        "stale" => t!("feeds-run-stale"),
+        "in_progress" => t!("feeds-run-going"),
+        "queued" | "requested" | "waiting" | "pending" => t!("common-waiting"),
+        _ => return name,
+    }
+    .into()
 }
 
 /// Widgets that show something from a web address or a line of text.
@@ -194,6 +329,18 @@ pub fn parse(kind: usize, s: &str, body: &str) -> ResultData {
                 .and_then(|c| c.text())
                 .map_or_default(clean)
         };
+        // RSS writes the address between the tags, Atom inside of one, maybe among others.
+        let link = |node: roxmltree::Node<'_, '_>| {
+            let mut all = node.children().filter(|c| c.tag_name().name() == "link");
+            let page = all.find_map(|c| match c.attribute("href") {
+                Some(href) => {
+                    let page = matches!(c.attribute("rel"), None | Some("alternate"));
+                    page.then(|| href.to_owned())
+                }
+                None => c.text().map(String::from),
+            });
+            page.unwrap_or_default()
+        };
         let name = doc
             .descendants()
             .find(|c| matches!(c.tag_name().name(), "channel" | "feed"))
@@ -201,10 +348,10 @@ pub fn parse(kind: usize, s: &str, body: &str) -> ResultData {
         let rows: Vec<_> = doc
             .descendants()
             .filter(|n| matches!(n.tag_name().name(), "item" | "entry"))
-            .map(title)
-            .filter(|t| !t.is_empty())
+            .map(|n| (title(n), with_page("", &link(n))))
+            .filter(|(t, _)| !t.is_empty())
             .take(20)
-            .map(|t| (name.clone(), t, String::new()))
+            .map(|(t, page)| (name.clone(), t, page))
             .collect();
         return if rows.is_empty() {
             Err(t!("feeds-no-headlines"))
@@ -263,7 +410,10 @@ pub fn parse(kind: usize, s: &str, body: &str) -> ResultData {
         kinds::REPOSITORY => (
             s.into(),
             t!("feeds-stars", count = num(&v["stargazers_count"])? as u64),
-            t!("feeds-forks", count = num(&v["forks_count"])? as u64),
+            with_page(
+                &t!("feeds-forks", count = num(&v["forks_count"])? as u64),
+                &format!("https://github.com/{s}"),
+            ),
         ),
         kinds::CI..=kinds::PULLS => {
             let items = if kind == kinds::CI {
@@ -273,16 +423,19 @@ pub fn parse(kind: usize, s: &str, body: &str) -> ResultData {
             };
             let mut rows = vec![];
             for r in items.as_array().ok_or(missing)? {
+                let on_page =
+                    |words: &str| with_page(words, r["html_url"].as_str().unwrap_or_default());
                 rows.push(match kind {
+                    // Some runs have no name or no branch.
                     kinds::CI => (
-                        string(&r["name"])?,
-                        string(&r["conclusion"]).or_else(|_| string(&r["status"]))?,
-                        string(&r["head_branch"])?,
+                        string(&r["name"]).unwrap_or_else(|_| s.into()),
+                        outcome(string(&r["conclusion"]).or_else(|_| string(&r["status"]))?),
+                        on_page(&string(&r["head_branch"]).unwrap_or_default()),
                     ),
                     kinds::RELEASES => (
                         s.into(),
                         string(&r["tag_name"])?,
-                        string(&r["published_at"])?.chars().take(10).collect(),
+                        on_page(string(&r["published_at"])?.get(..10).unwrap_or_default()),
                     ),
                     _ => (
                         format!(
@@ -291,7 +444,7 @@ pub fn parse(kind: usize, s: &str, body: &str) -> ResultData {
                             string(&r["user"]["login"])?
                         ),
                         string(&r["title"])?,
-                        String::new(),
+                        on_page(""),
                     ),
                 })
             }
@@ -311,7 +464,7 @@ pub fn parse(kind: usize, s: &str, body: &str) -> ResultData {
         }
         kinds::NPM => (
             s.into(),
-            num(&v["downloads"])?.to_string(),
+            grouped(num(&v["downloads"])? as u64),
             t!("feeds-downloads-week").into(),
         ),
         _ => return Err(missing),
@@ -334,12 +487,16 @@ fn follow(kind: usize, s: &str, works: bool) {
 }
 
 pub fn fetch(kind: usize, s: &str) -> ResultData {
+    ask_for(kind, s).map_err(|fault| fault.text)
+}
+
+pub fn ask_for(kind: usize, s: &str) -> ResultData<Fault> {
     let data = download(kind, s);
     follow(kind, s, data.is_ok());
     data
 }
 
-fn download(kind: usize, s: &str) -> ResultData {
+fn download(kind: usize, s: &str) -> ResultData<Fault> {
     let url = endpoint(kind, s)?;
     // Years of appointments take more room than a stock price.
     let (time, size) = if kind == calendar::KIND {
@@ -347,28 +504,56 @@ fn download(kind: usize, s: &str) -> ResultData {
     } else {
         ("10", "2097152")
     };
-    let data = telemetry::run(
-        "curl.exe",
-        &[
-            "-q",
-            "-fsSL",
-            "--proto",
-            "=https",
-            "--max-redirs",
-            "3",
-            "--max-time",
-            time,
-            "--max-filesize",
-            size,
-            "--globoff",
-            "-A",
-            "Margo/1.0",
-            "--",
-            &url,
-        ],
-    )
-    .ok_or(t!("feeds-unavailable"))?;
-    parse(kind, s, &data)
+    let data = telemetry::answer(&[
+        "-fsSL",
+        "--proto",
+        "=https",
+        "--max-redirs",
+        "3",
+        "--max-time",
+        time,
+        "--max-filesize",
+        size,
+        "--globoff",
+        "-A",
+        "Margo/1.0",
+        "--",
+        &url,
+    ])
+    .map_err(|code| Fault::of(kind, code))?;
+    Ok(parse(kind, s, &data)?)
+}
+
+/// The prices of a whole list. A company whose price does not come keeps its `old` one.
+pub fn prices(source: &str, old: &[Reading]) -> ResultData<Fault> {
+    let all = source.split(',').filter(|v| valid_symbol(v)).take(8);
+    let all = all.map(|sym| (sym, ask_for(kinds::STOCK, sym))).collect();
+    together(all, old)
+}
+
+fn together(all: Vec<(&str, ResultData<Fault>)>, old: &[Reading]) -> ResultData<Fault> {
+    let mut rows = Vec::new();
+    let mut good = false;
+    let mut fault = Fault::from(t!("feeds-choose-symbol"));
+    for (i, (sym, result)) in all.into_iter().enumerate() {
+        match result {
+            Ok(mut new) => {
+                good = true;
+                rows.append(&mut new)
+            }
+            Err(why) => {
+                fault = why;
+                rows.push(match old.get(i).filter(|row| row.1 != "—") {
+                    Some((name, price, _)) => {
+                        (name.clone(), price.clone(), t!("feeds-stale").into())
+                    }
+                    None => (sym.to_owned(), "—".into(), why.text.into()),
+                })
+            }
+        }
+    }
+    // When none came, the old ones stay with their time.
+    if good { Ok(rows) } else { Err(fault) }
 }
 
 pub fn valid_symbol(s: &str) -> bool {
@@ -441,6 +626,100 @@ mod tests {
             parse(49, "BTC-USD", r#"{"open":"100","last":"105"}"#).unwrap()[0].2,
             "+5.00%  ·  24h"
         );
+    }
+
+    #[test]
+    fn it_asks_again_soon_and_then_less_often() {
+        const NOW: i64 = 1_000_000;
+        let mut e = Entry {
+            asked: NOW,
+            ..Entry::default()
+        };
+        let every = 3600;
+        let lost = Fault::from("lost");
+        let often = Fault::of(kinds::CI, 403);
+        for (pause, fault) in [
+            (60, lost),
+            (120, lost),
+            (240, lost),
+            (480, lost),
+            (600, lost),
+            (1200, often),
+            (2400, often),
+            (3600, often),
+            (3600, often),
+        ] {
+            e.receive(Err(fault), NOW);
+            assert!(!e.due(every, NOW + pause - 1) && e.due(every, NOW + pause));
+        }
+        // Somebody who touches it does not wait.
+        e.again(NOW + 2);
+        assert!(!e.due(every, NOW + 2));
+        e.again(NOW + 10);
+        assert!(e.due(every, NOW + 10) && e.touched);
+        e.asked = NOW;
+        e.receive(Ok(vec![Reading::default()]), NOW);
+        assert!(e.error.is_none() && !e.due(every, NOW + 3599) && e.due(every, NOW + 3600));
+        // The clock was set back.
+        assert!(e.due(every, 10));
+        let mut e = Entry::default();
+        e.receive(Err(often), 0);
+        assert_eq!(e.pause, LATER[0]);
+    }
+
+    #[test]
+    fn a_fault_says_what_helps() {
+        let text = |kind, code| Fault::of(kind, code).text;
+        let all = [0, 404, 429, 500].map(|code| text(kinds::RSS, code));
+        assert_eq!(all.iter().collect::<BTreeSet<_>>().len(), 4);
+        assert_eq!(text(kinds::PULLS, 403), all[2]);
+        assert_eq!(text(calendar::KIND, 403), all[1]);
+    }
+
+    #[test]
+    fn prices_are_only_new_when_one_came() {
+        let row = |a: &str, b: &str| (a.to_owned(), b.to_owned(), String::new());
+        let old = [row("A", "1.00"), row("B", "—")];
+        let lost = || Err(Fault::from("lost"));
+        let none = together(vec![("A", lost()), ("B", lost())], &old);
+        assert_eq!(none.unwrap_err().text, "lost");
+        let some = together(vec![("A", lost()), ("B", Ok(vec![row("B", "2.00")]))], &old);
+        let prices: Vec<_> = some.unwrap().into_iter().map(|r| r.1).collect();
+        assert_eq!(prices, ["1.00", "2.00"]);
+        assert!(together(Vec::new(), &old).is_err());
+    }
+
+    #[test]
+    fn pages_of_news_and_projects() {
+        let rss = "<rss><channel><item><title>A</title><link>https://a.com/1</link></item>\
+            <item><title>B</title><link>http://a.com/2</link></item></channel></rss>";
+        let atom = "<feed><entry><title>A</title><link rel='self' href='https://a.com/x'/>\
+            <link rel='alternate' href='https://a.com/1'/></entry></feed>";
+        let rows = parse(kinds::RSS, "", rss).unwrap();
+        assert_eq!(page(&rows[0].2), ("", Some("https://a.com/1")));
+        assert_eq!(page(&rows[1].2), ("", None));
+        let rows = parse(kinds::RSS, "", atom).unwrap();
+        assert_eq!(page(&rows[0].2).1, Some("https://a.com/1"));
+        // A run without a name or a branch.
+        let runs = r#"{"workflow_runs":[{"name":null,"head_branch":null,"conclusion":null,
+            "status":"in_progress","html_url":"https://github.com/a/b/actions/runs/1"},
+            {"name":"Test","head_branch":"main","conclusion":"new_word","status":"completed"}]}"#;
+        let rows = parse(kinds::CI, "a/b", runs).unwrap();
+        assert_eq!((&*rows[0].0, &*rows[0].1), ("a/b", "Running"));
+        assert!(page(&rows[0].2).1.is_some());
+        assert_eq!((&*rows[1].1, &*rows[1].2), ("new_word", "main"));
+    }
+
+    #[test]
+    fn thousands_stand_apart() {
+        for (n, text) in [
+            (7, "7"),
+            (999, "999"),
+            (1000, "1 000"),
+            (12_345_678, "12 345 678"),
+        ] {
+            assert_eq!(grouped(n).replace('\u{a0}', " "), text);
+        }
     }
 
     #[test]

@@ -16,7 +16,7 @@ pub type Shared = Arc<Mutex<State>>;
 const DAY: i64 = 24 * 3600;
 /// So many are asked at the same time.
 const MOST: usize = 3;
-/// After nothing came back, it does not take longer than this to try again, in seconds.
+/// After nothing came back, it tries again after this, in seconds, and then later each time.
 const AGAIN: i64 = 120;
 /// Somebody who keeps touching a widget does not ask more often than this, in seconds.
 const CALM: i64 = 10;
@@ -51,6 +51,19 @@ pub enum Fault {
 }
 
 impl Fault {
+    /// How long to wait after it happened so many times. `every` is the usual time.
+    fn pause(self, fails: u32, every: i64) -> i64 {
+        let grown = |first: i64| first << fails.saturating_sub(1).min(8);
+        match self {
+            // Only the person here can change this.
+            Self::Address | Self::Plain | Self::Key => i64::MAX,
+            // The same, but a service may also be wrong for a while.
+            Self::Refused | Self::Moved => DAY,
+            Self::Often => grown(every * 2).min(DAY),
+            _ => grown(AGAIN).min(every),
+        }
+    }
+
     fn named(name: &str) -> Self {
         match name {
             "address" => Self::Address,
@@ -83,6 +96,10 @@ struct Source {
     /// When it came.
     got: i64,
     fault: Option<Fault>,
+    /// How often that happened since there was a value.
+    fails: u32,
+    /// Somebody touched a widget to ask for something newer.
+    touched: bool,
     /// When it was asked last.
     asked: i64,
     busy: bool,
@@ -140,6 +157,11 @@ impl State {
         self.sources.get(address).is_some_and(|s| s.busy)
     }
 
+    /// Whether somebody waits for the answer to a touch.
+    pub fn asks(&self, address: &str) -> bool {
+        self.sources.get(address).is_some_and(|s| s.touched)
+    }
+
     pub fn has_key(&self, address: &str) -> bool {
         self.sources.get(address).is_some_and(|s| s.key)
     }
@@ -161,7 +183,8 @@ impl State {
         if let Some(source) = self.sources.get_mut(address)
             && now - source.asked >= CALM
         {
-            source.asked = 0
+            source.asked = 0;
+            source.touched = true
         }
     }
 
@@ -170,6 +193,7 @@ impl State {
         let source = self.sources.entry(address.into()).or_default();
         source.asked = 0;
         source.fault = None;
+        source.fails = 0;
         if key.is_some() {
             source.typed = key
         }
@@ -183,12 +207,10 @@ impl State {
             self.follow(*id, kept);
             let source = self.sources.entry(kept.address.clone()).or_default();
             let every = i64::from(kept.every) * 60;
-            let every = match source.fault {
-                Some(Fault::Often) | None => every,
-                Some(_) => every.min(AGAIN),
-            };
+            let every = source.fault.map_or(every, |f| f.pause(source.fails, every));
             // A clock that was set back must not stop it for hours.
-            let waits = now >= source.asked && now - source.asked < every;
+            let asked = source.asked != 0 && now >= source.asked;
+            let waits = asked && now - source.asked < every;
             if source.busy || waits || going >= MOST {
                 continue;
             }
@@ -222,13 +244,16 @@ impl State {
     fn receive(&mut self, address: &str, said: &Value, now: i64) {
         let source = self.sources.entry(address.into()).or_default();
         source.busy = false;
+        source.touched = false;
         source.key = said["key"] == true;
         let Some(value) = said.get("value") else {
             let name = said["fault"].as_str().unwrap_or_default();
             source.fault = Some(Fault::named(name));
+            source.fails += 1;
             return;
         };
         source.fault = None;
+        source.fails = 0;
         source.got = now;
         source.answer = Some(value.clone());
         for past in self.past.values_mut().filter(|p| p.address == address) {
@@ -341,6 +366,29 @@ mod tests {
         assert!(state.value(&wanted[0].1).is_some());
         // It tries again sooner than usual.
         assert_eq!(state.plan(&wanted, 1000 + AGAIN).len(), 1);
+    }
+
+    #[test]
+    fn the_tries_get_fewer() {
+        let mut state = State::default();
+        let wanted = [(1, kept("/a"))];
+        let mut now = 1_000_000;
+        // Ten minutes is the usual time.
+        for rest in [120, 240, 480, 600, 600] {
+            assert_eq!(state.plan(&wanted, now).len(), 1);
+            state.receive(AT, &json!({"fault": "broken"}), now);
+            assert_eq!(state.plan(&wanted, now + rest - 1).len(), 0);
+            now += rest
+        }
+        // A wrong key does not get right by itself.
+        assert_eq!(state.plan(&wanted, now).len(), 1);
+        state.receive(AT, &json!({"fault": "refused"}), now);
+        assert_eq!(state.plan(&wanted, now + 3600).len(), 0);
+        state.touch(1, AT, now + 3600);
+        assert!(state.asks(AT));
+        assert_eq!(state.plan(&wanted, now + 3600).len(), 1);
+        state.receive(AT, &told(json!({"a": 1})), now + 3601);
+        assert!(!state.asks(AT));
     }
 
     #[test]

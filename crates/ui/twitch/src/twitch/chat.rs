@@ -147,13 +147,22 @@ impl View<'_> {
         }
         let lines = self.t.lines(&login);
         if lines.is_empty() {
-            let text = t!("twitch-chat-quiet");
-            p.middle([0., TOP, p.w, area[1] - TOP], text, 30., dim())
+            let text = self.quiet(&login, channel);
+            p.middle([8., TOP, p.w - 16., area[1] - TOP], &text, 30., dim())
         } else if self.still {
             let lines: Vec<_> = lines.iter().collect();
             self.messages(p, &login, &lines, area, touch)
         } else {
             self.log(p, &login, lines, area, touch)
+        }
+    }
+
+    /// Why there is no message: nobody wrote one, or there is no such channel.
+    fn quiet(&self, login: &str, channel: Option<&Channel>) -> String {
+        if channel.is_none() && self.t.named && !self.t.is_mine(login) {
+            t!("twitch-no-channel", name = login)
+        } else {
+            t!("twitch-chat-quiet").into()
         }
     }
 
@@ -533,7 +542,7 @@ impl View<'_> {
             return p.fit([x, 0., w, p.h], text, 32., dim());
         }
         let Some(line) = self.t.lines(login).last() else {
-            return p.fit([x, 0., w, p.h], t!("twitch-chat-quiet"), 32., dim());
+            return p.fit([x, 0., w, p.h], &self.quiet(login, channel), 32., dim());
         };
         // Letters get smaller until the whole message can be read.
         let mut size = 44.;

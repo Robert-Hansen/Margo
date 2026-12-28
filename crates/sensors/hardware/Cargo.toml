@@ -13,6 +13,7 @@ testing = ["margo-platform/testing"]
 [dependencies]
 margo-platform.workspace = true
 margo-log.workspace = true
+chrono.workspace = true
 serde_json.workspace = true
 sysinfo.workspace = true
 

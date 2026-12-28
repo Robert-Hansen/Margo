@@ -62,6 +62,7 @@ scenes-more = Mere
 
 ## What is missing before a line can work
 
+scenes-needs-sun = Vejrtjenesten svarer ikke, så Margo ved endnu ikke, hvornår solen står op og går ned.
 scenes-needs-place = Vælg først dit sted i vejr-widgetten.
 scenes-needs-people = Vælg først, hvem der bor her, i widgetten “Hvem er hjemme”. Den kræver en UniFi-konsol.
 scenes-needs-calendar = Forbind først din kalender under Forbindelser.

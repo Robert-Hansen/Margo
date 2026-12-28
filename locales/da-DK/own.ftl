@@ -54,6 +54,7 @@ own-choose = Vælg en værdi
 own-choose-help = Svaret er der. Vælg i widgettens indstillinger, hvad den skal vise.
 own-gone = Ingen værdi
 own-gone-help = Svaret har ikke længere denne værdi. Vælg en anden i indstillingerne.
+own-asking = Spørger …
 own-graph-soon = Grafen begynder med den næste værdi.
 own-graph = Sådan har værdien ændret sig
 own-ring = Hvor fuld den er

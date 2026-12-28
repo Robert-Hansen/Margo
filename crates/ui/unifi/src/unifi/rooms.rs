@@ -51,8 +51,15 @@ impl View<'_> {
             return self.lines(p, HEAD, "unifi-people", &lines);
         }
         let most = ((p.w + 12.) / (112. + 12.)).floor().max(1.) as usize;
-        let shown = &all[..all.len().min(most)];
-        let w = p.w / shown.len() as f32;
+        // The last place leads to those who do not fit.
+        let (first, count) = match self.open() {
+            _ if all.len() <= most => (0, all.len()),
+            Some(Open::Rest(first)) if *first < all.len() => (*first, most.max(2) - 1),
+            _ => (0, most.max(2) - 1),
+        };
+        let shown = &all[first..all.len().min(first + count)];
+        let hidden = all.len() - shown.len();
+        let w = p.w / (count + usize::from(hidden > 0)) as f32;
         let room = p.h - HEAD;
         let d = (room - 48.).min(w - 14.).clamp(60., 120.);
         let top = HEAD + ((room - d - 48.) / 2.).max(0.);
@@ -67,6 +74,20 @@ impl View<'_> {
             let to = self.go(Some(Open::Person(who.mac.clone())));
             let key = format!("unifi-person-{}", who.mac);
             let place = self.touch(p, place, &who.name, &key, to);
+            p.add(place)
+        }
+        if hidden > 0 {
+            let next = first + count;
+            let to = (next < all.len()).then_some(Open::Rest(next));
+            let mut part = Pen::part(p, w, d + 48.);
+            let x = (w - d) / 2.;
+            part.fill([x, 0., d, d], d / 2., ink(0.32));
+            part.middle([x, 0., d, d], &format!("+{hidden}"), 34., ink(1.));
+            let name = t!("common-more");
+            part.middle([4., d + 6., w - 8., 38.], name, 27., dim());
+            let place = part.done().radius(28. * p.u);
+            let place = place.absolute(count as f32 * w * p.u, top * p.u);
+            let place = self.touch(p, place, name, "unifi-more", self.go(to));
             p.add(place)
         }
     }

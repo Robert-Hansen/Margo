@@ -40,10 +40,12 @@ fn take_in(s: &mut Deck) -> bool {
     while let Some(answer) = s.others.state.poll() {
         changed = true;
         match answer {
-            Answer::List(list) => show(s, list.unwrap_or_default()),
-            Answer::Screen(i, json) => {
+            // What was here stays when GitHub does not answer.
+            Answer::List(None) | Answer::Screen(_, None) => {}
+            Answer::List(Some(list)) => show(s, list),
+            Answer::Screen(i, Some(json)) => {
                 if let Some(offer) = s.others.offers.get_mut(i) {
-                    offer.content = read(json.as_deref())
+                    offer.content = read(Some(&json))
                 }
             }
         }
@@ -52,9 +54,12 @@ fn take_in(s: &mut Deck) -> bool {
 }
 
 fn show(s: &mut Deck, entries: Vec<Entry>) {
-    let offer = |entry| Offer {
-        entry,
-        content: Content::Waiting,
+    let mut old = std::mem::take(&mut s.others.offers);
+    let offer = |entry: Entry| {
+        // The picture stays until the new one is here.
+        let same = old.iter_mut().find(|o| o.entry.file == entry.file);
+        let content = same.map_or_default(|o| std::mem::take(&mut o.content));
+        Offer { entry, content }
     };
     s.others.offers = entries.into_iter().map(offer).collect()
 }

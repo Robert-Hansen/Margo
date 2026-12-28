@@ -114,7 +114,7 @@ impl View<'_> {
     /// Why there is no forecast, or the shapes of one that is on its way.
     fn nothing(&self, p: &mut Pen) {
         let known = self.state.city().is_some();
-        if known && self.state.waits() {
+        if known && self.state.waits(self.now) {
             let (w, h) = (p.w, p.h);
             let words = w.min((w * 0.46).max(290.));
             return p.waiting(!self.still, |p| {

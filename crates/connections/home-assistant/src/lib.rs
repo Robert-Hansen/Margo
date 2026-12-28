@@ -67,9 +67,14 @@ impl Connection for HomeAssistant {
     }
 
     fn look(&self, s: &Deck) -> Look {
-        match s.links.lock().unwrap().lamps.state.as_str() {
+        let hub = s.links.lock().unwrap();
+        match hub.lamps.state.as_str() {
+            "ready" if hub.lamps.away => Look::calm(t!("connections-looking")),
             "ready" => Look::good(),
             "lost" => Look::calm(t!("connections-looking")),
+            "stopped" if hub.lamps.why == id!("player-lights-locked") => {
+                Look::bad(t!("player-lights-locked"), Fix::Again)
+            }
             "stopped" => Look::bad(t!("connections-stopped"), Fix::Again),
             "setup" => Look::bad(t!("connections-home-refused"), Fix::Token),
             _ => Look::calm(t!("common-connecting")),

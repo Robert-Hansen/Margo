@@ -156,7 +156,9 @@ fn facts(s: &Deck) -> Facts {
     let now = themes::clock();
     let state = &s.scenes;
     let weather = s.data.weather.as_ref();
+    // The sun rises whether the weather service answers or not.
     let sun = weather.and_then(|v| Some([minute(&v.rise)?, minute(&v.set)?]));
+    let sun = sun.or(state.last_sun(&s.data.city));
     let apps = &s.profiles.apps.names;
     let keys: Vec<_> = state.sensors().collect();
     let sensors = if keys.is_empty() {
@@ -188,6 +190,7 @@ fn facts(s: &Deck) -> Facts {
 /// Runs once a second on the controller.
 pub fn tick(s: &mut Deck) {
     let facts = facts(s);
+    s.scenes.keep_sun(&s.data.city, facts.sun);
     follow(s, &facts)
 }
 

@@ -1,7 +1,7 @@
 ### YouTube Music: the player, its library and its settings.
 
 music-invalid-folder = Ugyldig lokal musikmappe
-music-stopped = Musikken er ikke tilgængelig. Åbn afspilleren igen for at prøve på ny.
+music-stopped = Afspilleren stoppede. Tryk på Afspil.
 music-channel-not-switched = Kunne ikke skifte YouTube-kanal. Prøv igen.
 music-not-loaded = Kunne ikke hente musik. Tjek forbindelsen, og prøv igen.
 music-not-played = Kan ikke afspilles. Prøv igen, eller vælg en anden sang.

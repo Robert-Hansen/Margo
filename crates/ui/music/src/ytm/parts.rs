@@ -200,7 +200,7 @@ pub fn tile(s: &Deck, w: f32, h: f32, mode: u8, nominal: f32, preview: bool) -> 
         return gesture(face.label(t!("music-open")), unit, |s| s.ytm.launch()).key("ytm-open");
     }
     let face = col()
-        .size(w, h - 68. * u)
+        .size(w, h - 78. * u)
         .center()
         .gap(9. * u)
         .child(disc(0.56 * u))
@@ -209,7 +209,7 @@ pub fn tile(s: &Deck, w: f32, h: f32, mode: u8, nominal: f32, preview: bool) -> 
     col().size(w, h).center().child(open).child(key(
         t!("music-find"),
         w * 0.8,
-        58. * u,
+        68. * u,
         true,
         State::launch,
     ))
@@ -284,8 +284,8 @@ pub fn mode_icon(
 ) -> El {
     let c = if active { charts::accent(s) } else { ink(0.82) };
     let mut b = el()
-        .size(62. * u, 62. * u)
-        .radius(31. * u)
+        .size(68. * u, 68. * u)
+        .radius(34. * u)
         .center()
         .hover(ink(0.29))
         .press(ink(0.35))
@@ -304,7 +304,7 @@ pub fn mode_icon(
         });
     if active && glyph != "heart-filled" {
         b = b.child(
-            el().absolute(28. * u, 52. * u)
+            el().absolute(31. * u, 56. * u)
                 .size(6. * u, 6. * u)
                 .radius(3. * u)
                 .fill(c),

@@ -250,6 +250,10 @@ pub fn lyric_view(s: &Deck, w: f32, h: f32, u: f32) -> El {
         .size(w, h)
         .clip_rounded(0.)
         .key(format!("lyrics-{}", m.g));
+    if m.lyrics.is_none() && !m.asking && m.now().is_some_and(|t| m.unsung.about(&t.id)) {
+        let text = label(t!("lyrics-not-loaded"), 34. * u, ink(0.9)).w(w - 36. * u);
+        return pane.child(text);
+    }
     if m.lyrics.is_none() {
         let mut waiting = col().gap(40. * u);
         for (i, f) in [0.66, 0.9, 0.57, 0.76].into_iter().enumerate() {

@@ -77,6 +77,14 @@ impl State {
         s
     }
 
+    /// The programs that measure are not installed.
+    pub fn helpless(now: i64) -> Self {
+        Self {
+            verdict: Verdict::Helpless,
+            ..Self::offline(now)
+        }
+    }
+
     /// The first answers are on their way.
     pub fn soon() -> Self {
         Self {

@@ -44,6 +44,28 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
     ]
 }
 
+/// Whether somebody sees OBS and the lights now.
+fn in_view(s: &Deck) -> [bool; 2] {
+    // This page and the rules show how they are.
+    if matches!(s.panel, CONNECTIONS | PROFILES) {
+        return [true; 2];
+    }
+    let mut seen = [false; 2];
+    if s.active && !s.strip.still() {
+        for r in s
+            .layouts
+            .get(s.page)
+            .into_iter()
+            .flat_map(|page| layout::seen(page))
+        {
+            seen[0] |= r.kind == OBS || folder::mentions(s, r, "\"Obs");
+            seen[1] |= matches!(r.kind, LIGHTS | kinds::HOUSE);
+            seen[1] |= folder::mentions(s, r, "\"Lights")
+        }
+    }
+    seen
+}
+
 /// Whether the rest of the house has to be read, because somebody sees it.
 fn in_house(s: &Deck) -> bool {
     let page = s.layouts.get(s.page);
@@ -205,7 +227,7 @@ pub fn watch(s: &Deck, visible: bool) {
     let [obs, lights, discord] = needs(s, page && visible);
     let streams = streams(s, page && visible);
     let home = home(s, page && visible);
-    let in_house = in_house(s);
+    let (in_house, in_view) = (in_house(s), in_view(s));
     let mut hub = s.links.lock().unwrap();
     // Only the overlay talks to them.
     let far = matches!(hub.trying(), Some(Service::Discord | Service::Music));
@@ -216,6 +238,7 @@ pub fn watch(s: &Deck, visible: bool) {
     hub.streams = streams;
     hub.home = home;
     hub.in_house = in_house;
+    hub.in_view = in_view;
     hub.unifi.fahrenheit = s.options.fahrenheit;
     hub.prepare([obs, lights]);
     hub.tick();
@@ -468,21 +491,12 @@ fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
             .key("obs-mic"),
         )
     }
-    let space = tall - (46. + TOUCH) * u - gap;
+    let space = tall - (46. + TOUCH) * u - 2. * gap;
     let across = ((inner + gap) / (150. * u)).floor().clamp(1., 6.) as usize;
-    let down = ((space + 1.) / (TOUCH * u + gap)).floor().max(0.) as usize;
     let wide = (inner - gap * (across - 1) as f32) / across as f32;
-    let mut list = col().gap(gap);
-    // The scene on air stays visible when not all of them fit.
-    let fits = across * down;
-    let here = m
-        .scenes
-        .iter()
-        .position(|n| Some(n) == m.scene.as_ref())
-        .unwrap_or(0);
-    let first = (here + 1).saturating_sub(fits);
-    let shown = &m.scenes[first..m.scenes.len().min(first + fits)];
-    for line in shown.chunks(across) {
+    let whole = m.scenes.len().div_ceil(across) as f32 * (TOUCH * u + gap) - gap;
+    let mut list = col().size(inner, whole.max(0.)).gap(gap);
+    for line in m.scenes.chunks(across) {
         let mut r = row().gap(gap);
         for name in line {
             let on = Some(name) == m.scene.as_ref();
@@ -503,6 +517,7 @@ fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
         }
         list = list.child(r)
     }
+    let list = voice::scrolled("obs-scenes", list, [inner, space], whole);
     col().size(w, h).center().child(
         col()
             .size(inner, tall)
@@ -514,10 +529,15 @@ fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
 }
 
 fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
-    let u = (w / 320.).min(h / 240.);
     let m = &hub.lamps;
     if m.state == "stopped" {
-        return connections::stopped(s, "sun", t!("lights-title"), LIGHTS, w, h);
+        let locked = m.why == id!("player-lights-locked");
+        let page = if locked {
+            connections::locked
+        } else {
+            connections::stopped
+        };
+        return page(s, "sun", t!("lights-title"), LIGHTS, w, h);
     }
     let text = match m.state.as_str() {
         "ready" if m.rows.is_empty() => t!("lights-none"),
@@ -538,29 +558,41 @@ fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
             h,
         );
     }
+    if m.away {
+        connections::silent(w, h, |h| lamps(hub, w, h))
+    } else {
+        lamps(hub, w, h)
+    }
+}
+
+fn lamps(hub: &Hub, w: f32, h: f32) -> El {
+    let u = (w / 320.).min(h / 240.);
+    let m = &hub.lamps;
     let (inner, gap) = (w - 28. * u, 8. * u);
-    let tall = h - 18. * u;
+    let tall = h - 12. * u;
     let across = ((inner + gap) / (290. * u)).floor().clamp(1., 4.) as usize;
-    let down = ((tall - 60. * u + 1.) / (TOUCH * u + gap)).floor().max(1.) as usize;
+    let down = ((tall - TOUCH * u + 1.) / (TOUCH * u + gap))
+        .floor()
+        .max(1.) as usize;
     let fits = across * down;
     let pages = m.rows.len().div_ceil(fits);
     let page = hub.page % pages;
-    let lit = m.rows.iter().filter(|l| l.on && !l.room).count();
+    let lamp = |l: &&Lamp| l.on && !l.room && !l.plug;
+    let lit = m.rows.iter().filter(lamp).count();
     let status = match &hub.note {
         Some(n) => n.1.clone(),
         None if lit == 0 && !hub.lit() => t!("lights-none-on").into(),
         None if lit == 0 => t!("common-on").into(),
         None => t!("lights-lit", lit = lit),
     };
-    let small = 60. * u;
-    let mut head = row().size(inner, 52. * u).center_y().gap(gap).child(
+    let mut head = row().size(inner, TOUCH * u).center_y().gap(gap).child(
         col()
             .grow(1.)
             .min_w(0.)
             .child(label(t!("lights-title"), 22. * u, ink(1.)))
             .child(
                 label(status, 16. * u, ink(0.78))
-                    .max_w(inner - 230. * u)
+                    .max_w(inner - 196. * u)
                     .truncate_fade(),
             ),
     );
@@ -580,15 +612,13 @@ fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
                 let _ = hub.all(!on, None);
             },
         )
-        .h(52. * u)
         .key("lights-all"),
     );
     if pages > 1 {
         head = head.child(
-            button("right", t!("common-more"), small, u, ink(0.32), |hub| {
+            button("right", t!("common-more"), TOUCH * u, u, ink(0.32), |hub| {
                 hub.page += 1
             })
-            .h(52. * u)
             .key("lights-more"),
         )
     }
@@ -642,7 +672,11 @@ fn slider(hub: &Hub, lamp: &Lamp, w: f32, u: f32) -> El {
                 .center_y()
                 .gap(12. * u)
                 .child(icons::symbol(
-                    if lamp.room { "home" } else { "sun" },
+                    match lamp {
+                        l if l.room => "home",
+                        l if l.plug => "plug",
+                        _ => "sun",
+                    },
                     26. * u,
                     ink(1.),
                 ))
@@ -738,13 +772,48 @@ mod tests {
         assert_eq!(time(hub.studio.stream.ms), "01:01");
         hub.receive(&json!({"lights":{"state":"ready","rows":[{"id":"l1","name":"Desk","room":false,"on":true,"level":50.0}]}}));
         hub.receive(&json!({"lights":{"state":"lost","note":"Cannot reach your lights"}}));
-        assert!(hub.lights_ready() && hub.note.is_some());
+        assert!(hub.lights_ready() && hub.lamps.away);
         hub.dragged("l1", 30.4, true);
         assert_eq!(hub.lamps.rows[0].level, Some(30.));
         hub.all(false, None).unwrap();
         assert!(!hub.lit());
         hub.receive(&Value::Null);
         assert!(!hub.lights_ready());
+    }
+
+    #[test]
+    fn what_nobody_sees_is_read_less() {
+        let mut s = init();
+        s.active = true;
+        s.layouts[0] = vec![layout::placed(OBS, 0, 0, 8, 5)];
+        s.layouts.push(vec![layout::placed(LIGHTS, 0, 0, 8, 5)]);
+        s.page = 0;
+        assert_eq!(in_view(&s), [true, false]);
+        s.page = s.layouts.len() - 1;
+        assert_eq!(in_view(&s), [false, true]);
+        s.active = false;
+        assert_eq!(in_view(&s), [false; 2]);
+        s.panel = CONNECTIONS;
+        assert_eq!(in_view(&s), [true; 2]);
+    }
+
+    #[test]
+    fn every_scene_and_lamp_can_be_reached() {
+        for away in [false, true] {
+            let mut s = init();
+            let mut hub = Hub::sample();
+            hub.studio.scenes = (0..40).map(|i| format!("Scene {i}")).collect();
+            hub.lamps.away = away;
+            *s.links.lock().unwrap() = hub;
+            for (w, h) in [(6, 4), (8, 5), (14, 7)] {
+                s.layouts[0] = [(OBS, 0), (LIGHTS, 20)]
+                    .map(|(kind, x)| layout::placed(kind, x, 0, w, h))
+                    .into();
+                let [w, h] = s.layouts[0][0].size();
+                let _ = draw(&s, OBS, w, h, false);
+                let _ = draw(&s, LIGHTS, w, h, false);
+            }
+        }
     }
 
     #[test]

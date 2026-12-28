@@ -90,6 +90,8 @@ pub struct Messages {
     quiet: Option<i64>,
     /// Whether they were read before. What was there already is not new.
     begun: bool,
+    /// How often reading failed since it last worked.
+    fails: u32,
     /// Somebody can see them now.
     seen: bool,
     /// Another page is in front of the widgets.
@@ -106,6 +108,16 @@ impl Messages {
 
     pub fn fresh(&self) -> usize {
         self.list().iter().filter(|m| m.fresh).count()
+    }
+
+    /// Whether nobody read them so far.
+    pub fn waits(&self) -> bool {
+        !self.begun
+    }
+
+    /// Whether they cannot be read for longer than a moment.
+    pub fn failing(&self) -> bool {
+        self.fails >= 3
     }
 
     pub fn quiet(&self) -> Option<i64> {
@@ -236,10 +248,11 @@ fn look(shared: &Shared) {
                 match read {
                     Ok((now, new)) => {
                         m.reach = Reach::Allowed;
+                        m.fails = 0;
                         m.take(now, new)
                     }
                     // The next look may work.
-                    Err(Reach::Unknown) => {}
+                    Err(Reach::Unknown) => m.fails = m.fails.saturating_add(1),
                     Err(reach) => {
                         m.forget();
                         m.seen = true;

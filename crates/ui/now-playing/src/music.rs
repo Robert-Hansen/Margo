@@ -1,9 +1,12 @@
 pub use margo_ui_media::music::*;
 
 use super::*;
-use std::sync::{
-    Mutex, OnceLock,
-    mpsc::{SyncSender, sync_channel},
+use std::{
+    sync::{
+        Mutex, OnceLock,
+        mpsc::{SyncSender, sync_channel},
+    },
+    time::{Duration, Instant},
 };
 
 #[derive(Clone, Copy)]
@@ -16,6 +19,32 @@ enum Action {
 }
 
 static CURRENT: Mutex<Option<Track>> = Mutex::new(None);
+
+/// When play or pause was touched, and what it should come to.
+static TOUCHED: Mutex<Option<(Instant, bool)>> = Mutex::new(None);
+
+/// How long a player may take to do it. Until then it still tells the old state.
+const DELAY: Duration = Duration::from_millis(1500);
+
+/// Do what a key says. Play and pause change at once, and the next reading corrects them.
+fn press(s: &mut Deck, action: Action) {
+    if matches!(action, Action::Toggle) {
+        let playing = !s.music.track.playing;
+        s.music.track.playing = playing;
+        *TOUCHED.lock().unwrap() = Some((Instant::now(), playing))
+    }
+    request(action)
+}
+
+/// What a player told, unless a touch is newer.
+fn settled(mut track: Track, touched: Option<(Instant, bool)>) -> Track {
+    if let Some((_, playing)) = touched.filter(|t| t.0.elapsed() < DELAY)
+        && !track.title.is_empty()
+    {
+        track.playing = playing
+    }
+    track
+}
 
 fn request(action: Action) {
     // A film has a song of its own, and must not show or stop the real one.
@@ -47,9 +76,28 @@ pub fn poll(s: &mut Deck) {
         return;
     }
     if let Some(track) = CURRENT.lock().unwrap().take() {
-        s.music.track = track
+        s.music.track = settled(track, *TOUCHED.lock().unwrap())
     }
     request(Action::Read);
+}
+
+/// Where the song is now. Many players say it only when something changes, so the time since
+/// then is added. A time that makes no sense is left out.
+#[cfg(any(windows, test))]
+fn along(position: f64, length: f64, since: f64) -> f64 {
+    if (0. ..=length).contains(&since) {
+        (position + since).min(length)
+    } else {
+        position
+    }
+}
+
+/// Seconds since a time of Windows, which counts tenths of a microsecond from the year 1601.
+#[cfg(windows)]
+fn since(time: i64) -> f64 {
+    const TO_1970: f64 = 11_644_473_600.;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    now.map_or(0., |now| now.as_secs_f64() + TO_1970 - time as f64 / 1e7)
 }
 
 #[cfg(windows)]
@@ -89,10 +137,16 @@ fn session(action: Action) -> Option<Track> {
     }
     let props = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
     let info = session.GetPlaybackInfo().ok()?;
+    let playing = info.PlaybackStatus().ok() == Some(Status::Playing);
+    let told = timeline.as_ref().and_then(|v| v.LastUpdatedTime().ok());
+    let position = match told {
+        Some(told) if playing => along(position, length, since(told.UniversalTime)),
+        _ => position,
+    };
     Some(Track {
         title: props.Title().ok()?.to_string(),
         artist: props.Artist().unwrap_or_default().to_string(),
-        playing: info.PlaybackStatus().ok() == Some(Status::Playing),
+        playing,
         position,
         length,
         seekable: info
@@ -126,10 +180,7 @@ fn told(line: &str) -> Option<Track> {
 #[cfg(target_os = "linux")]
 fn session(action: Action) -> Option<Track> {
     let run = |args: &[&str]| {
-        let out = std::process::Command::new("playerctl")
-            .args(args)
-            .output()
-            .ok()?;
+        let out = platform::helper("playerctl").args(args).output().ok()?;
         out.status
             .success()
             .then(|| String::from_utf8_lossy(&out.stdout).trim().to_owned())
@@ -149,8 +200,37 @@ fn session(action: Action) -> Option<Track> {
     ask()
 }
 
+/// The player to show, with what it plays: the one that is on, or else one that rests. The
+/// `last` one goes first, so that it stays after a pause.
+#[cfg(any(target_os = "macos", test))]
+fn shown(last: usize, ask: impl Fn(usize) -> Option<Track>) -> Option<(usize, Track)> {
+    let mut resting = None;
+    for i in [last, 1 - last] {
+        match ask(i) {
+            Some(track) if track.playing => return Some((i, track)),
+            Some(track) if resting.is_none() => resting = Some((i, track)),
+            _ => {}
+        }
+    }
+    resting
+}
+
+/// Only the player that is shown gets the action, as both may be open.
 #[cfg(target_os = "macos")]
 fn session(action: Action) -> Option<Track> {
+    use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+
+    static LAST: AtomicUsize = AtomicUsize::new(0);
+    let (player, track) = shown(LAST.load(Relaxed), |i| tell(i, Action::Read))?;
+    LAST.store(player, Relaxed);
+    if matches!(action, Action::Read) {
+        return Some(track);
+    }
+    tell(player, action)
+}
+
+#[cfg(target_os = "macos")]
+fn tell(player: usize, action: Action) -> Option<Track> {
     let action = match action {
         Action::Previous => String::from("previous track"),
         Action::Next => "next track".into(),
@@ -159,19 +239,18 @@ fn session(action: Action) -> Option<Track> {
         Action::Read => String::new(),
     };
     // Both use the same words, but Spotify counts the length in milliseconds.
-    let mut script = String::new();
-    for (app, unit) in [("Spotify", 1000), ("Music", 1)] {
-        let length = format!("((duration of current track) / {unit})");
-        let action = action.replace("(duration of current track)", &length);
-        script += &format!(
-            "if application \"{app}\" is running then\ntell application \"{app}\"\n{action}\nif player state is not stopped then return (name of current track) & tab & (artist of current track) & tab & (player state as text) & tab & player position & tab & {length}\nend tell\nend if\n"
-        )
+    // Each gets a script of its own, as one that names an app that is not installed does not run
+    // at all.
+    let (app, unit) = [("Spotify", 1000), ("Music", 1)][player];
+    if !mac::runs(app) {
+        return None;
     }
-    let out = std::process::Command::new("osascript")
-        .args(["-e", &script])
-        .output()
-        .ok()?;
-    let raw = String::from_utf8_lossy(&out.stdout);
+    let length = format!("((duration of current track) / {unit})");
+    let action = action.replace("(duration of current track)", &length);
+    let script = format!(
+        "tell application \"{app}\"\nif player state is not stopped then\n{action}\nreturn (name of current track) & tab & (artist of current track) & tab & (player state as text) & tab & player position & tab & {length}\nend if\nend tell"
+    );
+    let raw = platform::output("osascript", &["-e", &script]);
     let mut fields = raw.trim().split('\t');
     Some(Track {
         title: fields.next()?.into(),
@@ -232,19 +311,32 @@ fn controls_row(s: &Deck, u: f32, expanded: bool) -> El {
         } else if expanded {
             button
                 .clickable()
-                .on_press(move |_: &mut Deck| request(key))
+                .on_press(move |s: &mut Deck| press(s, key))
         } else {
-            gesture(button, u, move |_| request(key))
+            gesture(button, u, move |s| press(s, key))
         };
         keys = keys.child(button)
     }
     keys
 }
 
+/// Whether the program that asks the players is not installed.
+fn helpless() -> bool {
+    #[cfg(target_os = "linux")]
+    return !cfg!(any(test, feature = "testing")) && !platform::has("playerctl");
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 fn heading(s: &Deck, u: f32, width: f32) -> El {
     let t = &s.music.track;
     let (title, artist) = if t.title.is_empty() {
-        if s.music.open {
+        if helpless() {
+            (
+                t!("media-needs-playerctl"),
+                t!("media-needs-playerctl-help"),
+            )
+        } else if s.music.open {
             (t!("media-no-track"), t!("media-no-track-help"))
         } else {
             (t!("widgets-now-playing"), t!("media-tap-to-open"))
@@ -357,16 +449,16 @@ fn timeline(s: &Deck, w: f32, u: f32) -> El {
         .clamp(0., 1.);
     let x = (w - 20. * u) * f as f32;
     let mut bar = el()
-        .size(w, 44. * u)
+        .size(w, 68. * u)
         .label(t!("media-seek"))
         .child(
-            el().absolute(10. * u, 18. * u)
+            el().absolute(10. * u, 30. * u)
                 .size(w - 20. * u, 8. * u)
                 .radius(4. * u)
                 .fill(ink(0.35)),
         )
         .child(
-            el().absolute(10. * u, 18. * u)
+            el().absolute(10. * u, 30. * u)
                 .size(x, 8. * u)
                 .radius(4. * u)
                 .fill(charts::accent(s)),
@@ -374,7 +466,7 @@ fn timeline(s: &Deck, w: f32, u: f32) -> El {
     if t.seekable {
         bar = bar
             .child(
-                el().absolute(x, 12. * u)
+                el().absolute(x, 24. * u)
                     .size(20. * u, 20. * u)
                     .radius(10. * u)
                     .fill(ink(1.)),
@@ -415,8 +507,8 @@ pub fn player(s: &Deck, w: f32, h: f32) -> El {
             continue;
         }
         links = links.child(
-            el().size(216. * u, 60. * u)
-                .radius(30. * u)
+            el().size(216. * u, 68. * u)
+                .radius(34. * u)
                 .center()
                 .fill(ink(0.31))
                 .clickable()
@@ -498,6 +590,50 @@ mod tests {
         s.page = 1;
         assert!(asks(&s, true));
         assert!(!asks(&s, false));
+    }
+
+    #[test]
+    fn play_and_pause_change_at_once() {
+        let mut s = init();
+        let song = |playing| Track {
+            title: "A song".into(),
+            playing,
+            ..Default::default()
+        };
+        s.music.track = song(true);
+        press(&mut s, Action::Toggle);
+        assert!(!s.music.track.playing);
+        // The player needs a moment, and then its word counts.
+        let now = Instant::now();
+        assert!(!settled(song(true), Some((now, false))).playing);
+        let before = now.checked_sub(DELAY).unwrap();
+        assert!(settled(song(true), Some((before, false))).playing);
+        assert!(settled(song(true), None).playing);
+    }
+
+    #[test]
+    fn the_time_goes_on_between_two_reports() {
+        assert_eq!(along(10., 200., 5.), 15.);
+        assert_eq!(along(190., 200., 30.), 200.);
+        // A clock that was set back, a player without a time, and a radio station.
+        assert_eq!(along(10., 200., -5.), 10.);
+        assert_eq!(along(10., 200., 1e10), 10.);
+        assert_eq!(along(10., 0., 5.), 10.);
+    }
+
+    #[test]
+    fn the_player_that_is_on_is_shown() {
+        let track = |playing| {
+            Some(Track {
+                playing,
+                ..Default::default()
+            })
+        };
+        let pick = |last, all: [Option<Track>; 2]| shown(last, |i| all[i].clone()).map(|p| p.0);
+        assert_eq!(pick(0, [track(false), track(true)]), Some(1));
+        assert_eq!(pick(1, [track(false), track(false)]), Some(1));
+        assert_eq!(pick(1, [track(false), None]), Some(0));
+        assert_eq!(pick(0, [None, None]), None);
     }
 
     #[test]

@@ -39,7 +39,8 @@ pub fn answer(
             send,
         ),
         "radio" => {
-            let rows = service.radio(id).unwrap_or_default();
+            // No rows at all says that nobody answered.
+            let rows = service.radio(id).ok();
             send(json!({"radio":true,"token":m["token"],"rows":rows}));
         }
         "add" => {

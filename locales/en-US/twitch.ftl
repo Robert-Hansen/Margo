@@ -131,6 +131,7 @@ twitch-partners = Twitch has this only for affiliates and partners.
 
 twitch-next-ad = Next ad in
 twitch-no-ad = No ad is planned
+twitch-ads-unknown = Twitch does not say when ads are planned.
 twitch-ad-later = 5 min later
 twitch-ad-run = Run now
 twitch-ads-run = Ads are running

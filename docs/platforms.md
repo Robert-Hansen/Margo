@@ -31,14 +31,16 @@ Reports from Linux and macOS are very welcome.
 | Main volume | ✅ | ✅ `pactl` | ✅ |
 | Volume per app | ✅ | ✅ `pactl` | ❌ |
 | Switch sound device | ✅ | ✅ `pactl` | ✅ |
-| Touchpad, keyboard, shortcuts | ✅ | ✅ `xdotool` or `ydotool` | ➖ needs permission |
+| Touchpad, keyboard, shortcuts | ✅ | ✅ `xdotool`, or `ydotool` 1.0 on Wayland | ➖ needs permission |
 | Messages of other programs | ✅ | ❌ | ❌ |
 | Your day: time of each program | ✅ | ➖ X11 windows | ✅ |
-| Clipboard history | ✅ | ✅ `xclip`, `xsel` or `wl-clipboard` | ✅ |
-| Dim when idle, screensavers | ✅ | ✅ GNOME, KDE or `xprintidle` | ✅ |
+| Clipboard history | ✅ | ✅ `xclip`, or `wl-clipboard` | ✅ |
+| Dim when idle, screensavers | ✅ | ➖ GNOME, others on X11 with `xprintidle` | ✅ |
 | Shortcuts that work everywhere | ✅ | ✅ Wayland may ask first | ✅ |
 | Keep the pointer off the display | ✅ | ➖ X11 only | ✅ |
 | Rule when a game starts | ✅ | ➖ games that use X11 | ✅ |
+| Rule for a program | ✅ | ✅ also inside Wine and Proton. In front: X11 windows | ✅ |
+| Rule for the title of a window | ✅ | ➖ X11 windows | ➖ needs permission |
 | Frames per second | ✅ | ➖ games that use X11 | ❌ |
 | Is it me or them? | ✅ | ✅ `ping` and `ip` | ✅ |
 | Restart after a crash | ✅ | ✅ | ✅ |
@@ -65,6 +67,7 @@ Reports from Linux and macOS are very welcome.
 | Messages on macOS | macOS lets no program read the notifications of others |
 | Messages on Linux | Not built yet. A program could listen to them on D-Bus, but nobody has tried it with Margo |
 | Your day on pure Wayland | Wayland does not tell which window is in front. Without any X server the widget says so. With XWayland it counts only the programs that use it |
+| Dimming on KDE and others with Wayland | They tell only through a protocol that Margo does not speak yet. There it never dims by itself |
 | Hanging apps on macOS | macOS keeps this to itself |
 | Pure Wayland windows on Linux | Wayland hides windows and the pointer from other programs on purpose |
 
@@ -99,14 +102,21 @@ Margo needs a graphics card with Vulkan. These programs add features. Margo work
 | `ping` and `ip` (`iputils-ping`, `iproute2`) | Is it me or them? |
 | `playerctl` | Other music players |
 | `xdotool` | Touchpad, typing and shortcuts on X11 |
-| `ydotool` | The same on Wayland |
-| `xclip`, `xsel` or `wl-clipboard` | Clipboard history |
+| `ydotool` 1.0 or newer, with its service `ydotoold` | The same on Wayland |
+| `xclip` or `wl-clipboard` | Clipboard history |
+| `gdbus` (`libglib2.0-bin`) | Dim when idle on GNOME, which brings it along |
+| `xprintidle` | Dim when idle on other desktops with X11 |
 
 On Ubuntu or Debian:
 
 ```sh
-sudo apt install curl pulseaudio-utils playerctl xdotool xclip libwebkit2gtk-4.1-0 mesa-vulkan-drivers
+sudo apt install curl iproute2 iputils-ping pulseaudio-utils playerctl xdotool xclip xprintidle libwebkit2gtk-4.1-0 mesa-vulkan-drivers
 ```
+
+- **`ydotool`:** Ubuntu up to 25.10 and Debian 12 bring version 0.1.8, which has other commands. Margo then uses `xdotool`, which reaches only programs that use X11. `ydotool` presses keys by their place on a keyboard from the USA, so a shortcut can hit another letter on other keyboards.
+- **Clipboard history on GNOME with Wayland:** install `xclip`. With only `wl-clipboard`, the program in front may lose the focus for a moment each time Margo looks.
+- **Copies that nobody can check:** a text is only remembered when the system tells what kind it is. This keeps passwords out.
+- **NVIDIA cards with X11:** the driver may not tell the X server when a game draws. Then there are no frames per second, and Margo may not notice the game. Nobody has tried it yet.
 
 A changed app logo shows in the taskbar after a restart.
 
@@ -114,7 +124,17 @@ A changed app logo shows in the taskbar after a restart.
 
 Drag Margo from the `.dmg` to **Applications** before you start it. Otherwise it cannot update itself.
 
-Touchpad, typing and shortcuts need a permission: **System Settings › Privacy & Security › Accessibility**.
+Some features need a permission under **System Settings › Privacy & Security**:
+
+| Permission | For |
+| --- | --- |
+| **Accessibility** | Touchpad, typing and shortcuts. macOS asks at the first touch |
+| **Automation** | Spotify and Music, and shortcuts through System Events. macOS asks at the first use |
+| **Screen Recording** | Rules for the title of a window. Margo does not ask for it: add it there yourself, or such a rule never fits |
+
+After an update, macOS takes Margo for another program, as it is not signed with a certificate from Apple. The touchpad and shortcuts then stop, although the switch is still on. Remove Margo from the list and add it again. macOS may also ask again for saved logins.
+
+Nobody has tried yet how Margo behaves in the Dock. The program that macOS starts only watches over the one with the windows, so the icon may keep jumping, and opening Margo again may not bring back a hidden window.
 
 ## Screens
 

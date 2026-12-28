@@ -45,7 +45,7 @@ impl Door {
 pub fn start() -> Door {
     let (tx, rx) = channel();
     let store = Store {
-        load: || VAULT.load().ok().flatten(),
+        load: || VAULT.load(),
         save: |text| {
             let _ = VAULT.save(text);
         },
@@ -226,13 +226,9 @@ impl Worker {
                 self.me = None;
                 self.due.clear();
                 self.line = Line::default();
-                if let Some(wait) = self.tries.failed() {
-                    self.state("lost");
-                    self.after("enter", wait)
-                } else {
-                    self.rest();
-                    self.state("stopped")
-                }
+                let (wait, away) = self.tries.failed();
+                self.state(if away { "stopped" } else { "lost" });
+                self.after("enter", wait)
             }
             // One thing that Twitch does not allow says nothing about the others.
             Why::Refused(..) => {}
@@ -338,10 +334,10 @@ impl Worker {
             "connect" => self.connect(),
             "open" => {
                 self.rest();
-                if self.api.as_ref().is_some_and(Api::signed_in) {
-                    self.begin()
-                } else {
-                    self.state("expired")
+                match self.api.as_mut().map(Api::signed_in) {
+                    Some(Ok(true)) => self.begin(),
+                    Some(Err(())) => self.state("locked"),
+                    _ => self.state("expired"),
                 }
             }
             "close" => self.rest(),
@@ -363,7 +359,8 @@ impl Worker {
                     self.failed(why)
                 }
             }
-            _ => {}
+            // Whoever pressed a button should not wait for something that never happens.
+            _ => self.explain(&Why::Offline),
         }
     }
 

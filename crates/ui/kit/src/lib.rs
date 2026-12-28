@@ -24,6 +24,7 @@ pub mod sheet;
 pub mod studio;
 pub mod themes;
 pub mod updates;
+pub mod weather;
 pub mod work;
 
 pub use gesture::*;

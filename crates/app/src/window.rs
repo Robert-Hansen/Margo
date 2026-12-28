@@ -120,6 +120,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         lag::watch(s, tx.window_visible());
         race::watch(s, tx.window_visible());
         own::watch(s, tx.window_visible());
+        work::watch(s, tx.window_visible());
         strip::watch(s);
         clipboard::watch(s);
         logo::follow(s);
@@ -133,10 +134,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         battery::watch(s);
         tasks::watch(s);
         let window = tx.window_visible() && (platform::in_front() || !s.active);
-        SEEN.store(
-            devices::seen(s, window),
-            std::sync::atomic::Ordering::Relaxed,
-        );
+        devices::wake(s, window);
         scenes::tick(s);
         if s.active {
             if let Some(error) = s.output.as_ref().and_then(|o| o.failure()) {

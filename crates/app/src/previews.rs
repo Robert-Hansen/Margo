@@ -696,6 +696,7 @@ pub const DISPLAY: &[Scene] = &[
     ("lag-vpn", lag::vpn),
     ("lag-quiet", lag::quiet),
     ("lag-offline", lag::offline),
+    ("lag-helpless", lag::helpless),
     ("lag-soon", lag::soon),
     ("own", own::whole),
     ("own-graphs", own::graphs),
@@ -732,6 +733,8 @@ pub const DISPLAY: &[Scene] = &[
     ("messages-off", messages::off),
     ("messages-refused", messages::refused),
     ("messages-missing", messages::missing),
+    ("messages-unread", messages::unread),
+    ("messages-lost", messages::lost),
     ("day", day::whole),
     ("day-chosen", day::chosen),
     ("day-yesterday", day::yesterday),
@@ -747,6 +750,18 @@ pub const DISPLAY: &[Scene] = &[
     ("unifi-home-soon", unifi::home_soon),
     ("unifi-small-soon", unifi::small_soon),
     ("twitch-soon", twitch::soon),
+    ("twitch-lost", |s| {
+        twitch::watching(s);
+        s.links.lock().unwrap().twitch.state = "lost".into();
+    }),
+    ("unifi-lost", |s| {
+        unifi::network(s);
+        s.links.lock().unwrap().unifi.state = "lost".into();
+    }),
+    ("unifi-home-lost", |s| {
+        unifi::home(s);
+        s.links.lock().unwrap().unifi.state = "lost".into();
+    }),
     ("unifi-network-open", unifi::network_open),
     ("unifi-network-more", unifi::network_more),
     ("unifi-trouble", unifi::trouble),

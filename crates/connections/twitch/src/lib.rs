@@ -53,6 +53,7 @@ impl Connection for Twitch {
             "ready" => Look::good(),
             "expired" => Look::bad(t!("twitch-signed-out"), Fix::Connect),
             "stopped" => Look::bad(t!("connections-stopped"), Fix::Again),
+            "locked" => Look::bad(t!("player-lights-locked"), Fix::Again),
             "lost" => Look::calm(t!("common-not-found")),
             _ => Look::calm(t!("common-connecting")),
         }

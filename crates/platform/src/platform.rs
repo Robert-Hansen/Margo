@@ -99,12 +99,7 @@ impl Apps {
             if pid.as_u32() == std::process::id() {
                 continue;
             }
-            let n = p
-                .exe()
-                .and_then(|path| path.file_name())
-                .unwrap_or_else(|| p.name())
-                .to_string_lossy()
-                .to_string();
+            let n = file(p);
             if !n.is_empty() {
                 names.insert(n.to_lowercase(), n);
             }
@@ -114,29 +109,11 @@ impl Apps {
             ..Default::default()
         };
         #[cfg(target_os = "macos")]
-        let pid = output(
-            "osascript",
-            &[
-                "-l",
-                "JavaScript",
-                "-e",
-                "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier",
-            ],
-        );
+        let pid = crate::mac::front().map(|f| f.0);
         #[cfg(not(target_os = "macos"))]
-        let pid = crate::x11::front().map_or(String::new(), |f| f.1.to_string());
-        if let Some(p) = pid
-            .trim()
-            .parse::<usize>()
-            .ok()
-            .and_then(|pid| system.process(sysinfo::Pid::from(pid)))
-        {
-            apps.focused = p
-                .exe()
-                .and_then(|path| path.file_name())
-                .unwrap_or_else(|| p.name())
-                .to_string_lossy()
-                .to_string();
+        let pid = crate::x11::front().map(|f| f.1);
+        if let Some(p) = pid.and_then(|pid| system.process(sysinfo::Pid::from_u32(pid))) {
+            apps.focused = file(p)
         }
         if titles {
             #[cfg(target_os = "macos")]
@@ -151,6 +128,18 @@ impl Apps {
         }
         Some(apps)
     }
+}
+
+/// The file of a program, as rules name it.
+#[cfg(not(windows))]
+fn file(p: &sysinfo::Process) -> String {
+    let file = p.exe().and_then(|path| path.file_name());
+    let file = file.unwrap_or_else(|| p.name()).to_string_lossy();
+    #[cfg(target_os = "linux")]
+    if let Some(inside) = crate::front::inside_wine(p.pid().as_u32(), &file) {
+        return inside;
+    }
+    file.into_owned()
 }
 
 #[cfg(target_os = "linux")]
@@ -204,9 +193,23 @@ pub fn first(programs: &[&[&str]]) -> std::io::Result<std::process::Child> {
     Command::new(found[0]).args(&found[1..]).spawn()
 }
 
+/// A small program of the system whose answer is read. It writes UTF-8 and plain numbers,
+/// whatever the language is. Started from Finder there is no language at all.
+#[cfg(not(windows))]
+pub fn helper(program: &str) -> Command {
+    let language = if cfg!(target_os = "macos") {
+        "en_US.UTF-8"
+    } else {
+        "C.UTF-8"
+    };
+    let mut command = Command::new(program);
+    command.env("LC_ALL", language);
+    command
+}
+
 #[cfg(not(windows))]
 pub fn output(app: &str, args: &[&str]) -> String {
-    Command::new(app)
+    helper(app)
         .args(args)
         .output()
         .ok()

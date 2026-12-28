@@ -1,7 +1,7 @@
 ### YouTube Music: the player, its library and its settings.
 
 music-invalid-folder = Invalid local music folder
-music-stopped = Music unavailable. Reopen the player to retry.
+music-stopped = The player stopped. Press play.
 music-channel-not-switched = Could not switch YouTube channels. Try again.
 music-not-loaded = Could not load music. Check the connection and try again.
 music-not-played = Playback unavailable. Retry or choose another song.

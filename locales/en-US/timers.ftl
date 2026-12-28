@@ -19,7 +19,8 @@ timers-tap-to-stop = { $name } · Tap to stop
 timers-is-on = { $name } · On
 timers-is-off = { $name } · Off
 timers-one-more = One more minute for
-timers-more = { $count } more · Make this larger
+timers-empty = No timers yet
+timers-new = Add a timer
 # What was due while the computer slept or Margo was closed: Missed: Tea, 14:20
 timers-missed-at = { $name }, { $time }
 timers-missed = Missed: { $names }

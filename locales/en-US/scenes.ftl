@@ -62,6 +62,7 @@ scenes-more = More
 
 ## What is missing before a line can work
 
+scenes-needs-sun = The weather service does not answer, so Margo does not know yet when the sun rises and sets.
 scenes-needs-place = Choose your place in the weather widget first.
 scenes-needs-people = Choose who lives here in the widget “Who is home” first. It needs a UniFi console.
 scenes-needs-calendar = Connect your calendar under Connections first.

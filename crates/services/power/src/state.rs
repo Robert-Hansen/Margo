@@ -16,6 +16,8 @@ pub type Shared = Arc<Mutex<State>>;
 const AGAIN: i64 = 15 * MINUTE;
 /// How long to wait after the first failure. Each further one doubles it, up to an hour.
 const LOST: i64 = 90;
+/// Somebody who keeps touching it does not ask more often than this, in seconds.
+const CALM: i64 = 5;
 /// Later than this after the time, a reminder comes as a message.
 const MISSED: i64 = 10 * MINUTE;
 
@@ -83,6 +85,10 @@ pub struct State {
     read: i64,
     fails: u32,
     busy: bool,
+    /// The service answered, but without a price for that moment.
+    bare: bool,
+    /// Somebody touched the widget to ask again.
+    touched: bool,
     told: Vec<Told>,
     /// Made-up prices for a picture. Nothing replaces them.
     pub posed: bool,
@@ -103,9 +109,17 @@ impl State {
         let before = self.area();
         change(&mut self.kept);
         if self.area() != before {
-            (self.next, self.fails) = (0, 0)
+            (self.next, self.fails, self.bare) = (0, 0, false)
         }
         self.kept.save()
+    }
+
+    /// Asks again now, because somebody touched it.
+    pub fn again(&mut self, now: i64) {
+        if !self.busy && (now - self.read).abs() >= CALM {
+            self.next = 0;
+            self.touched = true
+        }
     }
 
     /// The time zone of the place, once that is known.
@@ -171,7 +185,7 @@ impl State {
             Choice::Own => Why::Untyped,
             Choice::Auto if self.place.is_none() => Why::NoPlace,
             Choice::Auto if self.there().is_some() && self.area().is_none() => Why::Outside,
-            _ if self.fails > 0 => Why::Silent,
+            _ if (self.fails > 0 || self.bare) && !self.touched => Why::Silent,
             _ => Why::Waits,
         }
     }
@@ -299,7 +313,8 @@ impl State {
         if self.place != place {
             self.place = place;
             // An answer that is still on its way is about the place before.
-            (self.next, self.fails, self.busy) = (0, 0, false)
+            (self.next, self.fails, self.busy) = (0, 0, false);
+            self.bare = false
         }
         // A clock that was set back must not stop it for hours.
         let waits = now < self.next && now >= self.read;
@@ -325,6 +340,7 @@ impl State {
     }
 
     fn take(&mut self, answer: Answer, now: i64) {
+        self.touched = false;
         let worked = match answer {
             // Somebody chose another place or area meanwhile.
             Answer::Zone(place, _) if Some(&place) != self.place.as_ref() => return,
@@ -339,6 +355,7 @@ impl State {
                 true
             }
             Answer::Prices(area, Some(slots)) => {
+                self.bare = !slots.iter().any(|s| s.at <= now && s.until > now);
                 self.known = Some((area, slots));
                 (self.next, self.read) = (now + AGAIN, now);
                 true

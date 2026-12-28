@@ -3,6 +3,8 @@
 ## Whose fault it is. Large, so keep it short.
 
 lag-fine = Alt er godt
+# ping or ip is not installed. Only on Linux.
+lag-helpless = Program mangler
 lag-offline = Intet netværk
 lag-home = Det er dig
 lag-provider = Det er din udbyder
@@ -18,6 +20,7 @@ lag-since = Siden { $time }
 ## What is wrong. $lost of $asked answers did not come back.
 
 lag-fine-about = Svarene kommer hurtigt, og ingen går tabt.
+lag-helpless-about = Installer iputils-ping og iproute2, som måler vejen. Så går den selv i gang.
 lag-offline-about = Computeren er ikke forbundet. Tjek kablet eller WiFi.
 lag-home-about =
     { $bad ->

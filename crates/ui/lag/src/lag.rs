@@ -172,6 +172,7 @@ impl View<'_> {
         match self.state.verdict() {
             Verdict::Measuring => String::new(),
             Verdict::Fine => t!("lag-fine-about").into(),
+            Verdict::Helpless => t!("lag-helpless-about").into(),
             Verdict::Offline => t!("lag-offline-about").into(),
             Verdict::Home(why) => {
                 let link = match way.link {
@@ -269,6 +270,7 @@ pub fn title(verdict: Verdict, vpn: bool) -> &'static str {
     match verdict {
         Verdict::Measuring => t!("common-loading"),
         Verdict::Fine => t!("lag-fine"),
+        Verdict::Helpless => t!("lag-helpless"),
         Verdict::Offline => t!("lag-offline"),
         Verdict::Home(_) => t!("lag-home"),
         Verdict::Middle(_) if vpn => t!("lag-vpn"),

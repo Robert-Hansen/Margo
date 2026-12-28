@@ -8,6 +8,8 @@ use std::{
 
 /// Stands in for a calendar widget, for what happens by itself before a meeting.
 const SPARE: u64 = u64::MAX;
+/// So many are asked at the same time.
+const MOST: usize = 3;
 
 #[derive(Default, Clone)]
 pub struct Work {
@@ -15,6 +17,8 @@ pub struct Work {
     pub entries: Arc<Mutex<HashMap<u64, Entry>>>,
     /// The address for calendar widgets without one of their own.
     pub calendar: Arc<Mutex<String>>,
+    /// The widgets that somebody can see.
+    pub view: Arc<Mutex<Vec<u64>>>,
 }
 
 impl Work {
@@ -131,7 +135,7 @@ impl Work {
         let mut entries = self.entries.lock().unwrap();
         let e = entries.entry(id).or_default();
         e.source = "https://example.com/a.ics".into();
-        e.fetched = "https://example.com/a.ics".into();
+        e.got = Local::now().timestamp();
         e.readings = rows
     }
 
@@ -165,13 +169,14 @@ impl Work {
     /// Fills a widget by hand, for films. Nothing is asked from the web.
     #[cfg(debug_assertions)]
     pub fn show(&self, id: u64, source: &str, readings: Vec<Reading>) {
+        let now = Local::now().timestamp();
         self.entries.lock().unwrap().insert(
             id,
             Entry {
                 source: source.into(),
-                fetched: "10:12".into(),
                 readings,
-                attempt: Some(Instant::now()),
+                asked: now,
+                got: now,
                 ..Default::default()
             },
         );
@@ -222,7 +227,7 @@ impl Work {
         let mut known = false;
         let mut found = Vec::new();
         for e in all.chain([SPARE]).filter_map(|id| entries.get(&id)) {
-            known |= !e.fetched.is_empty();
+            known |= e.got > 0;
             for (_, start, more) in &e.readings {
                 let mut more = more.split('|');
                 let end = more.next().and_then(|end| end.parse::<i64>().ok());
@@ -240,94 +245,103 @@ impl Work {
         if cfg!(any(test, feature = "testing")) {
             return;
         }
-        let shared = self.calendar();
-        let mut entries = self.entries.lock().unwrap();
-        let mut running = entries.values().filter(|e| e.busy).count();
-        let shown = layouts
-            .iter()
-            .flatten()
-            .filter(|r| fetches(r.kind))
-            .copied();
-        let mut spare = layout::rect(calendar::KIND, 0, 0, 1, 1);
-        spare.id = SPARE;
-        for r in shown.chain(meetings.then_some(spare)) {
-            let (id, kind) = (r.id, r.kind);
-            let e = entries.entry(id).or_insert_with(|| Entry {
-                source: spec(kind).2.into(),
-                ..Default::default()
-            });
-            if kind == kinds::STOCK {
-                e.rotate(Instant::now())
-            }
-            let source = if kind == calendar::KIND && e.source.is_empty() {
-                shared.clone()
-            } else {
-                e.source.clone()
-            };
-            if source.is_empty() {
-                continue;
-            }
-            if running >= 3
-                || e.busy
-                || e.attempt
-                    .is_some_and(|t| t.elapsed().as_secs() < cadence(kind)[r.mode as usize])
-            {
-                continue;
-            }
-            let state = self.entries.clone();
-            e.busy = true;
-            running += 1;
-            let started = Instant::now();
-            e.attempt = Some(started);
+        for job in self.plan(layouts, meetings, Local::now().timestamp()) {
+            let work = self.clone();
             std::thread::spawn(move || {
-                let result = if kind == kinds::STOCK {
-                    let mut readings = vec![];
-                    for sym in source.split(',').filter(|v| valid_symbol(v)).take(8) {
-                        match fetch(kind, sym) {
-                            Ok(mut rows) => readings.append(&mut rows),
-                            Err(msg) => readings.push((sym.to_owned(), "—".into(), msg.into())),
-                        }
-                    }
-                    if readings.is_empty() {
-                        Err(t!("feeds-choose-symbol"))
-                    } else {
-                        Ok(readings)
-                    }
+                let result = if job.kind == kinds::STOCK {
+                    prices(&job.source, &job.old)
                 } else {
-                    fetch(kind, &source)
+                    ask_for(job.kind, &job.source)
                 };
-                let mut entries = state.lock().unwrap();
-                if let Some(v) = entries.get_mut(&id)
-                    && v.attempt == Some(started)
-                {
-                    v.busy = false;
-                    match result {
-                        Ok(mut rows) => {
-                            if kind == kinds::STOCK {
-                                for (i, row) in rows.iter_mut().enumerate() {
-                                    if row.1 == "—"
-                                        && let Some(prev) = v.readings.get(i)
-                                        && prev.1 != "—"
-                                    {
-                                        *row = (
-                                            prev.0.clone(),
-                                            prev.1.clone(),
-                                            t!("feeds-stale").into(),
-                                        )
-                                    }
-                                }
-                            }
-                            v.index %= rows.len().max(1);
-                            v.readings = rows;
-                            v.error = None;
-                            v.fetched = Local::now().format("%H:%M:%S").to_string();
-                        }
-                        Err(err) => v.error = Some(err),
-                    }
-                }
+                work.take(&job, &result, Local::now().timestamp())
             });
         }
     }
+
+    /// What to ask for now. Widgets with the same source share one answer.
+    fn plan(&self, layouts: &layout::Layouts, meetings: bool, now: i64) -> Vec<Job> {
+        let shared = self.calendar();
+        let view = self.view.lock().unwrap();
+        let mut entries = self.entries.lock().unwrap();
+        let mut spare = layout::rect(calendar::KIND, 0, 0, 1, 1);
+        spare.id = SPARE;
+        let all = layouts.iter().flatten().filter(|r| fetches(r.kind));
+        let mut jobs: Vec<Job> = Vec::new();
+        for r in all.chain(meetings.then_some(&spare)) {
+            let e = entries.entry(r.id).or_insert_with(|| Entry {
+                source: spec(r.kind).2.into(),
+                ..Default::default()
+            });
+            // A meeting is announced whatever the screen shows.
+            let wanted = r.kind == calendar::KIND || view.contains(&r.id);
+            if r.kind == kinds::STOCK && wanted {
+                e.rotate(Instant::now())
+            }
+            let source = address(e, r.kind, &shared);
+            if source.is_empty() {
+                continue;
+            }
+            let due = wanted && e.due(cadence(r.kind)[r.mode.min(2) as usize], now);
+            let same = |job: &&mut Job| job.kind == r.kind && job.source == source;
+            if let Some(job) = jobs.iter_mut().find(same) {
+                job.widgets.push(r.id);
+                job.due |= due;
+                job.busy |= e.busy;
+                continue;
+            }
+            jobs.push(Job {
+                kind: r.kind,
+                source: source.into(),
+                widgets: vec![r.id],
+                old: e.readings.clone(),
+                due,
+                busy: e.busy,
+            })
+        }
+        let running = jobs.iter().filter(|job| job.busy).count();
+        jobs.retain(|job| job.due && !job.busy);
+        jobs.truncate(MOST.saturating_sub(running));
+        for id in jobs.iter().flat_map(|job| &job.widgets) {
+            if let Some(e) = entries.get_mut(id) {
+                e.busy = true;
+                e.asked = now
+            }
+        }
+        jobs
+    }
+
+    fn take(&self, job: &Job, result: &ResultData<Fault>, now: i64) {
+        let shared = self.calendar();
+        let mut entries = self.entries.lock().unwrap();
+        for id in &job.widgets {
+            // Somebody may have chosen another source meanwhile.
+            if let Some(e) = entries
+                .get_mut(id)
+                .filter(|e| address(e, job.kind, &shared) == job.source)
+            {
+                e.receive(result.clone(), now)
+            }
+        }
+    }
+}
+
+/// The address of a widget. Calendars without one of their own use the shared one.
+fn address<'a>(e: &'a Entry, kind: usize, shared: &'a str) -> &'a str {
+    if kind == calendar::KIND && e.source.is_empty() {
+        shared
+    } else {
+        &e.source
+    }
+}
+
+/// Something to ask for, and the widgets that show it.
+struct Job {
+    kind: usize,
+    source: String,
+    widgets: Vec<u64>,
+    old: Vec<Reading>,
+    due: bool,
+    busy: bool,
 }
 
 #[cfg(test)]
@@ -353,12 +367,63 @@ mod tests {
         assert_eq!(w.calendar(), "");
     }
 
+    /// Two widgets with one source, and one with another on the next screen.
+    fn screens(work: &Work) -> (layout::Layouts, [u64; 3]) {
+        let all = [0, 10, 20].map(|x| layout::placed(kinds::CI, x, 0, 10, 6));
+        for (r, source) in all.iter().zip(["a/b", "a/b", "c/d"]) {
+            work.set(r.id, source.into(), 0)
+        }
+        let ids = all.each_ref().map(|r| r.id);
+        (vec![all[..2].to_vec(), all[2..].to_vec()], ids)
+    }
+
+    #[test]
+    fn one_answer_serves_all_widgets_with_its_source() {
+        const NOW: i64 = 1_000_000;
+        let work = Work::default();
+        let (layouts, ids) = screens(&work);
+        let plan = |now| work.plan(&layouts, false, now);
+        // Nobody sees them.
+        assert!(plan(NOW).is_empty());
+        *work.view.lock().unwrap() = ids[..2].to_vec();
+        let jobs = plan(NOW);
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].widgets, ids[..2]);
+        assert!(plan(NOW + 9000).is_empty());
+        // One of them changed its source while the answer was on its way.
+        work.set(ids[1], "e/f".into(), 0);
+        let row = ("Test".to_owned(), "Passed".to_owned(), String::new());
+        work.take(&jobs[0], &Ok(vec![row]), NOW);
+        let count = |id| work.readings(id).unwrap().0.len();
+        assert_eq!([count(ids[0]), count(ids[1])], [1, 0]);
+        // The next screen shows something that was never asked for.
+        *work.view.lock().unwrap() = vec![ids[2]];
+        assert_eq!(plan(NOW + 1)[0].source, "c/d");
+        // What is old by now is asked for at once when its screen comes back.
+        *work.view.lock().unwrap() = vec![ids[0]];
+        assert!(plan(NOW + 10).is_empty());
+        assert_eq!(plan(NOW + 9000)[0].source, "a/b");
+    }
+
+    #[test]
+    fn a_calendar_is_read_when_nobody_looks() {
+        let work = Work::default();
+        work.set_calendar("https://a.com/x");
+        let all = [0, 10].map(|x| layout::placed(calendar::KIND, x, 0, 10, 6));
+        for r in &all {
+            work.set(r.id, String::new(), 0)
+        }
+        // The widgets and the one for rules read it together.
+        let jobs = work.plan(&vec![all.to_vec()], true, 1_000_000);
+        assert_eq!((jobs.len(), jobs[0].widgets.len()), (1, 3));
+    }
+
     #[test]
     fn watchlist_rotates_cached_quotes() {
         let start = Instant::now();
         let mut e = Entry {
             checked: 1,
-            attempt: Some(start),
+            asked: 7,
             readings: vec![Reading::default(), Reading::default()],
             ..Default::default()
         };
@@ -367,7 +432,7 @@ mod tests {
         assert_eq!(e.index, 0);
         e.rotate(start + Duration::from_secs(5));
         assert_eq!(e.index, 1);
-        assert_eq!(e.attempt, Some(start));
+        assert_eq!(e.asked, 7);
         e.checked = 0;
         e.rotate(start + Duration::from_secs(20));
         assert_eq!(e.index, 1)

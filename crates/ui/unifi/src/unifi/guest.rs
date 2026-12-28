@@ -182,6 +182,11 @@ impl View<'_> {
             fill: ink(0.32),
             key: "unifi-code",
         };
+        if self.t.making.is_some() {
+            let (name, fill) = (t!("common-waiting"), ink(0.2));
+            let wait = face(p, area, &Button { name, fill, ..b });
+            return p.add(wait);
+        }
         self.button(p, area, &b, self.go(Some(Open::Times)))
     }
 
@@ -210,6 +215,7 @@ impl View<'_> {
             self.button(p, area, &b, move |s| {
                 act(s, |hub| {
                     hub.unifi.open.remove(&id);
+                    hub.unifi.making = Some(std::time::Instant::now());
                     hub.to_unifi(json!({"op":"code","minutes":minutes}))
                 })
             })

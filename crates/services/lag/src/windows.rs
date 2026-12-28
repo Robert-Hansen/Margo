@@ -25,6 +25,11 @@ const ON_THE_WAY: u32 = 11013;
 const ETHERNET: u32 = 6;
 const WIFI: u32 = 71;
 
+/// Windows brings all that this needs.
+pub fn ready() -> bool {
+    true
+}
+
 /// Asks an address, or who is so many steps on the way to it.
 pub fn ping(to: Ipv4Addr, steps: u8) -> Option<Echo> {
     let data = [0u8; 32];

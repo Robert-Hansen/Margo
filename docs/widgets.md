@@ -142,9 +142,11 @@ Resource trends, Load timeline, Load range, Load histogram, Load correlation, Th
 - **Notes:** Checklist, Quick note, Clipboard history
 - **Programs:** [Your day](#your-day)
 
-**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. Margo has to be running. It cannot wake a sleeping computer, but tells you afterwards what you missed.
+**Timers & alarms** holds up to eight. One that rings covers the open screen until you tap **Stop**, or for two minutes. So do the focus and rest timers. Margo has to be running. It cannot wake a sleeping computer, but tells you afterwards what you missed.
 
 **Clipboard history** is off until you turn it on. It keeps the last 20 texts in memory only and skips what password managers mark as private.
+
+**Calendar events** opens an appointment when you touch it, with **Join** if it has a link to a meeting. If the calendar does not answer, the last appointments stay and the widget says how old they are. Touch that line to ask again.
 
 ## Your day
 
@@ -203,6 +205,8 @@ Except in Great Britain these are market prices, so tax and transport are missin
 
 You can also change how long each of the three runs and how much it uses, and choose an area by hand.
 
+If the prices do not come, the widget says so and tries again by itself. Touch it to try at once.
+
 ## Online data
 
 <img src="pictures/online.gif" alt="A stock, a cryptocurrency, an exchange rate, news, a repository and downloads on a departure board" width="100%">
@@ -215,6 +219,10 @@ You can also change how long each of the three runs and how much it uses, and ch
 | RSS reader | Any RSS or Atom feed |
 | Repository, CI status, Releases, Pull requests | Public projects on GitHub |
 | npm downloads | npm |
+
+Touch a widget for the next headline or value. The arrow in the corner opens the page of a headline, a release or a pull request in your browser. If a source does not answer, the last value stays with its time, and a touch asks again.
+
+Margo only asks for what is in view, and asks less often while a source does not answer. Widgets with the same source share one answer.
 
 ## Messages
 
@@ -280,7 +288,7 @@ Touch a number or a ring to see its graph, and to ask for a newer value.
 - **Key**: some services give you one. Type it below the address. It is sent as `Authorization: Bearer`, unless you type the name of a header before it, such as `X-Api-Key: 1234`. Where the address itself wants the key, write `{key}` in its place. Margo does that by itself when it finds a key in the address you paste.
 - Keys are in the password store of your system. They are only sent to the service you typed them for, even when it leads to another address. If an address has more than one, only the most private one goes there.
 - The address starts with `https://`. Only devices in your home network may do without, such as `http://192.168.1.5/status`.
-- Margo asks every ten minutes, or as often as you choose, and only while the widget is in view. The graph covers up to a day and starts again when Margo does.
+- Margo asks every ten minutes, or as often as you choose, and only while the widget is in view. When nothing comes back it tries again after two minutes, then less and less often. If the service refuses the key or the address, it waits a day or until you touch the widget. The graph covers up to a day and starts again when Margo does.
 - **Save as a file** gives the widget to somebody else, without your keys. Look at the address yourself: some services put something else private into it. When you open a file, or bring screens back from a backup, Margo asks no address before you choose **Get it**.
 
 ## Games and fitness

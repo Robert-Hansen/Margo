@@ -9,7 +9,7 @@ pub use samples::*;
 pub use settings::settings;
 
 use super::*;
-use margo_ui_kit::own::{Fault, Look, Point, Setup, State, number, text as said};
+use margo_ui_kit::own::{Fault, Look, Point, Setup, State, number, plain, text as said};
 pub use margo_ui_kit::own::{Kept, read};
 use pen::{Pen, fits};
 use sheet::dim;
@@ -65,6 +65,8 @@ struct Shown<'a> {
     text: String,
     number: Option<f64>,
     points: &'a [Point],
+    /// Whether somebody just asked for a newer one.
+    asks: bool,
     /// Why there is no newer one.
     old: Option<String>,
 }
@@ -131,18 +133,26 @@ impl View<'_> {
             });
         }
         let fault = state.fault(&kept.address);
+        let asks = state.asks(&kept.address);
         let Some(value) = state.value(kept) else {
             let choose = [t!("own-choose"), t!("own-choose-help")];
             let gone = [t!("own-gone"), t!("own-gone-help")];
             return match fault {
-                Some(fault) if state.answer(&kept.address).is_none() => self.note(p, why(fault)),
+                Some(fault) if state.answer(&kept.address).is_none() => {
+                    let [title, help] = why(fault);
+                    self.note(p, [if asks { t!("own-asking") } else { title }, help])
+                }
                 _ if kept.value.is_none() => self.note(p, choose),
                 _ => self.note(p, gone),
             };
         };
         let got = state.got(&kept.address).unwrap_or_default();
         let shown = Shown {
-            text: said(value),
+            text: match kept.look {
+                Look::Text => plain(value),
+                _ => said(value),
+            },
+            asks,
             number: number(value),
             points: state.points(id),
             old: fault.map(|fault| t!("own-old", time = clock(got), why = why(fault)[0])),
@@ -169,7 +179,10 @@ impl View<'_> {
 
     fn value(&self, p: &mut Pen, v: &Shown) {
         let (w, mut h) = (p.w - 8., p.h);
-        p.fit([4., 0., w, TITLE], &self.name(), 30., dim());
+        let name = self.name();
+        // It takes the place of the name, so that nothing else moves.
+        let name = if v.asks { t!("own-asking") } else { &name };
+        p.fit([4., 0., w, TITLE], name, 30., dim());
         if let Some(old) = &v.old {
             h -= LINE;
             p.fit([4., h, w, LINE], old, 25., sheet::orange())
@@ -279,7 +292,12 @@ impl View<'_> {
             return self.graph(p, [x + left + 24., y, w - left - 24., h], v.points);
         }
         if h < 210. {
-            return self.number(p, [x, y, w, h], v);
+            // There is room for one of them, and a touch goes from one to the other.
+            return if self.turned {
+                self.graph(p, [x, y, w, h], v.points)
+            } else {
+                self.number(p, [x, y, w, h], v)
+            };
         }
         let top = (h * 0.34).clamp(80., 170.);
         self.number(p, [x, y, w, top], v);

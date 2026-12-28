@@ -7,6 +7,8 @@ use super::unix as system;
 #[cfg(windows)]
 use super::windows as system;
 
+pub use system::ready;
+
 /// The internet as a whole: Cloudflare, which is close to nearly everybody.
 const INTERNET: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
 /// Far enough for any server.

@@ -94,8 +94,11 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         let press = move |s: &mut Deck| set_up(s, id);
         return connections::page(s, "ask", name, t!("agents-help"), button, press, w, h);
     }
-    if a.shut {
-        let text = t!("agents-port");
+    if let Some(why) = a.shut {
+        let text = match why {
+            Shut::Taken => t!("agents-port"),
+            Shut::Failed => t!("agents-no-door"),
+        };
         return connections::page(s, "ask", name, text, None, |_: &mut Deck| {}, w, h);
     }
     let base = if item.w == 0 { USUAL } else { BASE };
@@ -313,7 +316,7 @@ fn bar(p: &mut Pen, [x, y, w]: [f32; 3], i: usize, limit: Option<&Limit>) {
     let Some(limit) = limit else {
         return;
     };
-    let left = (100. - limit.used).clamp(0., 100.);
+    let left = left(limit, chrono::Local::now().timestamp());
     let end = format!("{left:.0} %");
     let room = pen::width(&end, 32.) + 6.;
     let low = left < 15.;
@@ -323,8 +326,19 @@ fn bar(p: &mut Pen, [x, y, w]: [f32; 3], i: usize, limit: Option<&Limit>) {
     p.fill([x, y + 46., w, 12.], 6., ink(1.).alpha(0.16));
     let fill = if low { red() } else { blue() };
     p.fill([x, y + 46., (w * left / 100.).max(12.), 12.], 6., fill);
-    let when = t!("agents-again", when = again(limit.again));
-    p.fit([x, y + 62., w, 40.], &when, 25., dim())
+    if left < 100. {
+        let when = t!("agents-again", when = again(limit.again));
+        p.fit([x, y + 62., w, 40.], &when, 25., dim())
+    }
+}
+
+/// How much is left, in percent. All of it once the limit started again, although no agent told
+/// so yet.
+fn left(limit: &Limit, now: i64) -> f32 {
+    if limit.again <= now {
+        return 100.;
+    }
+    (100. - limit.used).clamp(0., 100.)
 }
 
 /// How long a step took.

@@ -11,6 +11,12 @@ pub fn activity(p: &Part) -> El {
         ..
     } = *p;
     let c = tint(s);
+    // Only the graphics card may have nothing to tell.
+    let nothing = if n == 2 && s.data.looked.graphics {
+        t!("sensors-no-graphics")
+    } else {
+        t!("common-waiting")
+    };
     let plot = height - 156. * u;
     if studio::enabled(s) {
         let samples = s
@@ -23,7 +29,7 @@ pub fn activity(p: &Part) -> El {
             .iter()
             .copied()
             .reduce(f32::max)
-            .map_or(t!("common-waiting").into(), |v| {
+            .map_or(nothing.into(), |v| {
                 t!("charts-peak-percent", peak = decimal(v, 0))
             });
         let value = s
@@ -106,7 +112,7 @@ pub fn activity(p: &Part) -> El {
         .iter()
         .filter_map(|v| v[n])
         .reduce(f32::max)
-        .map_or(t!("common-waiting").to_owned(), |v| {
+        .map_or(nothing.to_owned(), |v| {
             t!("charts-peak-percent", peak = decimal(v, 0))
         });
     col()

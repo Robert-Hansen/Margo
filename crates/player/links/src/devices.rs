@@ -1,19 +1,23 @@
 //! Talks to OBS Studio on this computer and to smart lights at home. Passwords go to
 //! the credential store of the system and are never sent back to the app.
 use crate::house::{self, Rooms};
-use base64::{Engine as _, engine::general_purpose::STANDARD};
 use margo_player_engine::{emit, follow_language, id, language, t, tries::Tries, vault::Vault};
 use margo_player_trust::Trust;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     cell::Cell,
     io::{self, BufRead},
     net::{Ipv4Addr, TcpStream, ToSocketAddrs},
-    sync::mpsc::{Receiver, RecvTimeoutError, channel},
+    sync::{
+        atomic::{AtomicBool, Ordering::Relaxed},
+        mpsc::{Receiver, RecvTimeoutError, channel},
+    },
     time::{Duration, Instant},
 };
 use tungstenite::{Message, WebSocket};
+
+mod proof;
+use proof::proof;
 
 const STUDIO: Vault = Vault("Edge Deck - OBS");
 const LIGHTS: Vault = Vault("Edge Deck - Lights");
@@ -29,6 +33,10 @@ pub fn run() {
         if let Ok(m) = serde_json::from_str::<Value>(&line) {
             follow_language(&m);
             let _ = match m["to"].as_str() {
+                Some("obs") if m["op"] == "seen" => {
+                    WATCHED.store(m["on"] == true, Relaxed);
+                    continue;
+                }
                 Some("obs") => studio.send(m),
                 Some("lights") => lamps.send(m),
                 Some("twitch") => {
@@ -68,14 +76,8 @@ fn tell(v: Value) -> io::Result<()> {
 
 // OBS Studio
 
-fn hash(parts: [&str; 2]) -> String {
-    STANDARD.encode(Sha256::digest(parts.concat()))
-}
-
-/// The answer OBS expects, made from the password and two values it sent.
-fn proof(password: &str, salt: &str, challenge: &str) -> String {
-    hash([&hash([password, salt]), challenge])
-}
+/// Whether somebody sees OBS. Its times are not asked for while nobody does.
+static WATCHED: AtomicBool = AtomicBool::new(true);
 
 fn ask(id: &str, kind: &str, data: Value) -> Value {
     json!({"op":6,"d":{"requestType":kind,"requestId":id,"requestData":data}})
@@ -248,13 +250,17 @@ fn studio(
     let Ok((mut socket, _)) = tungstenite::client(format!("ws://{host}/"), stream) else {
         return End::Lost;
     };
-    let _ = socket
-        .get_mut()
-        .set_read_timeout(Some(Duration::from_millis(40)));
     let mut studio = Studio::new(password);
     let mut told = Value::Null;
     let mut asked = Instant::now();
+    let mut seen = None;
     loop {
+        let watched = WATCHED.load(Relaxed);
+        if seen != Some(watched) {
+            seen = Some(watched);
+            let often = Duration::from_millis(if watched { 40 } else { 400 });
+            let _ = socket.get_mut().set_read_timeout(Some(often));
+        }
         match read(&mut socket) {
             Ok(Some(m)) => studio.receive(&m),
             Ok(None) => {}
@@ -280,7 +286,7 @@ fn studio(
                 Err(_) => return End::Quit,
             }
         }
-        if studio.ready && asked.elapsed() > Duration::from_secs(1) {
+        if studio.ready && watched && asked.elapsed() > Duration::from_secs(1) {
             asked = Instant::now();
             studio.times()
         }
@@ -344,7 +350,7 @@ fn studio_wanted(m: &Value, old: Wanted) -> Wanted {
 
 fn obs(app: Receiver<Value>, mut tries: Tries, vault: Vault) {
     let mut wanted: Wanted = None;
-    // Off after giving up, until the person asks again.
+    // Off after a wrong password, until the person asks again.
     let mut on = false;
     let mut next: Option<Value> = None;
     loop {
@@ -390,8 +396,8 @@ fn obs(app: Receiver<Value>, mut tries: Tries, vault: Vault) {
                 continue;
             }
             End::Lost => match tries.failed() {
-                Some(wait) => ("closed", Some(wait)),
-                None => ("stopped", None),
+                (wait, false) => ("closed", Some(wait)),
+                (wait, true) => ("stopped", Some(wait)),
             },
             // A wrong password stays wrong until the user enters another one.
             End::Password => ("password", None),
@@ -426,6 +432,8 @@ fn pause(app: &Receiver<Value>, wait: Duration) -> Result<Option<Value>, ()> {
 const ROWS: usize = 60;
 /// How often to look whether someone used a switch on the wall.
 const LOOK: Duration = Duration::from_secs(4);
+/// The same while nobody sees them. Buttons at the edge and rules still ask how they are.
+const UNSEEN: Duration = Duration::from_secs(20);
 /// How often to look whether something moved to another room.
 const MOVED: Duration = Duration::from_mins(10);
 
@@ -774,6 +782,7 @@ fn lights(
     let mut told = Value::Null;
     let mut trust = None;
     let mut http = client(None);
+    let mut seen = true;
     // The rest of the house is only read while somebody sees it.
     let mut wide = false;
     let mut rooms: Option<(Rooms, Instant)> = None;
@@ -897,6 +906,7 @@ fn lights(
                     }
                 }
             }
+            Some("seen") => seen = message.as_ref().is_some_and(|m| m["on"] == true),
             Some("house") => {
                 wide = message.as_ref().is_some_and(|m| m["on"] == true);
                 shown = Value::Null
@@ -948,7 +958,7 @@ fn lights(
                     }
                 }
                 tries.reset();
-                wait = LOOK;
+                wait = if seen { LOOK } else { UNSEEN };
                 if h.print.is_none()
                     && let Some(print) = trust.as_ref().and_then(Trust::print)
                 {
@@ -968,13 +978,9 @@ fn lights(
                 continue;
             }
             Err(why) => {
-                let Some(later) = tries.failed() else {
-                    let _ = tell(json!({"lights":h.missing("stopped", why)}));
-                    home = None;
-                    continue;
-                };
+                let (later, away) = tries.failed();
                 wait = later;
-                h.missing("lost", why)
+                h.missing(if away { "stopped" } else { "lost" }, why)
             }
         };
         if now != told {

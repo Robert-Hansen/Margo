@@ -78,6 +78,7 @@ fn the_title_says_whose_fault_it_is() {
     assert_eq!(said(fine), "All is well");
     assert_eq!(said(quiet), "No answer");
     assert_eq!(said(offline), "No network");
+    assert_eq!(said(helpless), "Program missing");
 }
 
 #[test]
