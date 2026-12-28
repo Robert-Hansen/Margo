@@ -387,7 +387,8 @@ pub fn compiled(pattern: &str) -> Result<Regex, String> {
     // Reuse compiled expressions as the editor redraws and active rules are polled.
     thread_local! {static CACHE:std::cell::RefCell<std::collections::BTreeMap<String,Result<Regex,String>>>=Default::default();}
     CACHE.with_borrow_mut(|cache| {
-        if cache.len() >= 16 && !cache.contains_key(pattern) {
+        // More than anybody has rules. With fewer, each look at them would compile all again.
+        if cache.len() >= 256 && !cache.contains_key(pattern) {
             cache.clear()
         }
         cache

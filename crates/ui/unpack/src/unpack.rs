@@ -119,7 +119,7 @@ fn fill(s: &mut Deck, content: &Backup) -> io::Result<()> {
         })
     }
     s.looks = themes::from_list(&content.looks, &s.names);
-    s.sidebar = screens::Sidebar::new(content.titles.clone());
+    s.sidebar.renew(content.titles.clone());
     s.layouts = layouts;
     layout::follow(s);
     save(s);

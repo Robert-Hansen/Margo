@@ -57,6 +57,10 @@ pub fn activate(s: &mut Deck, i: usize) {
     next.support = std::mem::take(&mut s.support);
     next.display_titles = std::mem::take(&mut s.display_titles);
     next.setup = std::mem::take(&mut s.setup);
+    // The window stays as it is, so nobody tells again where these lie in it.
+    next.edit.bounds = s.edit.bounds;
+    (next.sidebar.bounds, next.sidebar.offset) = (s.sidebar.bounds, s.sidebar.offset);
+    next.theming.offset = s.theming.offset;
     next.output = s.output.take();
     next.identify = std::mem::take(&mut s.identify);
     next.active = s.active;

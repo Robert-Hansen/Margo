@@ -74,6 +74,8 @@ pub struct Quick {
     pub open: bool,
     /// How far it is from its place.
     pub place: rune::Live<[f32; 2]>,
+    /// How far the screens are scrolled.
+    pub offset: f32,
     /// The name of the profile in use. Only the controller knows the list.
     pub profile: String,
 }
@@ -83,6 +85,7 @@ impl Default for Quick {
         Self {
             open: false,
             place: rune::Live::new([0., 0.]),
+            offset: 0.,
             profile: String::new(),
         }
     }

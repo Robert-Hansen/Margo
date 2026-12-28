@@ -411,7 +411,11 @@ fn then(s: &Deck, i: usize, k: &Kit, layer: &mut Vec<El>) -> Vec<El> {
         now,
         move |s, id| {
             let page = id.parse().ok();
-            change(s, i, |v| v.screen = page)
+            let profile = s.profile;
+            change(s, i, |v| {
+                v.screen = page;
+                v.profile = page.map(|_| profile)
+            })
         },
     );
     rows.push(setting(name, "", list));

@@ -118,11 +118,13 @@ pub fn drag(s: &mut Deck, d: &mut rune::Drag, i: usize, corner: i32) {
         }
         s.panel = s.page + 2;
         select(s, i);
-        s.pick = Some(s.page * 4 + i);
         s.status.clear();
         return;
     }
     let [_, _, w, h] = s.edit.bounds;
+    if w <= 0. || h <= 0. {
+        return;
+    }
     let Some(&original) = s.layouts[s.page].get(i) else {
         return;
     };

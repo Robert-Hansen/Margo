@@ -89,7 +89,7 @@ fn monitor_and_tile_selection() {
     assert_eq!(rt.state.panel, 2);
     reach(&mut rt, "nav3");
     tap(&mut rt, "pick5");
-    assert_eq!(rt.state.pick, Some(5));
+    assert_eq!((rt.state.page, rt.state.edit.selected), (1, 1));
     tap(&mut rt, "library");
     assert_eq!(rt.state.panel, WIDGETS);
     assert!(rt.find("type13").is_some());

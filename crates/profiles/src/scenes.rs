@@ -159,6 +159,8 @@ pub struct Scene {
     /// Only while no game runs.
     pub calm: bool,
     pub screen: Option<usize>,
+    /// The profile that the screen was chosen in. Older files do not say.
+    pub profile: Option<u64>,
     pub volume: Option<u8>,
     pub dim: bool,
     pub lights: Option<Lights>,
@@ -182,6 +184,7 @@ impl Default for Scene {
             weekdays: false,
             calm: false,
             screen: None,
+            profile: None,
             volume: None,
             dim: false,
             lights: None,
@@ -224,6 +227,8 @@ pub fn read(mut file: Value) -> Option<Vec<Scene>> {
 pub fn received(file: Value) -> Option<Vec<Scene>> {
     let mut scenes = read(file)?;
     for scene in &mut scenes {
+        // Profiles have other numbers here.
+        scene.profile = None;
         // One light can also be a switch with something else behind it.
         let device = scene.lights.as_ref().is_some_and(|l| l.lamp.is_some());
         if scene.button.take().is_some() || scene.house.is_some() || device {
@@ -426,6 +431,36 @@ impl State {
         begun
     }
 
+    /// Screens of `profile` have another place now. `to` gives the new one, or nothing for a
+    /// screen that is gone. `only` says that there is no other profile. Says whether a line changed.
+    pub fn screens_moved(
+        &mut self,
+        profile: u64,
+        only: bool,
+        to: impl Fn(usize) -> Option<usize>,
+    ) -> bool {
+        let mut changed = false;
+        for scene in &mut self.scenes {
+            let here = scene.profile.map_or(only, |id| id == profile);
+            if here && let Some(page) = scene.screen {
+                scene.screen = to(page);
+                changed |= scene.screen != Some(page)
+            }
+        }
+        // What lasts now goes on, and goes back to the same screen.
+        if changed {
+            self.wish.screen = self
+                .wish
+                .screen
+                .and_then(|(page, back)| Some((to(page)?, back)))
+        }
+        self.before.page = match self.before.page {
+            Some((id, page)) if id == profile => to(page).map(|page| (id, page)),
+            other => other,
+        };
+        changed
+    }
+
     /// Starts to look at a line from the beginning, as it waits for something else now.
     pub fn restart(&mut self, i: usize) {
         self.now[i] = Now::default()
@@ -478,6 +513,28 @@ mod tests {
         s.keep_sun("Aarhus", None);
         assert_eq!(s.last_sun("Aarhus"), Some(sun));
         assert_eq!(s.last_sun("Lima"), None);
+    }
+
+    #[test]
+    fn lines_follow_their_screen() {
+        let line = |screen, profile| Scene {
+            screen: Some(screen),
+            profile,
+            ..Scene::default()
+        };
+        let mut s = State::of(vec![line(0, Some(7)), line(2, Some(7)), line(2, Some(8))]);
+        s.scenes.push(line(2, None));
+        s.before.page = Some((7, 2));
+        // The first screen goes, so the others move up.
+        let gone = |page: usize| page.checked_sub(1);
+        let screens = |s: &State| s.scenes.iter().map(|v| v.screen).collect::<Vec<_>>();
+        assert!(s.screens_moved(7, false, gone));
+        assert_eq!(screens(&s), [None, Some(1), Some(2), Some(2)]);
+        assert_eq!(s.before.page, Some((7, 1)));
+        assert!(!s.screens_moved(9, false, gone));
+        // Without another profile, a line from an older file belongs to this one.
+        assert!(s.screens_moved(9, true, gone));
+        assert_eq!(screens(&s), [None, Some(1), Some(2), Some(1)]);
     }
 
     #[test]

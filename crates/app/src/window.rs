@@ -421,7 +421,7 @@ pub fn remove_screen(s: &mut Deck) {
     let id = s.names.remove(p);
     s.looks.remove(&id);
     s.sidebar.titles.remove(p);
-    s.edit = layout::Editor::default();
+    s.edit.renew();
     s.screen_hover = None;
     s.swipe = Swipe::new(s.layouts.len());
     let next = if s.page > p {
@@ -432,6 +432,11 @@ pub fn remove_screen(s: &mut Deck) {
     s.panel = next + 2;
     select_page(s, next);
     save(s);
+    scenes::follow_screens(s, |page| match page.cmp(&p) {
+        std::cmp::Ordering::Less => Some(page),
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Greater => Some(page - 1),
+    });
     if s.status.is_empty() {
         s.status = notices::done(t!("screens-removed"))
     }
