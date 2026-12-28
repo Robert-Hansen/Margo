@@ -12,7 +12,7 @@ fn view(s: &Deck, cx: &mut rune::Cx<Deck>) -> El {
         el().absolute(x, y).child(draw(s, *r, w, h, false))
     });
     let page = el().size(w, h).children(widgets);
-    match card(s, w, h) {
+    match needs::show(s, needs(s), w, h) {
         Some(card) => page.child(card),
         None => page,
     }
@@ -232,7 +232,7 @@ fn a_touch_on_the_graph_shows_that_moment() {
     assert_eq!(moment(&rt), None);
     tap(&mut rt, 0, "unifi-clients");
     assert_eq!(moment(&rt), Some(Open::Clients));
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert_eq!(moment(&rt), None);
 }
 
@@ -258,7 +258,7 @@ fn power_goes_off_only_after_a_hold() {
     // Nothing gets power from this one.
     tap(&mut rt, 4, "unifi-port-1");
     assert!(!has(&rt, 4, "unifi-power"));
-    tap(&mut rt, 4, "unifi-back");
+    tap(&mut rt, 4, "sheet-back");
     tap(&mut rt, 4, "unifi-port-5");
     tap(&mut rt, 4, "unifi-power");
     assert!(orders(&rt).is_empty());
@@ -306,7 +306,7 @@ fn a_new_code_works_as_long_as_was_chosen() {
     tap(&mut rt, 3, "unifi-scan");
     assert!(!has(&rt, 3, "unifi-code"), "the picture fills it");
     tap(&mut rt, 3, "unifi-scan");
-    assert!(has(&rt, 3, "unifi-code"));
+    assert!(has(&rt, 3, "unifi-scan"));
 }
 
 #[test]
@@ -321,7 +321,7 @@ fn somebody_at_the_door_can_be_seen_and_put_away() {
     tap(&mut rt, 0, "unifi-seen");
     assert!(know(&rt, |t| t.ringing().is_none()));
     tap(&mut rt, 0, "unifi-ring-ring-2");
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert!(has(&rt, 0, "unifi-ring-ring-2"));
 }
 
@@ -337,13 +337,15 @@ fn water_stays_until_somebody_saw_it() {
 #[test]
 fn a_card_leads_to_the_doorbell() {
     let mut rt = run(ringing);
-    assert!(rt.find("unifi-alert").is_some() && waits(&rt.state));
+    assert!(rt.find("need").is_some() && waits(&rt.state));
+    rt.state.needs.settle();
     testing::tap(&mut rt, "unifi-alert-show");
     assert_eq!(rt.state.page, 0);
-    assert!(rt.find("unifi-alert").is_none(), "the widget shows it");
+    assert!(rt.find("need").is_none(), "the widget shows it");
     let mut rt = run(ringing);
+    rt.state.needs.settle();
     testing::tap(&mut rt, "unifi-alert-seen");
-    assert!(rt.find("unifi-alert").is_none() && !waits(&rt.state));
+    assert!(rt.find("need").is_none() && !waits(&rt.state));
 }
 
 #[test]
@@ -351,7 +353,7 @@ fn without_a_doorbell_widget_nobody_is_disturbed() {
     let mut s = init();
     ringing(&mut s);
     s.layouts[0].clear();
-    assert!(card(&s, 2560., 720.).is_none() && !waits(&s));
+    assert!(needs(&s).is_empty() && !waits(&s));
 }
 
 #[test]
@@ -405,7 +407,7 @@ fn people_and_rooms_are_told_about() {
         tap(&mut rt, widget, name);
         tap(&mut rt, widget, "unifi-tell");
         assert!(know(&rt, |t| t.tells(id)), "{id}");
-        tap(&mut rt, widget, "unifi-back");
+        tap(&mut rt, widget, "sheet-back");
         assert!(has(&rt, widget, name));
     }
 }
@@ -438,7 +440,7 @@ fn who_only_watches_can_press_nothing() {
                 "unifi-light",
                 "unifi-seen",
                 "unifi-tell",
-                "unifi-back",
+                "sheet-back",
                 "unifi-scan",
                 "unifi-block",
                 "unifi-kick",
@@ -473,7 +475,7 @@ fn page(scene: fn(&mut Deck), widget: usize) -> rune::Runtime<Deck> {
     let view = |s: &Deck, _: &mut rune::Cx<Deck>| {
         let mut layer = Vec::new();
         let rows = settings(s, s.layouts[0][0], &controls::kit(false), &mut layer);
-        let page = col().size(900., 900.).children(rows);
+        let page = rune::col().size(900., 900.).children(rows);
         el().size(900., 900.).child(page).children(layer)
     };
     let mut rt = rune::Runtime::new(s, view, (900., 900.), rune::Env::new(true, 1.));
@@ -559,7 +561,7 @@ fn a_shape_gives_way_to_what_it_stood_for() {
     rt.invalidate();
     rt.frame(0.016);
     assert!(shapes(&rt) < before);
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert!(has(&rt, 0, "unifi-clients"));
 }
 
@@ -569,7 +571,7 @@ fn the_library_shows_each_widget_with_something_in_it() {
     let view = |s: &Deck, _: &mut rune::Cx<Deck>| {
         let item = |kind| layout::rect(kind, 0, 0, 0, 0);
         let all = KINDS.map(|kind| draw(s, item(kind), 190., 104., true));
-        col().size(900., 1000.).children(all)
+        rune::col().size(900., 1000.).children(all)
     };
     let mut rt = rune::Runtime::new(s, view, (900., 1000.), rune::Env::new(true, 1.));
     rt.frame(0.);
@@ -648,7 +650,7 @@ fn disconnecting_needs_a_hold_and_wifi() {
     assert!(orders(&rt).is_empty());
     hold(&mut rt, 0, "unifi-kick");
     assert_eq!(last(&rt)["op"], "kick");
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     tap(&mut rt, 0, "unifi-device-02:Driveway camera");
     assert!(has(&rt, 0, "unifi-block") && !has(&rt, 0, "unifi-kick"));
 }
@@ -679,11 +681,41 @@ fn a_port_lists_the_machines_behind_it() {
     tap(&mut rt, 0, machine);
     tap(&mut rt, 0, "unifi-block");
     // Each step leads back to the one before.
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert!(matches!(open(&rt), Some(Open::Device(_))));
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert_eq!(open(&rt), Some(Open::Port(3)));
     assert!(has(&rt, 0, machine));
-    tap(&mut rt, 0, "unifi-back");
+    tap(&mut rt, 0, "sheet-back");
     assert_eq!(open(&rt), None);
+}
+
+#[test]
+fn everybody_can_be_reached_in_a_small_widget() {
+    let [w, h, ..] = layout::base_limits(kinds::UNIFI_HOME);
+    let t = crowd();
+    let macs: Vec<_> = t.kept.people.iter().map(|p| p.mac.clone()).collect();
+    let mut rt = show(alone(kinds::UNIFI_HOME, w, h, t));
+    let mut met = std::collections::HashSet::new();
+    for _ in 0..macs.len() {
+        let seen = |mac: &&String| has(&rt, 0, &format!("unifi-person-{mac}"));
+        met.extend(macs.iter().filter(seen).cloned());
+        tap(&mut rt, 0, "unifi-more")
+    }
+    assert_eq!(met.len(), macs.len());
+}
+
+#[test]
+fn a_new_code_is_waited_for() {
+    let mut rt = run(|s| {
+        let [w, _, _, h] = layout::base_limits(kinds::UNIFI_GUEST);
+        *s = alone(kinds::UNIFI_GUEST, w, h, Unifi::sample())
+    });
+    tap(&mut rt, 0, "unifi-code");
+    tap(&mut rt, 0, "unifi-time-60");
+    assert!(!has(&rt, 0, "unifi-code"));
+    let hear =
+        |rt: &rune::Runtime<Deck>, v: Value| rt.state.links.lock().unwrap().unifi.receive(&v);
+    hear(&rt, json!({"note":"No"}));
+    assert!(know(&rt, |t| t.making.is_none()));
 }

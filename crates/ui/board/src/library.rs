@@ -38,12 +38,15 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         &[
             kinds::CLOCK_FACE,
             kinds::WEATHER,
+            kinds::RAIN,
+            kinds::POWER,
             kinds::EVENTS,
             kinds::MIXER,
             kinds::TIMERS,
             kinds::MACRO,
             kinds::FOLDER,
             kinds::LIGHTS,
+            kinds::HOUSE,
             kinds::OBS,
             kinds::OPEN_APPS,
             kinds::SHARES,
@@ -64,7 +67,10 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::KEYBOARD,
             kinds::STOCK,
             kinds::RSS,
+            kinds::OWN,
             kinds::CHECKLIST,
+            kinds::MESSAGES,
+            kinds::DAY,
         ],
     ),
     (
@@ -83,6 +89,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::PROGRESS,
             kinds::FOCUS,
             kinds::DEADLINE,
+            kinds::DAY,
         ],
     ),
     (
@@ -108,6 +115,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::FOLDER,
             kinds::MACRO,
             kinds::LIGHTS,
+            kinds::HOUSE,
             kinds::LAUNCH,
             kinds::SCREEN_JUMP,
             kinds::TOUCHPAD,
@@ -132,6 +140,8 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::VOLUME,
             kinds::SWITCH_AUDIO,
             kinds::LIGHTS,
+            kinds::HOUSE,
+            kinds::MESSAGES,
         ],
     ),
     (
@@ -159,6 +169,8 @@ pub const GROUPS: &[(&str, &[usize])] = &[
             kinds::SENSORS,
             kinds::SENSOR_LIST,
             kinds::GAME,
+            kinds::LAG,
+            kinds::RACE,
             kinds::BATTERIES,
             kinds::RESOURCES,
             kinds::PROCESSOR,
@@ -204,6 +216,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-weather"),
         &[
             kinds::WEATHER,
+            kinds::RAIN,
             kinds::TEMPERATURE,
             kinds::DAYLIGHT,
             kinds::WIND,
@@ -214,10 +227,13 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-online"),
         &[
             kinds::RSS,
+            kinds::OWN,
             kinds::STOCK,
             kinds::CRYPTO,
             kinds::EXCHANGE,
             kinds::WEATHER,
+            kinds::RAIN,
+            kinds::POWER,
             kinds::EVENTS,
             kinds::TWITCH_LIVE,
             kinds::TWITCH_CHANNEL,
@@ -250,12 +266,14 @@ pub const GROUPS: &[(&str, &[usize])] = &[
     (
         id!("widgets-in-developers"),
         &[
+            kinds::AGENTS,
             kinds::REPOSITORY,
             kinds::CI,
             kinds::RELEASES,
             kinds::PULLS,
             kinds::NPM,
             kinds::RSS,
+            kinds::OWN,
         ],
     ),
     (
@@ -307,6 +325,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-home"),
         &[
             kinds::LIGHTS,
+            kinds::HOUSE,
             kinds::UNIFI_HOME,
             kinds::UNIFI_ROOMS,
             kinds::UNIFI_BELL,
@@ -317,6 +336,7 @@ pub const GROUPS: &[(&str, &[usize])] = &[
         id!("widgets-in-network"),
         &[
             kinds::NETWORK,
+            kinds::LAG,
             kinds::TRAFFIC,
             kinds::TRAFFIC_SPLIT,
             kinds::SPEED_PEAKS,

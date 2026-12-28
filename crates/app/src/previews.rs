@@ -14,6 +14,30 @@ fn sample_release() -> release::Offer {
     }
 }
 
+/// Rain comes and an agent asks while people play, and its widget is on another screen.
+pub fn needs_scene(s: &mut Deck) {
+    rain::telling(s);
+    agents::busy(s);
+    let agents = s.layouts[0].clone();
+    guide::ready_scene(s, 0);
+    s.layouts.truncate(1);
+    s.layouts.push(agents);
+    s.names = vec![0; 2];
+    s.page = 0
+}
+
+/// Somebody rings as well.
+fn needs_door_scene(s: &mut Deck) {
+    needs_scene(s);
+    let play = s.layouts.clone();
+    unifi::ringing(s);
+    let doors = s.layouts[0].clone();
+    s.layouts = play;
+    s.layouts.push(doors);
+    s.names = vec![0; 3];
+    s.page = 0
+}
+
 /// As if Margo had come from a release, with a newer one there.
 fn updates_scene(s: &mut Deck) {
     // An address that never belongs to anybody.
@@ -424,6 +448,22 @@ pub const WINDOW: &[Scene] = &[
         automation::scene(s);
         s.scenes.open = Some(0)
     }),
+    ("auto-night", |s| {
+        automation::scene(s);
+        s.scenes.open = Some(2)
+    }),
+    ("auto-sensor", |s| {
+        automation::scene(s);
+        s.scenes.open = Some(3)
+    }),
+    ("auto-new", |s| {
+        automation::scene(s);
+        scenes::add(s)
+    }),
+    ("others", others::scenes::all),
+    ("others-one", others::scenes::one),
+    ("others-trying", others::scenes::trying),
+    ("others-offline", others::scenes::offline),
     ("backup", backup_ui::scenes::several),
     ("backup-one", backup_ui::scenes::one),
     ("backup-screens", backup_ui::scenes::some),
@@ -563,6 +603,27 @@ pub const WINDOW: &[Scene] = &[
     ("timer-settings", timers::settings_scene),
     ("twitch-chat-settings", twitch::chat_settings),
     ("twitch-question-settings", twitch::question_settings),
+    ("rain-settings", rain::settings),
+    ("power-settings", power::settings_scene),
+    ("power-settings-own", power::own_settings_scene),
+    ("power-settings-outside", power::outside_settings_scene),
+    ("lag-settings", lag::settings_scene),
+    ("race-settings", race::settings_scene),
+    ("own-settings", own::settings_scene),
+    ("own-start", own::start_scene),
+    ("agents-settings", agents::settings_scene),
+    ("stack-settings", |s| {
+        stacks::scene(s);
+        layout::select(s, 1);
+    }),
+    ("stack-library", |s| {
+        stacks::scene(s);
+        prefs::beside(s, 0);
+        s.edit.choice.kind = kinds::CLOCK;
+    }),
+    ("house-settings", house::settings_scene),
+    ("messages-settings", messages::settings_scene),
+    ("day-settings", day::settings_scene),
     ("unifi-people-settings", unifi::people_settings),
     ("unifi-port-settings", unifi::port_settings),
     ("unifi-guest-settings", unifi::guest_settings),
@@ -605,12 +666,102 @@ pub const DISPLAY: &[Scene] = &[
     ("twitch-chats", twitch::chats),
     ("twitch-choosing", twitch::choosing),
     ("twitch-writing", twitch::writing),
+    ("rain", rain::whole),
+    ("rain-asked", rain::asked),
+    ("rain-sizes", rain::sizes),
+    ("rain-wet", rain::wet),
+    ("rain-dry", rain::dry),
+    ("rain-silent", rain::silent),
+    ("rain-soon", rain::soon),
+    ("rain-no-place", rain::no_place),
+    ("rain-telling", rain::telling),
+    ("power", power::whole),
+    ("power-sizes", power::sizes),
+    ("power-asked", power::asked),
+    ("power-far", power::far),
+    ("power-low", power::low),
+    ("power-below", power::below),
+    ("power-typed", power::typed),
+    ("power-outside", power::outside),
+    ("power-silent", power::silent),
+    ("power-soon", power::soon),
+    ("power-no-place", power::no_place),
+    ("power-telling", power::telling),
+    ("lag", lag::whole),
+    ("lag-hour", lag::hour),
+    ("lag-sizes", lag::sizes),
+    ("lag-hour-sizes", lag::hour_sizes),
+    ("lag-fine", lag::fine),
+    ("lag-home", lag::home),
+    ("lag-vpn", lag::vpn),
+    ("lag-quiet", lag::quiet),
+    ("lag-offline", lag::offline),
+    ("lag-helpless", lag::helpless),
+    ("lag-soon", lag::soon),
+    ("own", own::whole),
+    ("own-graphs", own::graphs),
+    ("own-rings", own::rings),
+    ("own-numbers", own::numbers),
+    ("own-texts", own::texts),
+    ("own-turned", own::turned),
+    ("own-empty", own::empty),
+    ("own-refused", own::refused),
+    ("own-old", own::old),
+    ("race", race::whole),
+    ("race-tyres", race::tyres),
+    ("race-sizes", race::sizes),
+    ("race-tyre-sizes", race::tyre_sizes),
+    ("race-slower", race::slower),
+    ("race-first", race::first),
+    ("race-waiting", race::waiting),
+    ("race-taken", race::taken),
+    ("agents", agents::busy),
+    ("agents-open", agents::opened),
+    ("agents-small", agents::small),
+    ("agents-long", agents::long),
+    ("agents-new", agents::unset),
+    ("house", house::whole),
+    ("house-heat", house::heat),
+    ("house-door", house::door),
+    ("house-small", house::small),
+    ("house-new", house::unset),
+    ("messages", messages::whole),
+    ("messages-quiet", messages::quiet),
+    ("messages-small", messages::small),
+    ("messages-long", messages::long),
+    ("messages-empty", messages::empty),
+    ("messages-off", messages::off),
+    ("messages-refused", messages::refused),
+    ("messages-missing", messages::missing),
+    ("messages-unread", messages::unread),
+    ("messages-lost", messages::lost),
+    ("day", day::whole),
+    ("day-chosen", day::chosen),
+    ("day-yesterday", day::yesterday),
+    ("day-small", day::small),
+    ("day-small-chosen", day::small_chosen),
+    ("day-long", day::long),
+    ("day-empty", day::empty),
+    ("day-off", day::off),
+    ("day-missing", day::missing),
     ("unifi-network", unifi::network),
     ("unifi-network-soon", unifi::network_soon),
     ("unifi-open-soon", unifi::open_soon),
     ("unifi-home-soon", unifi::home_soon),
     ("unifi-small-soon", unifi::small_soon),
     ("twitch-soon", twitch::soon),
+    ("twitch-lost", |s| {
+        twitch::watching(s);
+        s.links.lock().unwrap().twitch.state = "lost".into();
+    }),
+    ("unifi-lost", |s| {
+        unifi::network(s);
+        s.links.lock().unwrap().unifi.state = "lost".into();
+    }),
+    ("unifi-home-lost", |s| {
+        unifi::home(s);
+        s.links.lock().unwrap().unifi.state = "lost".into();
+    }),
     ("unifi-network-open", unifi::network_open),
     ("unifi-network-more", unifi::network_more),
     ("unifi-trouble", unifi::trouble),
@@ -652,6 +803,22 @@ pub const DISPLAY: &[Scene] = &[
     ("links", links::scene),
     ("links-unset", links::unset_scene),
     ("meeting", calendar::alert_scene),
+    ("needs", needs_scene),
+    ("stack", stacks::scene),
+    ("stack-timer", stacks::timer_scene),
+    ("stack-touch", |s| {
+        stacks::scene(s);
+        layout::touch::begin(s);
+        s.edit.selected = 1
+    }),
+    ("needs-door", needs_door_scene),
+    ("needs-long", |s| {
+        needs_scene(s);
+        let page = s.layouts.clone();
+        agents::long(s);
+        s.layouts = page;
+        s.strip.left = true
+    }),
     ("game-history", game::history_scene),
     ("ready-gaming", |s| guide::ready_scene(s, 0)),
     ("last-game", |s| {

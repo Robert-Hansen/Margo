@@ -157,6 +157,8 @@ pub const SURE: u8 = 3;
 #[derive(Default)]
 pub struct Counter {
     pub on: bool,
+    /// How often counting began, to tell the threads apart.
+    pub runs: u32,
     pub denied: bool,
     pub shown: Option<HashMap<u32, VecDeque<i64>>>,
     pub game: Option<(u32, String)>,
@@ -168,6 +170,7 @@ pub struct Counter {
 
 pub static COUNTER: Mutex<Counter> = Mutex::new(Counter {
     on: false,
+    runs: 0,
     denied: false,
     shown: None,
     game: None,
@@ -275,6 +278,13 @@ impl Counter {
         }
     }
 
+    /// A thread is done. A newer one goes on, and without permission another try is no use.
+    fn ended(&mut self, run: u32) {
+        if self.runs == run && !self.denied {
+            self.on = false
+        }
+    }
+
     pub fn close(&mut self) {
         let now = Local::now().timestamp();
         if let Some(game) = self.session.take().and_then(|s| s.finish(now)) {
@@ -307,6 +317,19 @@ impl Counter {
 
 pub fn plays(name: &str) -> bool {
     !name.is_empty() && !OTHERS.contains(&name.to_lowercase().as_str())
+}
+
+/// Counts until somebody stops it. If it ends by itself, `on` goes off, so that it begins again.
+pub fn count() {
+    let run = {
+        let mut c = COUNTER.lock().unwrap();
+        c.runs += 1;
+        c.runs
+    };
+    system::count();
+    // Not at once, in case the next one ends as quickly.
+    std::thread::sleep(std::time::Duration::from_secs(5));
+    COUNTER.lock().unwrap().ended(run)
 }
 
 /// End the reports, also when the app closes.
@@ -454,8 +477,7 @@ pub mod system {
 
     /// The program whose window is in front, and whether it fills a display.
     pub fn front() -> Option<(u32, String, bool)> {
-        // SAFETY: Windows checks the window. `display` knows its size, `path` goes with
-        // its length, and the handle is closed once.
+        // SAFETY: Windows checks the window, and `display` knows its size.
         unsafe {
             let mut process = 0;
             let window = GetForegroundWindow();
@@ -472,18 +494,7 @@ pub mod system {
             if process == 0 {
                 return None;
             }
-            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process).ok()?;
-            let mut path = [0u16; 1024];
-            let mut size = path.len() as u32;
-            let read = QueryFullProcessImageNameW(
-                handle,
-                PROCESS_NAME_WIN32,
-                PWSTR(path.as_mut_ptr()),
-                &mut size,
-            );
-            let _ = CloseHandle(handle);
-            read.ok()?;
-            let path = String::from_utf16_lossy(&path[..size as usize]);
+            let path = crate::front::path(process)?;
             let name = std::path::Path::new(&path).file_stem()?;
             Some((process, name.to_string_lossy().into_owned(), full))
         }
@@ -557,7 +568,7 @@ pub mod system {
     #[cfg(target_os = "linux")]
     pub fn front() -> Option<(u32, String, bool)> {
         let (window, process, full) = crate::x11::front()?;
-        let name = program(process)?;
+        let name = crate::front::program(process)?;
         if let Some(line) = LINE.lock().unwrap().as_ref() {
             line.retain(alive);
             if plays(&name) {
@@ -565,18 +576,6 @@ pub mod system {
             }
         }
         Some((process, name, full))
-    }
-
-    /// Games for Windows run inside Wine, which names the process after them.
-    #[cfg(target_os = "linux")]
-    fn program(process: u32) -> Option<String> {
-        let exe = std::fs::read_link(format!("/proc/{process}/exe")).ok();
-        let file = exe.and_then(|p| Some(p.file_stem()?.to_string_lossy().into_owned()));
-        file.filter(|f| !f.starts_with("wine")).or_else(|| {
-            let name = std::fs::read_to_string(format!("/proc/{process}/comm")).ok()?;
-            let name = name.trim();
-            Some(name.strip_suffix(".exe").unwrap_or(name).to_owned())
-        })
     }
 
     #[cfg(target_os = "macos")]

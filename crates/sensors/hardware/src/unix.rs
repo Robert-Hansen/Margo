@@ -23,7 +23,9 @@ pub fn sound(feed: Feed, orders: mpsc::Receiver<Change>) {
     if !has("pactl") {
         let error = Some(t!("mixer-needs-pulseaudio"));
         tell(&mut None, error);
-        feed.lock().unwrap().audio_error = error;
+        let mut data = feed.lock().unwrap();
+        data.audio_error = error;
+        data.looked.sound = true;
         return;
     }
     // Every look starts a few small programs.
@@ -37,7 +39,8 @@ pub fn sound(feed: Feed, orders: mpsc::Receiver<Change>) {
         {
             let mut data = feed.lock().unwrap();
             data.audio_error = none;
-            data.channels = list
+            data.channels = list;
+            data.looked.sound = true
         }
         let mut error = None;
         match orders.recv_timeout(every) {

@@ -1,5 +1,6 @@
 pub mod clipboard;
 pub mod folder;
+pub mod front;
 pub mod identify;
 pub mod input;
 pub mod instance;

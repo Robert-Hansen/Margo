@@ -30,7 +30,10 @@ feeds-invalid-rss = Ugyldig RSS eller Atom
 feeds-no-headlines = Ingen overskrifter
 feeds-invalid-response = Ugyldigt svar
 feeds-no-data = Ingen data for denne kilde
-feeds-unavailable = Kilden er ikke tilgængelig
+feeds-no-answer = Intet svar. Tjek dit internet
+feeds-not-found = Ikke fundet. Tjek navnet
+feeds-too-often = Spurgt for ofte. Margo venter
+feeds-broken = Tjenesten har et problem
 
 ## Values
 
@@ -46,6 +49,15 @@ feeds-forks =
        *[other] { $count } forks
     }
 feeds-no-runs = Ingen kørsler
+feeds-run-success = Bestået
+feeds-run-failure = Fejlet
+feeds-run-cancelled = Annulleret
+feeds-run-skipped = Sprunget over
+feeds-run-timed-out = Tog for lang tid
+feeds-run-approval = Kræver godkendelse
+feeds-run-done = Færdig
+feeds-run-stale = Forældet
+feeds-run-going = Kører
 feeds-no-releases = Ingen udgivelser
 feeds-no-pulls = Ingen åbne PR’er
 feeds-downloads-week = Downloads  ·  Seneste uge

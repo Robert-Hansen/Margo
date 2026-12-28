@@ -18,7 +18,9 @@ pub fn reconcile(s: &mut Deck, profile: u64, page: usize, names: &[usize], layou
         if s.profile == profile
             && s.page == page
             && names.get(page) == s.names.get(page)
-            && layouts.get(page) == Some(&draft.base)
+            && layouts
+                .get(page)
+                .is_some_and(|list| same(list, &draft.base))
             && !s.access.viewer
         {
             std::mem::swap(&mut layouts[page], &mut s.layouts[page]);

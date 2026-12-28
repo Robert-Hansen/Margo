@@ -1,0 +1,13 @@
+[
+  {"entity_id": "sensor.bath", "state": "58.4", "attributes": {"friendly_name": "Bath", "device_class": "humidity", "unit_of_measurement": "%"}},
+  {"entity_id": "sensor.cpu", "state": "71", "attributes": {"device_class": "temperature"}},
+  {"entity_id": "sensor.odd", "state": "unknown", "attributes": {"device_class": "temperature"}},
+  {"entity_id": "lock.front", "state": "locked", "attributes": {"friendly_name": "Front door"}},
+  {"entity_id": "lock.safe", "state": "locked", "attributes": {"code_format": "^\\d{4}$"}},
+  {"entity_id": "light.lamp", "state": "unavailable", "attributes": {}},
+  {"entity_id": "cover.blind", "state": "open", "attributes": {"current_position": 50, "supported_features": 15}},
+  {"entity_id": "climate.living", "state": "heat", "attributes": {"friendly_name": "Heating", "supported_features": 385, "temperature": 21.5, "current_temperature": 21.3, "min_temp": 7, "max_temp": 30, "hvac_action": "heating"}},
+  {"entity_id": "climate.gone", "state": "unavailable", "attributes": {"supported_features": 1}},
+  {"entity_id": "scene.movie", "state": "2026-12-01T10:00:00+00:00", "attributes": {"friendly_name": "Movie"}},
+  {"entity_id": "person.me", "state": "home", "attributes": {}}
+]

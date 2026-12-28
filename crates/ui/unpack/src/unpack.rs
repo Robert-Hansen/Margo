@@ -2,7 +2,7 @@
 use super::*;
 use backup::{Backup, Before, FILES, File, Opened, Undo, Way};
 use profiles::{Book, Profile, Rule};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
@@ -51,8 +51,19 @@ fn settle(s: &mut Deck, content: &Backup, layouts: &mut layout::Layouts, play: b
             if old != 0 {
                 item.id = layout::fresh_id();
                 if let Ok((source, checked)) =
-                    serde_json::from_value(content.configs[old.to_string()].clone())
+                    serde_json::from_value::<(String, u8)>(content.configs[old.to_string()].clone())
                 {
+                    // A file cannot agree to read the messages or to count the time of programs.
+                    // The person here does.
+                    let private = matches!(item.kind, kinds::MESSAGES | kinds::DAY);
+                    let checked = if private { 0 } else { checked };
+                    let source = if item.kind == kinds::OWN {
+                        let mut kept = own::Kept::read(&source);
+                        kept.offer();
+                        kept.write()
+                    } else {
+                        source
+                    };
                     s.work.set(item.id, source, checked)
                 } else if work::fetches(item.kind) {
                     // The first look at the web would do it otherwise, and end Undo.
@@ -108,7 +119,7 @@ fn fill(s: &mut Deck, content: &Backup) -> io::Result<()> {
         })
     }
     s.looks = themes::from_list(&content.looks, &s.names);
-    s.sidebar = screens::Sidebar::new(content.titles.clone());
+    s.sidebar.renew(content.titles.clone());
     s.layouts = layouts;
     layout::follow(s);
     save(s);
@@ -504,7 +515,10 @@ pub fn open(s: &mut Deck, path: &Path) {
     s.backup.undo = None
 }
 
-pub fn opened(name: String, file: Result<File, backup::Wrong>) -> Opened {
+pub fn opened(name: String, mut file: Result<File, backup::Wrong>) -> Opened {
+    for part in file.iter_mut().flat_map(|f| &mut f.profiles) {
+        empty_buttons(&mut part.content)
+    }
     let mut o = Opened {
         name,
         file,
@@ -527,6 +541,18 @@ pub fn opened(name: String, file: Result<File, backup::Wrong>) -> Opened {
         o.lost = lost(file)
     }
     o
+}
+
+/// Takes the apps, shortcuts and channels away from buttons. Already drawing the symbol of an app
+/// would touch the path that a stranger wrote into the file.
+fn empty_buttons(content: &mut Backup) {
+    let buttons = content.layouts.iter().flatten();
+    for r in buttons.filter(|r| folder::holds(r.kind)) {
+        if let Some(config) = content.configs.get_mut(r.id.to_string()) {
+            let raw = config[0].as_str().map(folder::portable);
+            *config = raw.map_or(serde_json::Value::Null, |raw| serde_json::json!([raw, 0]))
+        }
+    }
 }
 
 /// Empties a profile that something else takes the place of.
@@ -567,9 +593,9 @@ pub fn prepare(s: &mut Deck, file: &File, settings: &Path) -> io::Result<()> {
 fn exchange(s: &Deck, file: &File) -> io::Result<()> {
     let write = |name: &str, data: Value| profiles::write(0, name, data.to_string().as_bytes());
     // The new screens are not shown before somebody turns the overlay on.
-    if let Some(mut overlay) = profiles::json::<Value>(0, output::FILE) {
-        overlay["enabled"] = json!(false);
-        write(output::FILE, overlay)?
+    if let Some(mut overlay) = profiles::json::<Map<String, Value>>(0, output::FILE) {
+        overlay.insert("enabled".into(), json!(false));
+        write(output::FILE, overlay.into())?
     }
     if file.old {
         empty(s.profile)?;
@@ -586,7 +612,7 @@ fn exchange(s: &Deck, file: &File) -> io::Result<()> {
         manual: file.manual,
         delay: file.delay,
         auto_key: file.auto_key,
-        order: file.order,
+        order: file.order.clone(),
     };
     for (i, part) in file.profiles.iter().enumerate() {
         let id = if i == 0 { 0 } else { layout::fresh_id() };
@@ -608,8 +634,8 @@ fn exchange(s: &Deck, file: &File) -> io::Result<()> {
     {
         write("shortcuts.json", file.shortcuts.clone())?
     }
-    if serde_json::from_value::<[scenes::Scene; 2]>(file.scenes.clone()).is_ok() {
-        write(scenes::FILE, file.scenes.clone())?
+    if let Some(scenes) = scenes::received(file.scenes.clone()) {
+        write(scenes::FILE, json!(scenes))?
     }
     if file.strip.is_object() && serde_json::from_value::<strip::Strip>(file.strip.clone()).is_ok()
     {
@@ -635,5 +661,50 @@ mod tests {
             assert!(cfg!(not(windows)) || !local(Path::new(path)), "{path}");
         }
         assert!(local(&std::env::temp_dir().join("a.png")));
+    }
+
+    #[test]
+    fn a_file_cannot_turn_on_what_is_private() {
+        let mut s = glance(u64::MAX);
+        let items = [(kinds::MESSAGES, 0), (kinds::DAY, 24)].map(|(kind, x)| {
+            let mut item = layout::placed(kind, x, 0, 24, 12);
+            item.id = layout::fresh_id();
+            s.work.set(item.id, String::new(), 1);
+            item
+        });
+        s.layouts = vec![items.to_vec()];
+        s.names = vec![0];
+        let file = backup::archive(&s, None).to_string();
+        let content = &backup::read(file.as_bytes()).ok().unwrap().profiles[0].content;
+        for item in items {
+            assert_eq!(content.configs[item.id.to_string()][1], 1)
+        }
+        let mut layouts = content.layouts.clone();
+        settle(&mut s, content, &mut layouts, false);
+        for item in &layouts[0] {
+            assert_eq!(s.work.config(item.id).unwrap().1, 0)
+        }
+    }
+
+    #[test]
+    fn a_file_cannot_ask_an_address() {
+        let mut s = glance(u64::MAX);
+        let mut item = layout::placed(kinds::OWN, 0, 0, 24, 12);
+        item.id = layout::fresh_id();
+        s.layouts = vec![vec![item]];
+        s.names = vec![0];
+        let made = own::Kept {
+            address: "http://192.168.1.1/restart?token=a&key=b".into(),
+            ..own::Kept::default()
+        };
+        s.work.set(item.id, made.write(), 0);
+        let file = |pages: Option<&[usize]>| backup::archive(&s, pages).to_string();
+        // Screens for others have no keys. A copy for the person here has all of it.
+        assert!(!file(Some(&[0])).contains("key=b") && file(None).contains("key=b"));
+        let content = &backup::read(file(None).as_bytes()).ok().unwrap().profiles[0].content;
+        let mut layouts = content.layouts.clone();
+        settle(&mut s, content, &mut layouts, false);
+        let kept = own::read(&s, layouts[0][0].id);
+        assert_eq!((kept.address, kept.offered), (String::new(), made.address));
     }
 }

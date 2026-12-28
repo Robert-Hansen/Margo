@@ -117,7 +117,7 @@ impl Part<'_> {
 
     fn button(&self, name: &str, w: f32) -> El {
         let u = self.u;
-        el().size(w * u, 59. * u)
+        el().size(w * u, sheet::TOUCH * u)
             .center()
             .radius(16. * u)
             .fill(ink(0.33))

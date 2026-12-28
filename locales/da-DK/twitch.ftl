@@ -131,6 +131,7 @@ twitch-partners = Twitch har kun dette til affiliates og partnere.
 
 twitch-next-ad = Næste reklame om
 twitch-no-ad = Ingen reklame er planlagt
+twitch-ads-unknown = Twitch fortæller ikke, hvornår der er planlagt reklamer.
 twitch-ad-later = 5 min. senere
 twitch-ad-run = Vis nu
 twitch-ads-run = Reklamer vises
@@ -152,6 +153,9 @@ twitch-raid-stay = Bliv her
 
 twitch-ask-channel = Kanal
 twitch-ask-chat-help = Et navn eller en adresse på Twitch. Lad feltet stå tomt for din egen chat.
+twitch-away = Når den ikke ses
+twitch-away-help = Når en chat ikke har været vist i { $minutes } minutter, kan den holde pause og bruge mindre data. Så går du glip af det, der bliver skrevet, indtil du er tilbage.
+twitch-goes-on = Fortsæt
 twitch-question = Spørgsmål
 twitch-question-help = Op til 45 bogstaver.
 twitch-answers = Svar at vælge imellem

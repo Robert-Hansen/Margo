@@ -1,0 +1,10 @@
+{
+  "count": 4,
+  "next": null,
+  "results": [
+    { "value_exc_vat": -2.0, "value_inc_vat": -2.1, "valid_from": "2026-12-27T19:00:00Z", "valid_to": "2026-12-27T19:30:00Z", "payment_method": null },
+    { "value_exc_vat": 15.0, "value_inc_vat": 15.75, "valid_from": "2026-12-27T18:30:00Z", "valid_to": "2026-12-27T19:00:00Z", "payment_method": null },
+    { "value_exc_vat": 15.0, "value_inc_vat": 15.75, "valid_from": "2026-12-27T18:30:00Z", "valid_to": "2026-12-27T19:00:00Z", "payment_method": "DIRECT_DEBIT" },
+    { "value_exc_vat": 23.62, "value_inc_vat": 24.801, "valid_from": "2026-12-27T18:00:00Z", "valid_to": "2026-12-27T18:30:00Z", "payment_method": null }
+  ]
+}

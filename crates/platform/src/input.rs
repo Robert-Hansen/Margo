@@ -1,19 +1,48 @@
 //! Presses keys, moves the pointer and controls music for the user, on every system.
 //! Only a deliberate touch on the display leads here.
+#[cfg(target_os = "macos")]
+pub use system::ask;
 pub use system::click;
 pub use system::key;
 pub use system::letter;
 pub use system::media;
 pub use system::move_by;
+pub use system::scroll;
+#[cfg(target_os = "linux")]
+pub use system::shortcut;
 
 /// A key that is not a letter.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Key {
     Space,
     Delete,
+    Enter,
     /// Shows what the system has to tell.
     Notifications,
 }
+
+/// What keeps the touchpad and the keyboard from working, in words. None when nothing does.
+pub fn missing() -> Option<&'static str> {
+    if cfg!(any(test, feature = "testing")) {
+        return None;
+    }
+    #[cfg(target_os = "linux")]
+    return (!system::deep() && !crate::platform::has("xdotool")).then(|| {
+        if crate::platform::wayland() {
+            crate::t!("media-needs-ydotool")
+        } else {
+            crate::t!("media-needs-xdotool")
+        }
+    });
+    #[cfg(target_os = "macos")]
+    return (!crate::mac::trusted(false)).then(|| crate::t!("media-needs-permission"));
+    #[cfg(windows)]
+    None
+}
+
+/// Only macOS asks for a permission.
+#[cfg(not(target_os = "macos"))]
+pub fn ask() {}
 
 /// Media keys by the numbers Windows gives them.
 pub const MUTE: u8 = 173;
@@ -71,6 +100,7 @@ pub mod system {
         match key {
             Key::Space => send(&tap(VK_SPACE.0)),
             Key::Delete => send(&tap(VK_BACK.0)),
+            Key::Enter => send(&tap(VK_RETURN.0)),
             Key::Notifications => {
                 let [down, up] = tap(u16::from(b'N'));
                 send(&[
@@ -95,6 +125,13 @@ pub mod system {
 
     pub fn move_by(dx: i32, dy: i32) {
         send(&[mouse(dx, dy, MOUSEEVENTF_MOVE)])
+    }
+
+    /// Turns the wheel by so many notches, up when positive.
+    pub fn scroll(notches: i32) {
+        let mut turn = mouse(0, 0, MOUSEEVENTF_WHEEL);
+        turn.Anonymous.mi.mouseData = (notches * 120).cast_unsigned();
+        send(&[turn])
     }
 
     pub fn click(right: bool) {
@@ -124,6 +161,8 @@ pub mod queue {
     #[derive(Clone, PartialEq, Debug)]
     pub enum Job {
         Move(i32, i32),
+        /// Notches of the wheel, up when positive.
+        Scroll(i32),
         Click(bool),
         Key(super::Key),
         Letter(char),
@@ -137,6 +176,8 @@ pub mod queue {
         if let (Some(Job::Move(x, y)), Job::Move(dx, dy)) = (jobs.last_mut(), &job) {
             *x += dx;
             *y += dy
+        } else if let (Some(Job::Scroll(n)), Job::Scroll(more)) = (jobs.last_mut(), &job) {
+            *n += more
         } else if jobs.len() < 64 {
             jobs.push(job)
         }
@@ -183,6 +224,10 @@ pub mod shared {
         add(Job::Move(dx, dy), act)
     }
 
+    pub fn scroll(notches: i32) {
+        add(Job::Scroll(notches), act)
+    }
+
     pub fn click(right: bool) {
         add(Job::Click(right), act)
     }
@@ -197,13 +242,74 @@ pub mod system {
     use super::queue::Job;
     pub use super::shared::*;
     use super::*;
-    use crate::platform::{done, has};
+    use crate::platform::{done, has, helper, output, wayland};
+    use std::process::Command;
 
     /// Programs of Wayland itself do not listen to xdotool. ydotool reaches them, if the
-    /// user has set it up.
-    fn deep() -> bool {
+    /// user has set it up. Before 1.0 it had other commands, and Debian and Ubuntu bring that.
+    pub(super) fn deep() -> bool {
         static DEEP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *DEEP.get_or_init(|| std::env::var_os("WAYLAND_DISPLAY").is_some() && has("ydotool"))
+        *DEEP.get_or_init(|| {
+            wayland() && has("ydotool") && new_enough(&output("ydotool", &["help"]))
+        })
+    }
+
+    /// It does not tell its version, but only the new one lists this command.
+    fn new_enough(help: &str) -> bool {
+        help.lines().any(|l| l.trim() == "bakers")
+    }
+
+    /// The numbers that Linux has for the keys of a shortcut, first down and then up. They
+    /// stand for places on a keyboard from the USA. `mods` and `key` are as Windows has them.
+    fn codes(mods: u32, key: u32) -> Vec<String> {
+        const ROWS: [(u32, &str); 4] = [
+            (2, "1234567890"),
+            (16, "QWERTYUIOP"),
+            (30, "ASDFGHJKL"),
+            (44, "ZXCVBNM"),
+        ];
+        let place = |c: char| ROWS.iter().find_map(|(at, r)| Some(at + r.find(c)? as u32));
+        let last = match key {
+            37..=40 => Some([105, 103, 106, 108][key as usize - 37]),
+            _ => char::from_u32(key).and_then(place),
+        };
+        let held = [(2, 29), (1, 56), (4, 42)].into_iter();
+        let keys = held.filter(|(bit, _)| mods & bit != 0).map(|(_, k)| k);
+        let keys: Vec<u32> = keys.chain(last).collect();
+        let down = keys.iter().map(|k| format!("{k}:1"));
+        let up = keys.iter().rev().map(|k| format!("{k}:0"));
+        down.chain(up).collect()
+    }
+
+    /// The command that presses a shortcut. `mods` and `key` are as Windows has them.
+    pub fn shortcut(mods: u32, key: u32) -> Command {
+        if deep() {
+            let mut command = helper("ydotool");
+            command.arg("key").args(codes(mods, key));
+            return command;
+        }
+        let held = [(2, "ctrl"), (1, "alt"), (4, "shift")].into_iter();
+        let keys = held.filter(|(bit, _)| mods & bit != 0).map(|(_, k)| k);
+        let letter = char::from_u32(key).unwrap_or_default();
+        let letter = letter.to_ascii_lowercase().to_string();
+        let last = match key {
+            37..=40 => ["Left", "Up", "Right", "Down"][key as usize - 37],
+            _ => &letter,
+        };
+        let keys: Vec<&str> = keys.chain([last]).collect();
+        let mut command = helper("xdotool");
+        command.args(["key", &keys.join("+")]);
+        command
+    }
+
+    /// How much louder it may get, from the answer of `pactl`. Above 100 % it would rattle.
+    fn louder(volume: &str) -> u32 {
+        let levels = volume
+            .split_whitespace()
+            .filter_map(|w| w.strip_suffix('%')?.parse::<u32>().ok());
+        levels
+            .max()
+            .map_or(5, |now| 100_u32.saturating_sub(now).min(5))
     }
 
     pub(super) fn act(job: Job) {
@@ -214,6 +320,18 @@ pub mod system {
             }
             // The two dashes keep a movement to the left from being taken as an option.
             Job::Move(x, y) => done("xdotool", &["mousemove_relative", "--", &text(x), &text(y)]),
+            Job::Scroll(n) if deep() => {
+                done("ydotool", &["mousemove", "-w", "-x", "0", "-y", &text(n)])
+            }
+            // Buttons 4 and 5 are the wheel.
+            Job::Scroll(n) => {
+                let way = if n > 0 { "4" } else { "5" };
+                let times = n.unsigned_abs().clamp(1, 20).to_string();
+                done(
+                    "xdotool",
+                    &["click", "--repeat", &times, "--delay", "5", way],
+                )
+            }
             Job::Click(right) if deep() => {
                 done("ydotool", &["click", if right { "0xC1" } else { "0xC0" }])
             }
@@ -222,6 +340,7 @@ pub mod system {
             Job::Letter(c) => done("xdotool", &["type", "--", &c.to_string()]),
             Job::Key(Key::Space) if deep() => done("ydotool", &["key", "57:1", "57:0"]),
             Job::Key(Key::Delete) if deep() => done("ydotool", &["key", "14:1", "14:0"]),
+            Job::Key(Key::Enter) if deep() => done("ydotool", &["key", "28:1", "28:0"]),
             Job::Key(key) => done(
                 "xdotool",
                 &[
@@ -229,6 +348,7 @@ pub mod system {
                     match key {
                         Key::Space => "space",
                         Key::Delete => "BackSpace",
+                        Key::Enter => "Return",
                         // The shortcut of GNOME for its list of notifications.
                         Key::Notifications => "super+v",
                     },
@@ -241,13 +361,49 @@ pub mod system {
                 match code {
                     MUTE => sound("set-sink-mute", "toggle"),
                     QUIETER => sound("set-sink-volume", "-5%"),
-                    LOUDER => sound("set-sink-volume", "+5%"),
+                    LOUDER => {
+                        let now = output("pactl", &["get-sink-volume", "@DEFAULT_SINK@"]);
+                        sound("set-sink-volume", &format!("+{}%", louder(&now)))
+                    }
                     NEXT => done("playerctl", &["next"]),
                     PREVIOUS => done("playerctl", &["previous"]),
                     STOP => done("playerctl", &["stop"]),
                     _ => done("playerctl", &["play-pause"]),
                 }
             }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn shortcuts_as_numbers() {
+            // Ctrl, Shift and P.
+            let keys = ["29:1", "42:1", "25:1", "25:0", "42:0", "29:0"];
+            assert_eq!(codes(6, 'P'.into()), keys);
+            assert_eq!(codes(1, 37), ["56:1", "105:1", "105:0", "56:0"]);
+            assert_eq!(codes(2, '0'.into())[1], "11:1");
+            // Every key that a shortcut may have.
+            for key in (37..=40).chain(48..=57).chain(65..=90) {
+                assert_eq!(codes(2, key).len(), 4, "{key}")
+            }
+        }
+
+        #[test]
+        fn old_ydotool_is_known() {
+            let new = "Usage: ydotool <cmd> <args>\nAvailable commands:\n  click\n  bakers\n";
+            assert!(new_enough(new));
+            assert!(!new_enough("Available commands:\n  click\n  recorder\n"));
+            assert!(!new_enough(""));
+        }
+
+        #[test]
+        fn louder_stops_at_the_top() {
+            let line = |n: u32| format!("Volume: front-left: 1 / {n}% / 0.00 dB, right: 1 / 40%");
+            assert_eq!([50, 97, 100, 130].map(|n| louder(&line(n))), [5, 3, 0, 0]);
+            assert_eq!(louder(""), 5);
         }
     }
 }
@@ -271,6 +427,14 @@ pub mod system {
     #[link(name = "ApplicationServices", kind = "framework")]
     unsafe extern "C" {
         fn CGEventCreateMouseEvent(s: *const c_void, kind: u32, at: Point, button: u32) -> Event;
+
+        fn CGEventCreateScrollWheelEvent(
+            s: *const c_void,
+            unit: u32,
+            wheels: u32,
+            by: i32,
+            ...
+        ) -> Event;
         fn CGEventCreateKeyboardEvent(s: *const c_void, key: u16, down: bool) -> Event;
         fn CGEventKeyboardSetUnicodeString(event: Event, length: usize, text: *const u16);
         fn CGEventSetFlags(event: Event, flags: u64);
@@ -315,7 +479,18 @@ pub mod system {
         }
     }
 
+    /// Lets macOS ask for the permission, once and only when it is needed.
+    pub fn ask() {
+        static ASKED: std::sync::Once = std::sync::Once::new();
+        ASKED.call_once(|| {
+            crate::mac::trusted(true);
+        })
+    }
+
     pub(super) fn act(job: Job) {
+        if !matches!(job, Job::Media(_)) {
+            ask()
+        }
         match job {
             Job::Move(x, y) => {
                 let at = place();
@@ -324,6 +499,13 @@ pub mod system {
                     y: at.y + f64::from(y),
                 };
                 mouse(5, to, 0)
+            }
+            Job::Scroll(n) => {
+                // Counted in lines, three for a notch.
+                // SAFETY: It may have no source, one wheel has one number, and `post` checks
+                // the answer.
+                let event = unsafe { CGEventCreateScrollWheelEvent(std::ptr::null(), 1, 1, n * 3) };
+                post(event, |_| {})
             }
             Job::Click(right) => {
                 let (at, right) = (place(), u32::from(right));
@@ -340,6 +522,7 @@ pub mod system {
             }
             Job::Key(Key::Space) => stroke(49, |_| {}),
             Job::Key(Key::Delete) => stroke(51, |_| {}),
+            Job::Key(Key::Enter) => stroke(36, |_| {}),
             // The globe key and N.
             Job::Key(Key::Notifications) => {
                 // SAFETY: The event is alive while `post` changes it.
@@ -354,13 +537,11 @@ pub mod system {
                 };
                 let player = |order: &str| {
                     // Only a player that is open already, so that nothing starts by itself.
-                    let mut script = String::new();
-                    for app in ["Spotify", "Music"] {
-                        script += &format!(
-                            "if application \"{app}\" is running then\ntell application \"{app}\" to {order}\nreturn\nend if\n"
-                        )
+                    // A script that names one that is not installed does not run at all.
+                    let mut players = ["Spotify", "Music"].into_iter();
+                    if let Some(app) = players.find(|app| crate::mac::runs(app)) {
+                        sound(&format!("tell application \"{app}\" to {order}"))
                     }
-                    sound(&script)
                 };
                 match code {
                     MUTE => sound(
@@ -390,9 +571,12 @@ mod tests {
             Job::Move(-1, 4),
             Job::Click(false),
             Job::Move(2, 2),
+            Job::Scroll(1),
+            Job::Scroll(2),
         ] {
             join(&mut jobs, job)
         }
-        assert_eq!(jobs, [Job::Move(2, 5), Job::Click(false), Job::Move(2, 2)]);
+        let [moved, clicked] = [Job::Move(2, 5), Job::Click(false)];
+        assert_eq!(jobs, [moved, clicked, Job::Move(2, 2), Job::Scroll(3)]);
     }
 }

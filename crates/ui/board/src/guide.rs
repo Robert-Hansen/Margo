@@ -126,7 +126,8 @@ pub fn offer(k: &Kit) -> El {
                 .help(language::text(ready.help)),
         )
     }
-    line
+    let others = controls::action(k, t!("prefs-others"), |s| s.panel = GALLERY);
+    line.child(others.key("layout-others"))
 }
 
 #[cfg(test)]

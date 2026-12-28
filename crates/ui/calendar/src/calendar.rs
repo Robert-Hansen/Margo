@@ -4,7 +4,16 @@ pub use margo_ui_gauges::calendar::*;
 
 use super::*;
 use chrono::{DateTime, TimeZone};
+use needs::Need;
+use pen::{Pen, wrap_all};
+use sheet::{Button, Sheet, orange};
 use std::collections::HashSet;
+
+/// One appointment in the list, the space between two, and the line about an old list. The date
+/// and that line are touched together.
+const ROW: f32 = 80.;
+const GAP: f32 = 6.;
+const NOTE: f32 = 38.;
 
 /// How early a meeting is announced, in minutes. The first one is the standard.
 const EARLY: [i64; 4] = [5, 0, 1, 10];
@@ -14,6 +23,17 @@ fn local(stamp: i64) -> DateTime<Local> {
         .timestamp_opt(stamp, 0)
         .earliest()
         .unwrap_or_else(Local::now)
+}
+
+/// A time of today, or one with its date.
+pub fn moment(at: i64) -> String {
+    let at = local(at);
+    let time = at.format("%H:%M");
+    if at.date_naive() == Local::now().date_naive() {
+        time.to_string()
+    } else {
+        format!("{} {time}", at.written(t!("dates-day-month-short")))
+    }
 }
 
 /// "Tomorrow · 14:00–15:00 · Room 2", and whether it is going on now.
@@ -128,93 +148,25 @@ fn dismiss(s: &mut Deck, a: &Alert) {
     bells.seen.insert((a.title.clone(), a.start));
 }
 
-/// The announcement at the top of the display.
-pub fn card(s: &Deck, w: f32, h: f32) -> Option<El> {
+pub fn need(s: &Deck) -> Option<Need> {
     let a = alert(s)?;
-    let u = layout::unit(w, h).max(0.5);
-    let left = a.start - Local::now().timestamp();
-    let time = match left {
+    let time = match a.start - Local::now().timestamp() {
         ..=0 => t!("calendar-starts-now").into(),
         n => t!("calendar-starts-in", count = (n + 59) / 60),
     };
-    let button = |name: &str, key: &str, fill| {
-        el().key(key.to_owned())
-            .size(220. * u, 96. * u)
-            .center()
-            .radius(28. * u)
-            .fill(fill)
-            .hover(ink(0.6).alpha(0.14))
-            .press(ink(0.6).alpha(0.3))
-            .role("button")
-            .label(name.to_owned())
-            .cursor(rune::Cursor::Pointer)
-            .child(label(name, 32. * u, themes::over(fill)))
-    };
-    let joins = !a.link.is_empty();
-    // The buttons go below the text where there is no room beside it.
-    let narrow = w < 1300. * u;
-    let (cw, ch) = if narrow {
-        (w - 44. * u, 270. * u)
-    } else {
-        (1280. * u, 150. * u)
-    };
-    let beside = match (narrow, joins) {
-        (true, _) => 0.,
-        (_, true) => 480.,
-        _ => 246.,
-    };
-    let room = cw - (86. + beside) * u;
-    let mut keys = row().gap(18. * u);
-    let line = if narrow {
-        col().py(20. * u)
-    } else {
-        row().center_y()
+    let about = format!("{time}  ·  {}", local(a.start).format("%H:%M"));
+    let id = format!("meeting-{}-{}", a.start, a.title);
+    let mut need = Need::new(id, "calendar", [a.title.clone(), about]);
+    let close = t!("prefs-dismiss");
+    if a.link.is_empty() {
+        return Some(need.main("meeting-dismiss", close, move |s| dismiss(s, &a)));
     }
-    .key("meeting-alert")
-    .absolute((w - cw) / 2., 22. * u)
-    .size(cw, ch)
-    .px(30. * u)
-    .gap(18. * u)
-    .radius(40. * u)
-    .fill(ink(0.18).alpha(1.))
-    .border(2. * u, ink(0.42))
-    .transition(rune::Transition::opacity())
-    .child(
-        col()
-            .w(room)
-            .gap(6. * u)
-            .child(
-                label(&a.title, 38. * u, ink(1.))
-                    .max_w(room)
-                    .truncate_fade(),
-            )
-            .child(label(
-                format!("{time}  ·  {}", local(a.start).format("%H:%M")),
-                27. * u,
-                tint(s),
-            )),
-    )
-    .child(el().grow(1.));
-    if joins {
-        let a = a.clone();
-        keys = keys.child(
-            button(t!("calendar-join"), "meeting-join", blue()).on_press(
-                move |s: &mut Deck, tx: &mut Tx| {
-                    platform::open_link(&a.link);
-                    dismiss(s, &a);
-                    tx.animated()
-                },
-            ),
-        )
-    }
-    Some(line.child(keys.child(
-        button(t!("prefs-dismiss"), "meeting-dismiss", ink(0.34)).on_press(
-            move |s: &mut Deck, tx: &mut Tx| {
-                dismiss(s, &a);
-                tx.animated()
-            },
-        ),
-    )))
+    let to = a.clone();
+    need = need.main("meeting-join", t!("calendar-join"), move |s| {
+        platform::open_link(&to.link);
+        dismiss(s, &to)
+    });
+    Some(need.other("meeting-dismiss", close, move |s| dismiss(s, &a)))
 }
 
 pub fn settings(s: &Deck, id: u64, k: &Kit) -> El {
@@ -254,19 +206,96 @@ pub fn alert_scene(s: &mut Deck) {
         .put_readings(id, vec![("Team meeting".into(), start.to_string(), more)]);
 }
 
+/// Opens an appointment, or closes it again.
+fn open(id: u64, row: Option<Row>) -> impl Fn(&mut Deck) {
+    move |s| {
+        if let Some(e) = s.work.entries.lock().unwrap().get_mut(&id) {
+            e.open.clone_from(&row)
+        }
+    }
+}
+
+/// One appointment with all of its name, and the way into a meeting.
+fn one(s: &Deck, item: layout::Widget, row: &Row, time: &str, w: f32, h: f32) -> El {
+    const SIZES: [f32; 5] = [52., 44., 38., 33., 29.];
+    const LINE: f32 = 1.3;
+    let mut p = Pen::new(item, w, h, [370., 300.], 1.4);
+    let sheet = Sheet::new(s, item.id, false);
+    let (time, place) = time.split_once("  ·  ").unwrap_or((time, ""));
+    sheet.page(&mut p, time, place, "", open(item.id, None));
+    let link = row.2.split('|').nth(2).unwrap_or_default().to_owned();
+    // It opens on the computer, so who only watches cannot do it.
+    let joins = link.starts_with("https://") && sheet.acts();
+    let high = (p.h * 0.24).clamp(sheet::TOUCH / 0.85, sheet::WIDE);
+    let bottom = if joins { p.h - high - 14. } else { p.h };
+    let (inner, room) = (p.w - 16., bottom - 100.);
+    let at = |size: f32| (size, wrap_all(&row.0, size * p.u, inner * p.u));
+    let whole = |(size, lines): &(f32, Vec<String>)| lines.len() as f32 * size * LINE;
+    let mut sizes = SIZES.into_iter().map(at);
+    let found = sizes.find(|found| whole(found) <= room);
+    let found = found.unwrap_or_else(|| at(SIZES[SIZES.len() - 1]));
+    let all = whole(&found);
+    let (size, lines) = found;
+    let mut part = Pen::part(&p, p.w, room);
+    let lines = lines.iter().enumerate().map(|(i, line)| {
+        label(line, size * p.u, ink(1.)).absolute(8. * p.u, i as f32 * size * LINE * p.u)
+    });
+    let lines = lines.collect();
+    sheet.scroll(&mut part, [0., all], "event-name", lines);
+    p.add(part.done().absolute(0., 100. * p.u));
+    if joins {
+        let button = Button {
+            glyph: "out",
+            name: t!("calendar-join"),
+            fill: blue(),
+            key: "event-join",
+        };
+        let area = [0., p.h - high, p.w, high];
+        let press = move |_: &mut Deck| platform::open_link(&link);
+        sheet.button(&mut p, area, &button, press)
+    }
+    p.done()
+}
+
 /// `problem` says why there are no events, if something is wrong.
-pub fn draw(s: &Deck, rows: &[Row], problem: Option<&str>, w: f32, h: f32, preview: bool) -> El {
+pub fn draw(
+    s: &Deck,
+    item: layout::Widget,
+    e: &work::Entry,
+    problem: Option<&str>,
+    w: f32,
+    h: f32,
+    preview: bool,
+) -> El {
     let now = themes::clock();
     let stamp = now.timestamp();
+    let id = item.id;
+    // One that is over goes back to the list by itself.
+    if !preview
+        && let Some(row) = &e.open
+        && let Some((time, _)) = when(row, stamp)
+    {
+        return one(s, item, row, &time, w, h);
+    }
     let example;
-    let rows = if preview && rows.is_empty() {
+    let rows = if preview && e.readings.is_empty() {
         example = sample(stamp);
         &example
     } else {
-        rows
+        &e.readings
     };
     let u = (w / 350.).min(h / 232.).min(1.35);
     let inner = w - 30. * u;
+    // The space around a small widget takes up to a sixth of it, but a finger stays as large.
+    let finger = sheet::TOUCH * 1.22 * w / item.size()[0].max(1.);
+    let high = |least: f32| {
+        if preview {
+            least
+        } else {
+            least.max(finger / u)
+        }
+    };
+    let (each, note) = (high(ROW), high(42. + NOTE) - 42.);
     let head = row()
         .w(inner)
         .h(42. * u)
@@ -278,25 +307,48 @@ pub fn draw(s: &Deck, rows: &[Row], problem: Option<&str>, w: f32, h: f32, previ
             22. * u,
             ink(0.86),
         ));
-    let mut list = col().w(inner).gap(6. * u);
-    let fits = (((h - 58. * u) / (64. * u)).floor() as usize).max(1);
+    // Without this, a calendar that does not answer any more looks like one with nothing new.
+    let old = e.error.is_some() && e.got > 0 && !preview;
+    let mut top = 42.;
+    let mut head = col().w(inner).child(head);
+    if old {
+        top += note;
+        let text = t!("calendar-old", time = moment(e.got));
+        let text = if e.touched {
+            t!("feeds-state-updating")
+        } else {
+            &text
+        };
+        let line = row().h(note * u).center_y();
+        head = head.child(line.child(fitted(text, 18. * u, inner, orange())))
+    }
+    let mut list = col().w(inner).gap(GAP * u);
     let upcoming: Vec<_> = rows
         .iter()
-        .filter_map(|r| Some((&r.0, when(r, stamp)?)))
-        .take(fits)
+        .filter_map(|r| Some((r, when(r, stamp)?)))
         .collect();
+    let again = move |s: &mut Deck| {
+        if let Some(e) = s.work.entries.lock().unwrap().get_mut(&id) {
+            e.again(Local::now().timestamp())
+        }
+    };
     if upcoming.is_empty() {
         let text = problem.unwrap_or(t!("calendar-nothing"));
         for line in work::wrapped(text, (inner / (12. * u)) as usize, 3) {
             list = list.child(label(line, 21. * u, ink(0.84)))
         }
     }
-    for (title, (time, running)) in upcoming {
+    let room = h - (16. + top) * u;
+    let count = upcoming.len() as f32;
+    let more = count * (each + GAP) - GAP > room / u;
+    for (event, (time, running)) in upcoming {
+        let title = &event.0;
         let color = if running { tint(s) } else { ink(0.55) };
-        list = list.child(
+        let line = {
             row()
-                .size(inner, 58. * u)
+                .size(inner, each * u)
                 .center_y()
+                .radius(14. * u)
                 .gap(13. * u)
                 .child(el().size(5. * u, 46. * u).radius(2.5 * u).fill(color))
                 .child(
@@ -309,9 +361,36 @@ pub fn draw(s: &Deck, rows: &[Row], problem: Option<&str>, w: f32, h: f32, previ
                             inner - 20. * u,
                             if running { tint(s) } else { ink(0.8) },
                         )),
-                ),
-        )
+                )
+        };
+        list = list.child(if preview {
+            line
+        } else {
+            let face = line.label(title.clone());
+            let key = format!("event-{id}-{}-{title}", event.1);
+            gesture(face, u, open(id, Some(event.clone()))).key(key)
+        })
     }
+    let place = col().size(inner, room);
+    let place = if preview || !more {
+        place.clip_rounded(8. * u)
+    } else {
+        place
+            .scroll(rune::ScrollSpec::default())
+            .scroll_edge_fade(30. * u)
+    };
+    // What did not come is asked for again by touching the reason.
+    let first = !preview && !old && problem.is_some() && e.error.is_some();
+    let list = if first {
+        gesture(place.child(list), u, again).key(format!("events-again-{id}"))
+    } else {
+        place.child(list).key(format!("events-{id}"))
+    };
+    let head = if old {
+        gesture(head, u, again).key(format!("events-old-{id}"))
+    } else {
+        head
+    };
     col().size(w, h).center().child(
         col()
             .size(inner, h - 12. * u)

@@ -1,0 +1,22 @@
+[package]
+name = "margo-ui-race"
+description = "The widget for races: laps, tyres and fuel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
+testing = ["margo-ui-kit/testing"]
+
+[dependencies]
+margo-ui-kit.workspace = true
+rune.workspace = true
+rune-kit.workspace = true
+
+[dev-dependencies]
+margo-ui-kit = { workspace = true, features = ["testing"] }
+
+[lints]
+workspace = true

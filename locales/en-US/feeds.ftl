@@ -30,7 +30,10 @@ feeds-invalid-rss = Invalid RSS or Atom
 feeds-no-headlines = No headlines
 feeds-invalid-response = Invalid response
 feeds-no-data = No data for this source
-feeds-unavailable = Source unavailable
+feeds-no-answer = No answer. Check your internet
+feeds-not-found = Not found. Check the name
+feeds-too-often = Asked too often. Margo waits
+feeds-broken = The service has a problem
 
 ## Values
 
@@ -46,6 +49,15 @@ feeds-forks =
        *[other] { $count } forks
     }
 feeds-no-runs = No runs
+feeds-run-success = Passed
+feeds-run-failure = Failed
+feeds-run-cancelled = Cancelled
+feeds-run-skipped = Skipped
+feeds-run-timed-out = Took too long
+feeds-run-approval = Needs approval
+feeds-run-done = Done
+feeds-run-stale = Out of date
+feeds-run-going = Running
 feeds-no-releases = No releases
 feeds-no-pulls = No open PRs
 feeds-downloads-week = Downloads  ·  Last week

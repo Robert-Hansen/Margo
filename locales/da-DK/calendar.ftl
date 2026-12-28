@@ -13,6 +13,8 @@ calendar-join = Deltag
 calendar-announce = Påmind om møder
 calendar-announce-help = Et kort med en Deltag-knap på touchdisplayet.
 calendar-nothing = Ingen planer
+# Below the date, when the calendar did not answer. $time is such as 14:05.
+calendar-old = Ikke opdateret siden { $time }
 
 ## Choices of single widgets
 
@@ -26,3 +28,5 @@ calendar-week = Uge { $week }
 
 calendar-connect-help = Se, hvad der kommer nu.
 calendar-set-up = Sæt din kalender op under Forbindelser.
+calendar-previous-month = Forrige måned
+calendar-next-month = Næste måned

@@ -89,7 +89,7 @@ fn monitor_and_tile_selection() {
     assert_eq!(rt.state.panel, 2);
     reach(&mut rt, "nav3");
     tap(&mut rt, "pick5");
-    assert_eq!(rt.state.pick, Some(5));
+    assert_eq!((rt.state.page, rt.state.edit.selected), (1, 1));
     tap(&mut rt, "library");
     assert_eq!(rt.state.panel, WIDGETS);
     assert!(rt.find("type13").is_some());
@@ -117,6 +117,7 @@ fn every_page_of_preferences_opens_and_closes() {
         ("connections", CONNECTIONS),
         ("automation", PROFILES),
         ("backup", BACKUP),
+        ("others", GALLERY),
         ("log", LOG),
     ] {
         reach(&mut rt, &format!("prefs-{key}"));
@@ -317,6 +318,10 @@ fn swipe_over_timer_does_not_activate_it() {
             scale: 1.,
         },
     );
+    let runs = |s: &Deck| {
+        let all = s.sessions.0.lock().unwrap();
+        all.values().any(|v| v.until.is_some())
+    };
     rt.frame(0.);
     let (x, y) = rt.find("timer5").unwrap();
     for (dx, dy) in [(12., 140.), (45., 2.), (140., 180.)] {
@@ -325,14 +330,14 @@ fn swipe_over_timer_does_not_activate_it() {
         rt.pointer_up(x + dx, y + dy);
         rt.frame(0.016);
         assert_eq!(rt.state.page, 1);
-        assert!(rt.state.end.is_none());
+        assert!(!runs(&rt.state));
     }
     rt.pointer_down(x, y);
     rt.pointer_move(x - 720., y + 10.);
     rt.pointer_up(x - 720., y + 10.);
     rt.frame(0.016);
     assert_eq!(rt.state.page, 2);
-    assert!(rt.state.end.is_none());
+    assert!(!runs(&rt.state));
     for _ in 0..45 {
         rt.frame(0.016);
     }
@@ -345,7 +350,7 @@ fn swipe_over_timer_does_not_activate_it() {
         rt.frame(0.016);
     }
     tap(&mut rt, "timer5");
-    assert!(rt.state.end.is_some());
+    assert!(runs(&rt.state));
 }
 
 #[test]

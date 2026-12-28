@@ -1,7 +1,6 @@
 //! What the buttons of the widgets ask for.
 use super::*;
 use api::{is_id, is_mac};
-use margo_player_engine::t;
 
 impl Worker {
     pub(crate) fn act(&mut self, op: &str, m: &Value) {
@@ -14,13 +13,18 @@ impl Worker {
                 Why::Refused => t!("player-unifi-not-allowed"),
                 Why::Not => t!("player-unifi-refused"),
             };
-            self.say("note", json!(text));
-            // The app showed what it expected to happen.
-            self.say("undo", m["id"].clone());
+            self.refuse(m, text);
             if matches!(why, Why::Lost | Why::Changed) {
                 self.failed(why)
             }
         }
+    }
+
+    /// Says why an order was not carried out.
+    pub(crate) fn refuse(&self, m: &Value, why: &str) {
+        self.say("note", json!(why));
+        // The app showed what it expected to happen.
+        self.say("undo", m["id"].clone())
     }
 
     fn carry_out(&mut self, api: &Api, op: &str, m: &Value) -> Result<(), Why> {

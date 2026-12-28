@@ -470,8 +470,33 @@ fn messages_are_added_and_removed_in_the_settings() {
     testing::tap(&mut rt, "twitch-message-add");
     testing::tap(&mut rt, "twitch-forget-GG");
     let kept = Kept::read(&rt.state.work.config(id).unwrap().0);
+    assert_eq!(kept.goes_on, None);
+    testing::tap(&mut rt, "twitch-away/segment1");
+    let kept = Kept::read(&rt.state.work.config(id).unwrap().0);
     assert_eq!(kept.channel, "nova");
+    assert_eq!(kept.goes_on, Some(true));
     assert_eq!(kept.messages.last().unwrap(), "Drink some water!");
     assert!(!kept.messages.contains(&"GG".into()));
     assert!(rt.state.question.message.text.is_empty());
+}
+
+#[test]
+fn what_was_written_stays_until_it_can_be_sent() {
+    let mut s = alone(kinds::TWITCH_CHAT, 12, 12, Twitch::sample());
+    {
+        let mut hub = s.links.lock().unwrap();
+        hub.twitch.state = "lost".into();
+        hub.twitch.typing = Some(Typing {
+            text: "Hello".into(),
+            ..Default::default()
+        });
+    }
+    write::press(&mut s, keyboard::Key::Done);
+    let sent = |s: &Deck| s.links.lock().unwrap().orders.len();
+    assert_eq!(sent(&s), 0);
+    assert!(s.links.lock().unwrap().twitch.typing.is_some());
+    s.links.lock().unwrap().twitch.state = "ready".into();
+    write::press(&mut s, keyboard::Key::Done);
+    assert_eq!(sent(&s), 1);
+    assert!(s.links.lock().unwrap().twitch.typing.is_none());
 }

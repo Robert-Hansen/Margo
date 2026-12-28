@@ -143,11 +143,11 @@ pub enum Line {
 }
 
 /// What the list needs besides the rules.
-#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Order {
     /// The place of each event. The rules fill the others.
-    pub events: [usize; 2],
+    pub events: Vec<usize>,
     /// The profile while no rule fits.
     pub rest: usize,
 }
@@ -156,7 +156,7 @@ impl Default for Order {
     fn default() -> Self {
         // Calls stand above games, as they often happen during one.
         Self {
-            events: [1, 0],
+            events: vec![1, 0],
             rest: 0,
         }
     }
@@ -263,6 +263,29 @@ impl Book {
                 Line::Rule(i) => self.rules.push(old[i].clone()),
             }
         }
+    }
+
+    /// Has a place for so many events, at the end for new ones.
+    pub fn fit(&mut self, events: usize) {
+        self.order.events.truncate(events);
+        let mut lines = self.lines();
+        for i in self.order.events.len()..events {
+            lines.push(Line::Event(i));
+            self.order.events.push(0)
+        }
+        self.arrange(&lines)
+    }
+
+    /// Takes one event out. The ones behind it move up by one number.
+    pub fn drop_event(&mut self, event: usize) {
+        let lines = self.lines().into_iter().filter_map(|line| match line {
+            Line::Event(i) if i == event => None,
+            Line::Event(i) => Some(Line::Event(i - usize::from(i > event))),
+            rule @ Line::Rule(_) => Some(rule),
+        });
+        let lines: Vec<_> = lines.collect();
+        self.order.events.remove(event);
+        self.arrange(&lines)
     }
 
     /// Keeps the rules that `wanted` accepts.

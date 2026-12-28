@@ -17,6 +17,10 @@ pub struct Strip {
     pub clock: bool,
     /// Takes the place of the clock.
     pub saver: Option<Saver>,
+    /// On which side the card for what needs somebody is.
+    pub left: bool,
+    /// Coding agents may ask there while their widget is not in view.
+    pub agents: bool,
     #[serde(skip)]
     pub dim: bool,
     /// A scene wants the display dark.
@@ -33,6 +37,8 @@ impl Default for Strip {
             minutes: 10,
             clock: true,
             saver: None,
+            left: false,
+            agents: true,
             dim: false,
             forced: false,
             trying: None,
@@ -68,6 +74,8 @@ pub struct Quick {
     pub open: bool,
     /// How far it is from its place.
     pub place: rune::Live<[f32; 2]>,
+    /// How far the screens are scrolled.
+    pub offset: f32,
     /// The name of the profile in use. Only the controller knows the list.
     pub profile: String,
 }
@@ -77,6 +85,7 @@ impl Default for Quick {
         Self {
             open: false,
             place: rune::Live::new([0., 0.]),
+            offset: 0.,
             profile: String::new(),
         }
     }

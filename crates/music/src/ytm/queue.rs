@@ -32,6 +32,10 @@ impl State {
             self.rating_note = None;
         }
         self.bands = [0.; 24];
+        if i < self.queue.len() && self.absent() {
+            self.start_again();
+            self.send(json!({"op":"volume","value":self.level()}))
+        }
         let Some(t) = self.queue.get(i) else { return };
         let reuse = self.index == i && self.playback == Playback::Ready;
         self.turn = if i < self.index { -1. } else { 1. };
@@ -184,8 +188,10 @@ impl State {
 
     pub fn toggle(&mut self) {
         match self.playback {
-            Playback::Playing => {
+            // A song that still loads is quiet when it comes.
+            Playback::Playing | Playback::Loading => {
                 self.playback = Playback::Paused;
+                self.playback_error.clear();
                 self.send(json!({"op":"pause"}))
             }
             Playback::Paused => {
@@ -193,7 +199,6 @@ impl State {
                 self.send(json!({"op":"resume"}))
             }
             Playback::Ready | Playback::Failed => self.play_at(self.index, self.ms),
-            Playback::Loading => {}
             Playback::Idle => self.play(self.index),
         }
     }

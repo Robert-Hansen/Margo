@@ -25,6 +25,10 @@ const LAST: usize = 12;
 const RESTART: i64 = 5 * 60;
 /// How long a port is without power.
 const CYCLE: i64 = 12;
+/// How long the picture of a camera counts as now. A new one comes every few seconds.
+const FRESH: Duration = Duration::from_secs(30);
+/// How long to wait for a new code.
+const MAKING: Duration = Duration::from_secs(20);
 
 /// Seconds since 1970, as all times here are.
 pub fn now() -> i64 {
@@ -235,6 +239,8 @@ pub enum Open {
     Ring(String),
     Camera(String),
     Person(String),
+    /// The people from this one on, where not all of them fit.
+    Rest(usize),
     Sensor(String),
 }
 
@@ -248,7 +254,7 @@ pub struct Form {
 
 #[derive(Clone, Default)]
 pub struct Unifi {
-    /// ready, address, refused, changed, old, lost or stopped. Empty while connecting.
+    /// ready, address, refused, changed, old, lost, stopped or locked. Empty while connecting.
     pub state: String,
     pub console: Console,
     /// These are None until they were read.
@@ -260,9 +266,13 @@ pub struct Unifi {
     pub one: One,
     pub wifi: Option<Wifi>,
     pub code: Option<Code>,
+    /// Since when a new code is on its way.
+    pub making: Option<Instant>,
     pub cameras: Option<Vec<Camera>>,
     /// The newest pictures, by the id of a camera or a ring.
     pub stills: HashMap<String, rune::Pixels>,
+    /// When the picture of each camera came.
+    pub taken: HashMap<String, Instant>,
     pub sensors: Vec<Sensor>,
     /// Whether the sensors were read.
     pub sensed: bool,
@@ -339,6 +349,7 @@ impl Unifi {
     pub fn rest(&mut self) {
         *self = Self {
             stills: std::mem::take(&mut self.stills),
+            taken: std::mem::take(&mut self.taken),
             rings: std::mem::take(&mut self.rings),
             traffic: self.traffic.rest(),
             filters: std::mem::take(&mut self.filters),
@@ -383,7 +394,10 @@ impl Unifi {
                 "wifi" => read(v, &mut self.wifi),
                 "none" => read(v, &mut self.none),
                 "blind" => read(v, &mut self.blind),
-                "code" => read(v, &mut self.code),
+                "code" => {
+                    read(v, &mut self.code);
+                    self.making = None
+                }
                 "cameras" => read(v, &mut self.cameras),
                 "sensors" => {
                     read(v, &mut self.sensors);
@@ -402,10 +416,16 @@ impl Unifi {
                 }
                 "still" | "face" => {
                     if let Some((id, art)) = picture(v) {
+                        if part == "still" {
+                            self.taken.insert(id.clone(), Instant::now());
+                        }
                         self.stills.insert(id, art);
                     }
                 }
-                "note" => self.say(v.as_str().unwrap_or_default()),
+                "note" => {
+                    self.say(v.as_str().unwrap_or_default());
+                    self.making = None
+                }
                 "undo" => self.undo(v.as_str().unwrap_or_default()),
                 _ => {}
             }
@@ -429,6 +449,13 @@ impl Unifi {
         self.rings.iter().find(new)
     }
 
+    /// Whether the picture of a camera is from before, so that nobody takes it for now.
+    pub fn is_old(&self, id: &str) -> bool {
+        let late = |at: &Instant| at.elapsed() > FRESH;
+        self.camera(id).is_some()
+            && (!self.ready() || self.blind.contains(id) || self.taken.get(id).is_some_and(late))
+    }
+
     pub fn say(&mut self, note: &str) {
         self.note = Some((Instant::now(), note.into()))
     }
@@ -439,6 +466,10 @@ impl Unifi {
         let old = |n: &(Instant, String)| n.0.elapsed() > Duration::from_secs(5);
         if self.note.as_ref().is_some_and(old) {
             self.note = None;
+            news = true
+        }
+        if self.making.is_some_and(|at| at.elapsed() > MAKING) {
+            self.making = None;
             news = true
         }
         let before = self.restarts.len() + self.cycles.len();
@@ -504,6 +535,10 @@ impl Unifi {
 
     /// The console did not do what the person asked for.
     fn undo(&mut self, id: &str) {
+        // Not every order is about a device.
+        if id.is_empty() {
+            return;
+        }
         self.restarts.remove(id);
         self.cycles.retain(|key, _| !key.starts_with(id));
         self.switch(id);
@@ -658,6 +693,27 @@ mod tests {
         t.receive(&json!({"undo":"l"}));
         t.receive(&json!({"undo":"g"}));
         assert!(!t.camera("c").unwrap().lit && !t.restarts("g") && !t.cycles("g", 5));
+    }
+
+    #[test]
+    fn an_order_about_nothing_undoes_nothing() {
+        let mut t = Unifi::sample();
+        t.cycle("g", 5);
+        t.receive(&json!({"undo":null}));
+        assert!(t.cycles("g", 5));
+    }
+
+    #[test]
+    fn a_picture_from_before_is_old() {
+        let mut t = Unifi::sample();
+        assert!(!t.is_old("garden") && !t.is_old("ring-1"));
+        t.blind.insert("garden".into());
+        assert!(t.is_old("garden"));
+        t.taken.insert("garage".into(), Instant::now());
+        assert!(!t.is_old("garage"));
+        t.state = "lost".into();
+        // A ring is a moment of its own, so its picture stays right.
+        assert!(t.is_old("garage") && !t.is_old("ring-1"));
     }
 
     #[test]

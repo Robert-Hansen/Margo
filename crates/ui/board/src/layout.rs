@@ -6,6 +6,7 @@ mod menu;
 mod pick;
 mod samples;
 mod shelf;
+mod stack;
 mod style;
 pub mod touch;
 
@@ -20,6 +21,7 @@ pub use margo_ui_now_playing::layout::*;
 pub use menu::*;
 pub use samples::*;
 pub use shelf::*;
+pub use stack::{share, stack_settings};
 pub use style::*;
 
 use super::*;

@@ -53,7 +53,8 @@ pub fn copy_screen(s: &mut Deck, p: usize) {
     s.swipe = Swipe::new(s.layouts.len());
     s.panel = p + 3;
     select_page(s, p + 1);
-    save(s)
+    save(s);
+    scenes::follow_screens(s, |page| Some(page + usize::from(page > p)))
 }
 
 #[cfg(test)]

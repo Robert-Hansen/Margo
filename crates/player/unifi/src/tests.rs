@@ -155,7 +155,7 @@ fn asked(all: &Receiver<Asked>, what: &str) -> Asked {
 }
 
 const NOTHING: Store = Store {
-    load: || None,
+    load: || Ok(None),
     save: |_| {},
     clear: || {},
 };
@@ -275,6 +275,35 @@ fn a_console_that_is_away_is_tried_again() {
     let (door, told) = work(WAYS);
     door.send(json!({"op":"connect","try":1,"host":web,"key":"good","wants":{}}));
     assert_eq!(hear(&told, "state"), "lost");
+    // A button says that nothing happens, and shows what is.
+    door.send(json!({"op":"restart","id":"ap"}));
+    assert!(!hear(&told, "note").as_str().unwrap().is_empty());
+    assert_eq!(hear(&told, "undo"), "ap");
+}
+
+#[test]
+fn a_console_that_was_given_up_is_still_looked_for() {
+    let (web, _all) = serve(|_| (503, Value::Null));
+    let (tx, _rx) = channel();
+    let mut worker = Worker::new(tx, WAYS, Box::new(|_| {}));
+    worker.order(&json!({"op":"connect","host":web,"key":"good","wants":{}}));
+    worker.tries = Tries::new(&[]);
+    worker.work();
+    assert!(worker.api.is_some() && worker.due.contains_key("enter"));
+    // A refused key is not tried again.
+    worker.failed(Why::Refused);
+    assert!(worker.api.is_none() && worker.due.is_empty());
+}
+
+#[test]
+fn a_store_that_does_not_open_is_no_refused_key() {
+    let store = Store {
+        load: || Err(()),
+        ..NOTHING
+    };
+    let (door, told) = work(Ways { store, ..WAYS });
+    door.send(json!({"op":"open","wants":{}}));
+    assert_eq!(hear(&told, "state"), "locked");
 }
 
 #[test]
@@ -489,7 +518,7 @@ static KEPT: Mutex<Option<String>> = Mutex::new(None);
 #[test]
 fn a_key_is_kept_only_when_the_app_says_so() {
     let store = Store {
-        load: || KEPT.lock().unwrap().clone(),
+        load: || Ok(KEPT.lock().unwrap().clone()),
         save: |text| *KEPT.lock().unwrap() = Some(text.into()),
         clear: || *KEPT.lock().unwrap() = None,
     };

@@ -12,6 +12,8 @@ use ytm::{Engine, LAUNCHES};
 
 pub const OBS: usize = kinds::OBS;
 pub const LIGHTS: usize = kinds::LIGHTS;
+/// How long a chat goes on while nobody sees it. Twitch does not tell later what was written.
+pub const AWAY: Duration = Duration::from_mins(5);
 pub const FILE: &str = "links.json";
 /// Where OBS listens when it runs on this computer.
 pub const HERE: &str = "127.0.0.1:4455";
@@ -51,6 +53,8 @@ pub struct Lamp {
     pub on: bool,
     /// Brightness from 1 to 100, unless it only switches.
     pub level: Option<f32>,
+    /// Something in a socket, which may not be a light at all.
+    pub plug: bool,
 }
 
 #[derive(Clone, Default, PartialEq, Debug, serde::Deserialize)]
@@ -66,6 +70,9 @@ pub struct Lamps {
     /// Where Home Assistant or the bridge is.
     pub address: String,
     pub rows: Vec<Lamp>,
+    /// Nobody answers now, and `rows` are from before.
+    #[serde(skip)]
+    pub away: bool,
 }
 
 #[derive(Default)]
@@ -94,9 +101,18 @@ pub struct Hub {
     pub orders: Vec<Value>,
     pub studio: Studio,
     pub lamps: Lamps,
+    pub house: house::House,
+    /// Whether somebody sees the rest of the house, and what the helper was told about it.
+    pub in_house: bool,
+    pub housed: bool,
+    /// Whether somebody sees OBS and the lights, and what the helper was told about it.
+    pub in_view: [bool; 2],
+    pub viewed: [bool; 2],
     pub twitch: twitch::Twitch,
     /// What the screens need of Twitch. None while it should not connect.
     pub streams: Option<twitch::Wants>,
+    /// When each chat was last in view.
+    pub seen: std::collections::HashMap<String, Instant>,
     pub unifi: unifi::Unifi,
     /// The same for the UniFi console.
     pub home: Option<unifi::Wants>,
@@ -220,6 +236,16 @@ impl Hub {
             self.send(json!({"to":"lights","op":op}));
         }
         self.open = need;
+        if self.in_house != self.housed {
+            self.housed = self.in_house;
+            self.send(json!({"to":"lights","op":"house","on":self.housed}));
+        }
+        for (at, to) in ["obs", "lights"].into_iter().enumerate() {
+            if self.in_view[at] != self.viewed[at] {
+                self.viewed[at] = self.in_view[at];
+                self.send(json!({"to":to,"op":"seen","on":self.viewed[at]}));
+            }
+        }
         self.tell_twitch();
         self.tell_unifi()
     }
@@ -249,6 +275,8 @@ impl Hub {
         self.started = Some(Instant::now());
         self.engine = Engine::launch("connections", ["--links"]).ok();
         self.open = [false; 2];
+        self.housed = false;
+        self.viewed = [true; 2];
         self.twitch.wants = None;
         self.unifi.wants = None
     }
@@ -375,6 +403,7 @@ impl Hub {
             self.sure = None;
             news = true
         }
+        news |= self.house.tick();
         news |= self.twitch.tick();
         news |= self.unifi.tick();
         for mac in self.unifi.due() {
@@ -417,12 +446,15 @@ impl Hub {
                 self.met[1] = false
             }
             self.log(LIGHTS, &new.state);
+            if new.hue == Some(true) || new.state == "setup" {
+                self.house.forget()
+            }
             if self.attempt.is_none() && (new.hue.is_some() || new.state == "setup") {
                 self.used.met_lights(new.hue);
             }
             // Lights stay on screen while the connection is lost for a moment.
             if new.state == "lost" && !self.lamps.rows.is_empty() {
-                self.say(&new.note)
+                self.lamps.away = true
             } else {
                 self.lamps = new
             }
@@ -438,6 +470,12 @@ impl Hub {
             if let Some(state) = new["state"].as_str() {
                 self.log(kinds::UNIFI_INTERNET, state)
             }
+        }
+        if let Some(new) = v.get("house") {
+            self.house.receive(new)
+        }
+        if let Some(id) = v["house_failed"].as_str() {
+            self.house.refuse(id)
         }
         self.follow(v);
         for key in ["obs_note", "lights_note"] {
@@ -478,6 +516,7 @@ impl Hub {
             }
         } else {
             match self.lamps.state.as_str() {
+                "ready" if kind == kinds::HOUSE => (t!("common-connected"), ""),
                 "ready" => {
                     let count = t!("lights-count", count = self.lamps.rows.len());
                     return (t!("common-connected").into(), count);
@@ -518,6 +557,14 @@ impl Hub {
         }
     }
 
+    /// Tells the helper what the house should do.
+    pub fn to_house(&mut self, order: Option<Value>) {
+        if let Some(mut order) = order {
+            order["to"] = json!("lights");
+            self.send(order)
+        }
+    }
+
     pub fn scenes(&self) -> Vec<String> {
         self.studio.scenes.clone()
     }
@@ -526,9 +573,9 @@ impl Hub {
         self.lamps.state == "ready"
     }
 
-    /// How many lights are on now.
+    /// Whether a light is on now.
     pub fn lit(&self) -> bool {
-        self.lamps.rows.iter().any(|l| l.on)
+        self.lamps.rows.iter().any(|l| l.on && !l.plug)
     }
 
     pub fn all(&mut self, on: bool, level: Option<f32>) -> Result<(), &'static str> {
@@ -538,7 +585,8 @@ impl Hub {
         if !self.lights_ready() {
             return Err(t!("lights-not-connected"));
         }
-        for lamp in &mut self.lamps.rows {
+        // The order for all of them leaves out what is in a socket.
+        for lamp in self.lamps.rows.iter_mut().filter(|l| !l.plug) {
             lamp.on = on;
             if let (Some(old), Some(new)) = (&mut lamp.level, level) {
                 *old = new
@@ -582,6 +630,7 @@ impl Hub {
             room,
             on,
             level,
+            plug: level.is_none(),
         };
         Self {
             studio: Studio {
@@ -611,7 +660,9 @@ impl Hub {
                     lamp("Ceiling", false, false, Some(100.)),
                     lamp("Fan", false, true, None),
                 ],
+                away: false,
             },
+            house: house::House::sample(),
             twitch: twitch::Twitch::sample(),
             unifi: unifi::Unifi::sample(),
             ..Default::default()
@@ -633,6 +684,27 @@ pub mod tests {
         assert_eq!(hub.state(OBS).0, "Not set up");
         hub.host = HERE.into();
         assert_eq!(hub.set_up([true; 2]), [true; 2]);
+    }
+
+    #[test]
+    fn a_plug_is_no_light() {
+        let mut hub = Hub::sample();
+        hub.all(false, None).unwrap();
+        // The fan still runs.
+        assert!(!hub.lit() && hub.lamps.rows.iter().any(|l| l.plug && l.on));
+        hub.all(true, None).unwrap();
+        assert!(hub.lit());
+    }
+
+    #[test]
+    fn lights_from_before_say_so() {
+        let _turn = LOG.lock();
+        let mut hub = Hub::sample();
+        let rows = hub.lamps.rows.len();
+        hub.receive(&json!({"lights":{"state":"lost","hue":true}}));
+        assert_eq!((hub.lamps.away, hub.lamps.rows.len()), (true, rows));
+        hub.receive(&json!({"lights":{"state":"ready","hue":true}}));
+        assert!(!hub.lamps.away);
     }
 
     #[test]

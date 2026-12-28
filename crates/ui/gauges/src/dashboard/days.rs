@@ -1,5 +1,6 @@
 //! Time, month, daylight and weather.
 use super::*;
+use crate::weather as kit;
 
 pub fn clock(s: &Deck, u: f32) -> El {
     let now = themes::clock();
@@ -30,58 +31,11 @@ pub fn clock(s: &Deck, u: f32) -> El {
         ))
 }
 
-pub fn month(s: &Deck, u: f32) -> El {
-    use chrono::Datelike;
-
-    let today = Local::now().date_naive();
-    let first = today.with_day(1).unwrap();
-    let start = first - chrono::Duration::days(first.weekday().num_days_from_monday() as i64);
-    let red = tint(s);
-    let mut grid = col().gap(2. * u).child(typeface(
-        today.written("%B").to_uppercase(),
-        19. * u,
-        700.,
-        red,
-    ));
-    let mut names = row();
-    for name in t!("dates-letters").split(' ') {
-        names = names.child(el().size(40. * u, 24. * u).center().child(typeface(
-            name,
-            16. * u,
-            600.,
-            ink(0.69),
-        )))
-    }
-    grid = grid.child(names);
-    for week in 0..6 {
-        let mut line = row();
-        for j in 0..7 {
-            let date = start + chrono::Duration::days(week * 7 + j);
-            let mut cell = el().size(40. * u, 30. * u).center();
-            if date.month() == today.month() {
-                let mut dot = el().size(30. * u, 30. * u).radius(15. * u).center();
-                if date == today {
-                    dot = dot.fill(red)
-                }
-                cell = cell.child(dot.child(typeface(
-                    date.day().to_string(),
-                    18. * u,
-                    610.,
-                    if date == today { ink(0.15) } else { ink(0.99) },
-                )))
-            }
-            line = line.child(cell)
-        }
-        grid = grid.child(line)
-    }
-    grid
-}
-
 pub fn daylight(s: &Deck, u: f32, mode: u8) -> El {
     use chrono::Timelike;
 
     let Some(v) = &s.data.weather else {
-        return label(t!("weather-no-daylight"), 21. * u, ink(0.78));
+        return kit::missing(s, false, 21. * u, 284. * u, u);
     };
     let minutes = |time: &str| {
         chrono::NaiveTime::parse_from_str(time, "%H:%M")
@@ -89,7 +43,7 @@ pub fn daylight(s: &Deck, u: f32, mode: u8) -> El {
     };
     let rise = minutes(&v.rise);
     let set = minutes(&v.set);
-    let now = themes::clock().num_seconds_from_midnight() as f32 / 60.;
+    let now = v.clock(themes::clock()).num_seconds_from_midnight() as f32 / 60.;
     let point = |m: f32| {
         let phase = if m < rise {
             (m - rise) / (1440. - set + rise)
@@ -148,11 +102,23 @@ pub fn daylight(s: &Deck, u: f32, mode: u8) -> El {
         .child(typeface(other, 21. * u, 520., ink(0.86)))
 }
 
+/// The picture for a code of the weather.
+fn picture(code: i32, night: bool) -> &'static str {
+    match code {
+        0 if night => "moon",
+        0 => "sun",
+        // There is no picture for snow, and rain would be wrong.
+        1..=48 | 71..=77 | 85 | 86 => "cloud",
+        _ => "rain",
+    }
+}
+
 pub fn weather(s: &Deck, u: f32, hourly: bool) -> El {
     let c = tint(s);
     let Some(v) = &s.data.weather else {
-        return label(t!("weather-choose-city"), 27. * u, ink(0.75));
+        return kit::missing(s, false, 27. * u, 600. * u, u);
     };
+    let now = v.clock(themes::clock()).format("%H:%M").to_string();
     let condition = match v.code {
         0 => t!("weather-clear"),
         1 | 2 => t!("weather-partly-cloudy"),
@@ -163,6 +129,9 @@ pub fn weather(s: &Deck, u: f32, hourly: bool) -> El {
         95.. => t!("weather-thunder"),
         _ => t!("weather-rain"),
     };
+    // The picture still tells how it was.
+    let old = kit::from(s, false);
+    let condition = old.as_deref().unwrap_or(condition);
     let temp = |n: i32| {
         if s.options.fahrenheit {
             (n as f32 * 1.8 + 32.).round() as i32
@@ -182,11 +151,7 @@ pub fn weather(s: &Deck, u: f32, hourly: bool) -> El {
                     .gap(10. * u)
                     .child(typeface(time, 22. * u, 540., dim))
                     .child(icons::symbol(
-                        match code {
-                            0 => "sun",
-                            1..=48 => "cloud",
-                            _ => "rain",
-                        },
+                        picture(*code, v.night(time)),
                         36. * u,
                         ink(0.98),
                     ))
@@ -214,15 +179,7 @@ pub fn weather(s: &Deck, u: f32, hourly: bool) -> El {
                         col()
                             .center()
                             .gap(5. * u)
-                            .child(icons::symbol(
-                                match v.code {
-                                    0 => "sun",
-                                    1..=48 => "cloud",
-                                    _ => "rain",
-                                },
-                                41. * u,
-                                c,
-                            ))
+                            .child(icons::symbol(picture(v.code, v.night(&now)), 41. * u, c))
                             .child(typeface(condition, 24. * u, 600., ink(1.)))
                             .child(typeface(
                                 t!("weather-high-low", high = temp(v.high), low = temp(v.low)),
@@ -249,11 +206,7 @@ pub fn weather(s: &Deck, u: f32, hourly: bool) -> El {
                         .child(typeface(condition, 29. * u, 460., dim)),
                 )
                 .child(crate::icons::symbol(
-                    match v.code {
-                        0 => "sun",
-                        1..=48 => "cloud",
-                        _ => "rain",
-                    },
+                    picture(v.code, v.night(&now)),
                     76. * u,
                     c,
                 ))

@@ -35,7 +35,9 @@ Keep a backup of everything to yourself. It contains file paths, notes, and priv
 
 ## Share a screen
 
-Right-click a screen and choose **Export screen**, or choose several under **Preferences › Backup › Only some screens**. File paths, history, calendar links and shortcuts are left out.
+Right-click a screen and choose **Export screen**, or choose several under **Preferences › Backup › Only some screens**. File paths, history, calendar links and shortcuts are left out. The names of your profile, your screen and your buttons are in the file.
+
+[Screens from others](getting-started.md#start-from-a-screen-that-somebody-else-made) are such files. Margo throws away what does not belong in one, such as addresses, before it shows a screen.
 
 ## What goes online
 
@@ -44,15 +46,20 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 | Feature | Talks to |
 | --- | --- |
 | Weather, air, place search | Open-Meteo |
+| Rain ahead | Open-Meteo, and MET Norway in the Nordics |
+| Power price | One of Energinet, Hva koster strømmen, Elpriset just nu, Octopus Energy and Energy-Charts, depending on the country. Open-Meteo for the time zone of your place, and Frankfurter where the currency is not the euro. No price service once you type your own prices |
+| Is it me or them? | Your router, your provider, and Cloudflare at 1.1.1.1 or the server you typed. They get a `ping` every two seconds, only while the widget is in view |
 | YouTube Music | YouTube, Google sign-in |
 | Lyrics | LRCLIB, YouTube Music |
 | Stock, Crypto, Exchange rate | Yahoo Finance, Coinbase, Frankfurter |
 | Developer widgets | GitHub, npm |
 | RSS, Calendar events | The links you enter |
+| Your own widget | The address you enter, only while the widget is in view |
 | Hue, Home Assistant, OBS | Devices in your network, once you added them. Hue asks Philips once where the bridge is |
 | Discord | The Discord app on your computer, and Discord for pictures, once you added it |
 | Twitch | Twitch, once you added it |
 | UniFi | The console in your network, once you added it. When nothing comes in from the internet, Margo checks whether `www.ui.com` can be reached |
+| Screens from others | GitHub, when you open that page |
 | Updates, once a day | GitHub. Turn it off in **Preferences › Updates** |
 
 ## What stays on your computer
@@ -61,6 +68,13 @@ Margo has no account, no tracking and no server of its own. It talks only to wha
 - Game sessions, in `game-history.json`.
 - The services you added under **Connections**, with their addresses, in `links.json`. Passwords and tokens are in the password store of your system. **Remove** erases both.
 - For the UniFi widgets, in the same file: the addresses of devices you know, the names you gave to people and ports, who is home and since when, which devices are blocked for a while, and what Margo should tell you.
+- What coding agents do and ask. It stays in memory and is never kept or sent anywhere. They reach Margo through the file `.margo/agents.sock` in your home folder, which other people on this computer cannot open.
+- Messages of other programs, once you turned that widget on. Margo reads them from the notifications of Windows, only while the widget is in view. They stay in memory, are never written to a file or the log, and are never sent anywhere. Margo forgets them when you turn the widget off or remove it, and when it closes. Pictures of the editor show made-up ones.
+- How long each program was in front and when, once you turned on the widget **Your day**, in `day.json`: its name and the times, and never titles of windows, addresses or names of files. Margo erases days that are older than you chose, 7 days at first, also while the widget is off. **Erase all times** in its settings erases every day at once. The times are never in the log, a backup, an exported screen or the automatic copies, and are never sent anywhere. Pictures of the editor show made-up ones.
+- What you chose for the power price, and the reminders you set there, in `power.json`.
+- The server you typed for “Is it me or them?”, in `lag.json`. What was measured stays in memory.
+- What you made with “Your own widget”, with its address, beside your screens. Its keys are in the password store of your system. What came back stays in memory.
+- What you chose for races, in `race.json`. The race itself stays in memory. While the racing widget is in view, Margo listens to one port. Only programs on this computer can reach it, unless you say that the game runs on something else.
 - Your Google sign-in, in `music-login` and the password store of your system. **Sign out** erases it.
 
 Never share `music-login`.
@@ -75,4 +89,4 @@ submit the issue yourself.
 Before an update, and before you replace everything, Margo copies settings into
 `backups/`. It keeps the newest two of these copies and a copy from before switching to Nightly.
 **Preferences › Backup › Automatic copies** restores them.
-They hold neither your Google sign-in nor the history of music and games, nor the log.
+They hold neither your Google sign-in nor the history of music, games and programs, nor the log.

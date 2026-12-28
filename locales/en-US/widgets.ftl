@@ -116,6 +116,15 @@ widgets-unifi-cameras-about = Your UniFi cameras. Touch one to see it large.
 widgets-unifi-home-about = Who is home, by their phones on your WiFi.
 widgets-unifi-rooms-about = Open doors, temperatures and water, from your UniFi sensors.
 widgets-unifi-devices-about = Everything on your network: where it is and how fast. Block a device or disconnect it.
+widgets-rain-about = When rain begins or ends, and a reminder before it.
+widgets-agents-about = See what Claude Code and Codex are doing, and allow or deny what they ask for.
+widgets-power-about = What power costs now, and the cheapest time to start the dishwasher, washing machine or car. Works by itself in 30 countries of Europe, and elsewhere with your own prices.
+widgets-house-about = Heating, locks, blinds, lights and scenes from Home Assistant, by room.
+widgets-messages-about = Read what other programs tell you, such as a chat or your mail.
+widgets-lag-about = Why a game or a call stutters: your WiFi, your provider or the server at the other end.
+widgets-race-about = Your lap against your best one, gear, speed, tyres and fuel, from F1 25.
+widgets-day-about = How long each program was in front today, and when.
+widgets-own-about = One value from any web address, as a number, a graph, a ring or a text.
 
 ## Names
 
@@ -209,6 +218,15 @@ widgets-unifi-cameras = Cameras
 widgets-unifi-home = Who is home
 widgets-unifi-rooms = Doors and rooms
 widgets-unifi-devices = Devices
+widgets-rain = Rain ahead
+widgets-agents = Coding agents
+widgets-power = Power price
+widgets-house = Whole home
+widgets-messages = Messages
+widgets-lag = Is it me or them?
+widgets-race = Racing
+widgets-day = Your day
+widgets-own = Your own widget
 
 ## What each widget asks for
 

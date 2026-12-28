@@ -84,6 +84,8 @@ sensors-own-name = Brug sensorens eget navn
 ## Load, drives and network
 
 sensors-no-drive = Drevet er ikke tilgængeligt
+sensors-drive-gone = { $drive } er ikke tilsluttet
+sensors-no-graphics = Ingen grafiksensor
 sensors-free-on = { $drive } · { $free } ledig
 sensors-used-on = { $drive }   ·   { $percent } % brugt
 sensors-free-of = Ledig af { $total }

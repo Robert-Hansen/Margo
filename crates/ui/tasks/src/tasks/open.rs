@@ -7,7 +7,9 @@ impl View<'_> {
         let mut apps: Vec<&App> = self.look.apps.iter().collect();
         apps.sort_by_key(|a| (a.state == State::Background, a.name.to_lowercase()));
         let text = t!("tasks-apps-open", count = apps.len());
-        p.fit([18., 8., w, 40.], &text, 25., ink(1.));
+        let note = choice(self.id).note.filter(|n| n.0.elapsed() < NOTE);
+        let (text, color) = note.map_or((text, ink(1.)), |(_, note)| (note, amber()));
+        p.fit([18., 8., w, 40.], &text, 25., color);
         let room = p.h - 62.;
         // The largest cells with which all apps fit.
         let need = |size: f32| {
@@ -82,11 +84,13 @@ impl View<'_> {
                 .moved(p, face, &app.key, [x, y, wide - 4., line - 4.])
                 .label(Self::words(app));
             let name = format!("tasks-icon-{}-{}", app.key, self.id);
-            let app = (*app).clone();
+            let (id, app) = (self.id, (*app).clone());
             p.add(
                 if reader::fronts(&app) && app.state != State::Background && !self.s.access.viewer {
                     self.tap(face, p, name, move |_| {
-                        reader::front(&app);
+                        if !reader::front(&app) {
+                            refuse(id)
+                        }
                     })
                 } else {
                     face.key(name)

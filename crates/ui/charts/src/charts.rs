@@ -257,12 +257,32 @@ pub fn ranked(s: &Deck, mode: usize) -> Vec<(&str, f64)> {
     rows
 }
 
+/// A name that can always be read: smaller where it is too wide, and then on two lines.
+pub fn whole(name: &str, size: f32, room: f32, draw: impl Fn(String, f32) -> El) -> El {
+    const LEAST: f32 = 0.78;
+    let wide = pen::width(name, size);
+    if wide * LEAST <= room {
+        return draw(name.into(), size * (room / wide.max(1.)).min(1.));
+    }
+    let mut small = size * LEAST;
+    let mut lines = pen::wrap_all(name, small, room);
+    while lines.len() > 2 && small > size * 0.5 {
+        small *= 0.92;
+        lines = pen::wrap_all(name, small, room)
+    }
+    let lines = lines.into_iter().map(|line| draw(line, small));
+    lines.fold(col(), El::child)
+}
+
 fn drives(s: &Deck, n: usize, w: f32, h: f32, u: f32) -> El {
     let rows = ranked(s, n);
     let count = rows
         .len()
         .min(((h / u - 34.) / 40.).floor() as usize)
         .min(6);
+    if rows.is_empty() && !s.data.looked.drives {
+        return weather::waiting(w, u);
+    }
     let title = [
         t!("charts-space-used"),
         t!("charts-space-free"),
@@ -286,7 +306,7 @@ fn drives(s: &Deck, n: usize, w: f32, h: f32, u: f32) -> El {
         } else {
             format!("{:.0}%", value * 100.)
         };
-        let bar = w * 0.45;
+        let bar = w * 0.44;
         panel = panel.child(
             row()
                 .w(w)
@@ -294,10 +314,7 @@ fn drives(s: &Deck, n: usize, w: f32, h: f32, u: f32) -> El {
                 .center_y()
                 .justify_between()
                 .child(
-                    label(name, 19. * u, ink(0.95))
-                        .w(w * 0.25)
-                        .truncate_fade()
-                        .help_when_truncated(name.to_owned()),
+                    whole(name, 19. * u, w * 0.27, |t, size| label(t, size, ink(0.95))).w(w * 0.28),
                 )
                 .child(
                     el().size(bar, track)

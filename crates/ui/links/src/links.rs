@@ -13,9 +13,11 @@ const TOUCH: f32 = 68.;
 /// Which of the two something on the screens needs.
 fn wanted(s: &Deck) -> [bool; 2] {
     let mut need = [false, scenes::uses_lights(s)];
+    let house = s.links.lock().unwrap().used.on(Service::Home);
     for r in s.layouts.iter().flatten() {
         need[0] |= r.kind == OBS || folder::mentions(s, r, "\"Obs");
         need[1] |= r.kind == LIGHTS || folder::mentions(s, r, "\"Lights");
+        need[1] |= house && r.kind == kinds::HOUSE;
     }
     need
 }
@@ -42,8 +44,39 @@ pub fn needs(s: &Deck, open: bool) -> [bool; 3] {
     ]
 }
 
+/// Whether somebody sees OBS and the lights now.
+fn in_view(s: &Deck) -> [bool; 2] {
+    // This page and the rules show how they are.
+    if matches!(s.panel, CONNECTIONS | PROFILES) {
+        return [true; 2];
+    }
+    let mut seen = [false; 2];
+    if s.active && !s.strip.still() {
+        for r in s
+            .layouts
+            .get(s.page)
+            .into_iter()
+            .flat_map(|page| layout::seen(page))
+        {
+            seen[0] |= r.kind == OBS || folder::mentions(s, r, "\"Obs");
+            seen[1] |= matches!(r.kind, LIGHTS | kinds::HOUSE);
+            seen[1] |= folder::mentions(s, r, "\"Lights")
+        }
+    }
+    seen
+}
+
+/// Whether the rest of the house has to be read, because somebody sees it.
+fn in_house(s: &Deck) -> bool {
+    let page = s.layouts.get(s.page);
+    let here = page.is_some_and(|page| layout::seen(page).any(|r| r.kind == kinds::HOUSE));
+    // The settings of a rule show the scenes to choose from.
+    s.active && !s.strip.still() && here || s.panel == PROFILES && s.scenes.open.is_some()
+}
+
 /// What the widgets need of Twitch. None when it should not connect. While it moves, only
-/// what is in view counts, except for chats and events, which would miss something.
+/// what is in view counts, except for events, which would miss something, and chats, which may
+/// go on for a while or always.
 pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
     if s.access.viewer || !s.links.lock().unwrap().used.on(Service::Twitch) {
         return None;
@@ -54,13 +87,17 @@ pub fn streams(s: &Deck, open: bool) -> Option<twitch::Wants> {
     for (page, widgets) in s.layouts.iter().enumerate() {
         for r in widgets.iter().filter(|r| kinds::is_twitch(r.kind)) {
             any = true;
-            let here = page == s.page;
+            let here = page == s.page && !r.stack.behind;
             let name = || s.work.config(r.id).unwrap_or_default().0;
             match r.kind {
                 kinds::TWITCH_LIVE => wants.live |= here,
                 kinds::TWITCH_CHAT => {
                     wants.live |= here && choosing == Some(r.id);
-                    wants.chats.push(twitch::Kept::read(&name()).channel)
+                    let chat = twitch::Kept::read(&name());
+                    let visible = here && !s.strip.still();
+                    if s.links.lock().unwrap().follows(&chat, visible) {
+                        wants.chats.push(chat.channel)
+                    }
                 }
                 kinds::TWITCH_CHANNEL if here && !name().is_empty() => wants.ones.push(name()),
                 kinds::TWITCH_STREAM => wants.mine = true,
@@ -114,17 +151,28 @@ pub fn home(s: &Deck, open: bool) -> Option<unifi::Wants> {
                 kind: r.kind,
                 id: r.id,
                 chosen: &chosen,
-                here: page == s.page,
+                here: page == s.page && !r.stack.behind,
                 pictures: pictures(*r, cameras, !hub.unifi.rings.is_empty()),
             };
             hub.wish(&mut wants, &look)
         }
     }
+    let asked = s.scenes.wants_people();
+    if asked {
+        let look = console::Look {
+            kind: kinds::UNIFI_HOME,
+            id: 0,
+            chosen: "",
+            here: false,
+            pictures: 0,
+        };
+        hub.wish(&mut wants, &look)
+    }
     for ids in [&mut wants.ports, &mut wants.stills] {
         ids.sort();
         ids.dedup()
     }
-    (any && s.active || open).then_some(wants)
+    (any && s.active || asked || open).then_some(wants)
 }
 
 /// The list for somebody who had connections before there was one: what has an address or is
@@ -179,6 +227,7 @@ pub fn watch(s: &Deck, visible: bool) {
     let [obs, lights, discord] = needs(s, page && visible);
     let streams = streams(s, page && visible);
     let home = home(s, page && visible);
+    let (in_house, in_view) = (in_house(s), in_view(s));
     let mut hub = s.links.lock().unwrap();
     // Only the overlay talks to them.
     let far = matches!(hub.trying(), Some(Service::Discord | Service::Music));
@@ -188,6 +237,8 @@ pub fn watch(s: &Deck, visible: bool) {
     hub.voice = discord;
     hub.streams = streams;
     hub.home = home;
+    hub.in_house = in_house;
+    hub.in_view = in_view;
     hub.unifi.fahrenheit = s.options.fahrenheit;
     hub.prepare([obs, lights]);
     hub.tick();
@@ -202,7 +253,7 @@ pub fn watch(s: &Deck, visible: bool) {
     drop(hub);
     if s.work.calendar() != address {
         s.work.set_calendar(&address);
-        s.work.tick(&s.layouts)
+        s.work.tick(&s.layouts, s.scenes.wants_meetings())
     }
 }
 
@@ -440,21 +491,12 @@ fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
             .key("obs-mic"),
         )
     }
-    let space = tall - (46. + TOUCH) * u - gap;
+    let space = tall - (46. + TOUCH) * u - 2. * gap;
     let across = ((inner + gap) / (150. * u)).floor().clamp(1., 6.) as usize;
-    let down = ((space + 1.) / (TOUCH * u + gap)).floor().max(0.) as usize;
     let wide = (inner - gap * (across - 1) as f32) / across as f32;
-    let mut list = col().gap(gap);
-    // The scene on air stays visible when not all of them fit.
-    let fits = across * down;
-    let here = m
-        .scenes
-        .iter()
-        .position(|n| Some(n) == m.scene.as_ref())
-        .unwrap_or(0);
-    let first = (here + 1).saturating_sub(fits);
-    let shown = &m.scenes[first..m.scenes.len().min(first + fits)];
-    for line in shown.chunks(across) {
+    let whole = m.scenes.len().div_ceil(across) as f32 * (TOUCH * u + gap) - gap;
+    let mut list = col().size(inner, whole.max(0.)).gap(gap);
+    for line in m.scenes.chunks(across) {
         let mut r = row().gap(gap);
         for name in line {
             let on = Some(name) == m.scene.as_ref();
@@ -475,6 +517,7 @@ fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
         }
         list = list.child(r)
     }
+    let list = voice::scrolled("obs-scenes", list, [inner, space], whole);
     col().size(w, h).center().child(
         col()
             .size(inner, tall)
@@ -486,10 +529,15 @@ fn obs(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
 }
 
 fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
-    let u = (w / 320.).min(h / 240.);
     let m = &hub.lamps;
     if m.state == "stopped" {
-        return connections::stopped(s, "sun", t!("lights-title"), LIGHTS, w, h);
+        let locked = m.why == id!("player-lights-locked");
+        let page = if locked {
+            connections::locked
+        } else {
+            connections::stopped
+        };
+        return page(s, "sun", t!("lights-title"), LIGHTS, w, h);
     }
     let text = match m.state.as_str() {
         "ready" if m.rows.is_empty() => t!("lights-none"),
@@ -510,29 +558,41 @@ fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
             h,
         );
     }
+    if m.away {
+        connections::silent(w, h, |h| lamps(hub, w, h))
+    } else {
+        lamps(hub, w, h)
+    }
+}
+
+fn lamps(hub: &Hub, w: f32, h: f32) -> El {
+    let u = (w / 320.).min(h / 240.);
+    let m = &hub.lamps;
     let (inner, gap) = (w - 28. * u, 8. * u);
-    let tall = h - 18. * u;
+    let tall = h - 12. * u;
     let across = ((inner + gap) / (290. * u)).floor().clamp(1., 4.) as usize;
-    let down = ((tall - 60. * u + 1.) / (TOUCH * u + gap)).floor().max(1.) as usize;
+    let down = ((tall - TOUCH * u + 1.) / (TOUCH * u + gap))
+        .floor()
+        .max(1.) as usize;
     let fits = across * down;
     let pages = m.rows.len().div_ceil(fits);
     let page = hub.page % pages;
-    let lit = m.rows.iter().filter(|l| l.on && !l.room).count();
+    let lamp = |l: &&Lamp| l.on && !l.room && !l.plug;
+    let lit = m.rows.iter().filter(lamp).count();
     let status = match &hub.note {
         Some(n) => n.1.clone(),
         None if lit == 0 && !hub.lit() => t!("lights-none-on").into(),
         None if lit == 0 => t!("common-on").into(),
         None => t!("lights-lit", lit = lit),
     };
-    let small = 60. * u;
-    let mut head = row().size(inner, 52. * u).center_y().gap(gap).child(
+    let mut head = row().size(inner, TOUCH * u).center_y().gap(gap).child(
         col()
             .grow(1.)
             .min_w(0.)
             .child(label(t!("lights-title"), 22. * u, ink(1.)))
             .child(
                 label(status, 16. * u, ink(0.78))
-                    .max_w(inner - 230. * u)
+                    .max_w(inner - 196. * u)
                     .truncate_fade(),
             ),
     );
@@ -552,15 +612,13 @@ fn lights(s: &Deck, hub: &Hub, w: f32, h: f32) -> El {
                 let _ = hub.all(!on, None);
             },
         )
-        .h(52. * u)
         .key("lights-all"),
     );
     if pages > 1 {
         head = head.child(
-            button("right", t!("common-more"), small, u, ink(0.32), |hub| {
+            button("right", t!("common-more"), TOUCH * u, u, ink(0.32), |hub| {
                 hub.page += 1
             })
-            .h(52. * u)
             .key("lights-more"),
         )
     }
@@ -614,7 +672,11 @@ fn slider(hub: &Hub, lamp: &Lamp, w: f32, u: f32) -> El {
                 .center_y()
                 .gap(12. * u)
                 .child(icons::symbol(
-                    if lamp.room { "home" } else { "sun" },
+                    match lamp {
+                        l if l.room => "home",
+                        l if l.plug => "plug",
+                        _ => "sun",
+                    },
                     26. * u,
                     ink(1.),
                 ))
@@ -710,13 +772,48 @@ mod tests {
         assert_eq!(time(hub.studio.stream.ms), "01:01");
         hub.receive(&json!({"lights":{"state":"ready","rows":[{"id":"l1","name":"Desk","room":false,"on":true,"level":50.0}]}}));
         hub.receive(&json!({"lights":{"state":"lost","note":"Cannot reach your lights"}}));
-        assert!(hub.lights_ready() && hub.note.is_some());
+        assert!(hub.lights_ready() && hub.lamps.away);
         hub.dragged("l1", 30.4, true);
         assert_eq!(hub.lamps.rows[0].level, Some(30.));
         hub.all(false, None).unwrap();
         assert!(!hub.lit());
         hub.receive(&Value::Null);
         assert!(!hub.lights_ready());
+    }
+
+    #[test]
+    fn what_nobody_sees_is_read_less() {
+        let mut s = init();
+        s.active = true;
+        s.layouts[0] = vec![layout::placed(OBS, 0, 0, 8, 5)];
+        s.layouts.push(vec![layout::placed(LIGHTS, 0, 0, 8, 5)]);
+        s.page = 0;
+        assert_eq!(in_view(&s), [true, false]);
+        s.page = s.layouts.len() - 1;
+        assert_eq!(in_view(&s), [false, true]);
+        s.active = false;
+        assert_eq!(in_view(&s), [false; 2]);
+        s.panel = CONNECTIONS;
+        assert_eq!(in_view(&s), [true; 2]);
+    }
+
+    #[test]
+    fn every_scene_and_lamp_can_be_reached() {
+        for away in [false, true] {
+            let mut s = init();
+            let mut hub = Hub::sample();
+            hub.studio.scenes = (0..40).map(|i| format!("Scene {i}")).collect();
+            hub.lamps.away = away;
+            *s.links.lock().unwrap() = hub;
+            for (w, h) in [(6, 4), (8, 5), (14, 7)] {
+                s.layouts[0] = [(OBS, 0), (LIGHTS, 20)]
+                    .map(|(kind, x)| layout::placed(kind, x, 0, w, h))
+                    .into();
+                let [w, h] = s.layouts[0][0].size();
+                let _ = draw(&s, OBS, w, h, false);
+                let _ = draw(&s, LIGHTS, w, h, false);
+            }
+        }
     }
 
     #[test]
@@ -752,6 +849,56 @@ mod tests {
         s.links.lock().unwrap().used.remove(Service::Twitch);
         s.active = true;
         assert!(streams(&s, true).is_none());
+    }
+
+    #[test]
+    fn a_chat_out_of_view_pauses_unless_it_should_go_on() {
+        let mut s = init();
+        s.links.lock().unwrap().used.add(Service::Twitch);
+        s.active = true;
+        s.layouts[0] = vec![
+            layout::placed(kinds::TWITCH_CHAT, 0, 0, 12, 12),
+            layout::placed(kinds::TWITCH_CHAT, 12, 0, 12, 12),
+        ];
+        let set = |s: &Deck, n: usize, channel: &str, goes_on| {
+            let mut kept = twitch::Kept::read(channel);
+            kept.goes_on = goes_on;
+            s.work.set(s.layouts[0][n].id, kept.saved(), 0)
+        };
+        let chats = |s: &Deck| streams(s, false).unwrap().chats;
+        let long_ago = |s: &Deck| {
+            for at in s.links.lock().unwrap().seen.values_mut() {
+                *at = at.checked_sub(AWAY).unwrap()
+            }
+        };
+        set(&s, 0, "nova", None);
+        // The person's own.
+        set(&s, 1, "", None);
+        assert_eq!(chats(&s), ["", "nova"]);
+        // In view it never ends.
+        long_ago(&s);
+        assert_eq!(chats(&s), ["", "nova"]);
+        s.page = 1;
+        assert_eq!(chats(&s), ["", "nova"]);
+        long_ago(&s);
+        assert_eq!(chats(&s), [""]);
+        // It comes back with its screen, and then has its time again.
+        s.page = 0;
+        assert_eq!(chats(&s), ["", "nova"]);
+        s.page = 1;
+        assert_eq!(chats(&s), ["", "nova"]);
+        // Nobody sees it behind a screensaver either.
+        s.page = 0;
+        (s.strip.dim, s.strip.clock) = (true, true);
+        long_ago(&s);
+        assert_eq!(chats(&s), [""]);
+        // What the person chose counts more.
+        set(&s, 0, "nova", Some(true));
+        set(&s, 1, "", Some(false));
+        assert_eq!(chats(&s), ["nova"]);
+        // One widget is enough for a chat to go on.
+        set(&s, 1, "nova", Some(false));
+        assert_eq!(chats(&s), ["nova"]);
     }
 
     #[test]

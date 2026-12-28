@@ -96,7 +96,7 @@ impl View<'_> {
     pub fn back(&self, p: &Pen, x: f32, y: f32) -> El {
         let id = self.id;
         let face = p
-            .area(x, y, 190., 62.)
+            .area(x, y - 3., 190., TOUCH)
             .radius(16. * p.u)
             .fill(ink(0.25))
             .center()

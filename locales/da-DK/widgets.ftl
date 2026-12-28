@@ -116,6 +116,15 @@ widgets-unifi-cameras-about = Dine UniFi-kameraer. Rør ved et for at se det sto
 widgets-unifi-home-about = Hvem der er hjemme, ud fra deres telefoner på dit wi-fi.
 widgets-unifi-rooms-about = Åbne døre, temperaturer og vand fra dine UniFi-sensorer.
 widgets-unifi-devices-about = Alt på dit netværk: hvor det er, og hvor hurtigt. Bloker en enhed, eller afbryd den.
+widgets-rain-about = Hvornår regnen begynder eller stopper, og en påmindelse inden.
+widgets-agents-about = Se, hvad Claude Code og Codex laver, og tillad eller afvis det, de spørger om.
+widgets-power-about = Hvad strømmen koster nu, og det billigste tidspunkt at starte opvaskemaskinen, vaskemaskinen eller bilen. Virker af sig selv i 30 lande i Europa, og andre steder med dine egne priser.
+widgets-house-about = Varme, låse, persienner, lys og scener fra Home Assistant, rum for rum.
+widgets-messages-about = Læs, hvad andre programmer fortæller dig, såsom en chat eller din mail.
+widgets-lag-about = Hvorfor et spil eller et opkald hakker: din WiFi, din udbyder eller serveren i den anden ende.
+widgets-race-about = Din omgang mod din bedste, gear, fart, dæk og brændstof fra F1 25.
+widgets-day-about = Hvor længe hvert program var forrest i dag, og hvornår.
+widgets-own-about = En værdi fra en vilkårlig webadresse som tal, graf, ring eller tekst.
 
 ## Names
 
@@ -209,6 +218,15 @@ widgets-unifi-cameras = Kameraer
 widgets-unifi-home = Hvem er hjemme
 widgets-unifi-rooms = Døre og rum
 widgets-unifi-devices = Enheder
+widgets-rain = Regn på vej
+widgets-agents = Kodeagenter
+widgets-power = Strømpris
+widgets-house = Hele hjemmet
+widgets-messages = Beskeder
+widgets-lag = Er det mig eller dem?
+widgets-race = Racerløb
+widgets-day = Din dag
+widgets-own = Din egen widget
 
 ## What each widget asks for
 

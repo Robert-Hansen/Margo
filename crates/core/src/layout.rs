@@ -31,11 +31,22 @@ pub fn select(s: &mut Deck, i: usize) {
     s.edit.ghost = None;
     s.edit.moving = None;
     if let Some(&item) = s.layouts[s.page].get(i) {
+        if item.stack.behind {
+            bring(&mut s.layouts[s.page], i)
+        }
         devices::load_labels(s, item);
         if folder::holds(item.kind) {
             folder::select(s, item.id)
         } else if item.kind == timers::KIND {
             timers::select(s, item.id, 0)
+        } else if item.kind == kinds::POWER {
+            power::select(s)
+        } else if item.kind == kinds::LAG {
+            lag::select(s)
+        } else if item.kind == kinds::RACE {
+            race::select(s)
+        } else if item.kind == kinds::OWN {
+            own::select(s, item.id)
         } else if work::asks(item.kind) {
             work::select(s, item)
         }

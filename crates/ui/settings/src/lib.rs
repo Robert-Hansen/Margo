@@ -9,6 +9,7 @@ pub mod strip;
 
 pub use margo_ui_backup as backup_ui;
 pub use margo_ui_connections as connections;
+pub use margo_ui_others as others;
 pub use margo_ui_profiles::*;
 pub use margo_ui_release as release_ui;
 pub use margo_ui_support::licenses;

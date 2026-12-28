@@ -9,6 +9,13 @@ pub fn row_key(s: &Deck, p: usize) -> String {
     format!("nav{}", s.names[p] + 2)
 }
 
+/// Whether a row of a list in a room of this height is in view, or up to two rows from it. With
+/// many screens, drawing all their pictures takes longer than a frame. True as long as nobody
+/// knows the height.
+pub fn near(top: f32, high: f32, offset: f32, room: f32) -> bool {
+    room <= 0. || top + 3. * high > offset && top < offset + room + 2. * high
+}
+
 #[derive(Clone, Copy)]
 pub struct Lift {
     pub from: usize,
@@ -43,8 +50,18 @@ pub fn reorder(s: &mut Deck, from: usize, to: usize) {
         s.panel = s.page + 2
     }
     s.screen_hover = None;
-    s.pick = Some(4 * s.page + s.edit.selected);
     save(s);
+    scenes::follow_screens(s, |page| {
+        Some(if page == from {
+            to
+        } else if from < page && page <= to {
+            page - 1
+        } else if to <= page && page < from {
+            page + 1
+        } else {
+            page
+        })
+    });
     if s.status.is_empty() {
         s.status = notices::done(t!("screens-moved"))
     }
@@ -71,6 +88,21 @@ impl Sidebar {
 
     pub fn target(&self, drag: Lift) -> usize {
         ((self.lifted_top(drag) / ROW).round() as usize).min(self.titles.len().saturating_sub(1))
+    }
+
+    /// Whether this row is in view, or near enough to come into it soon.
+    pub fn shows(&self, p: usize) -> bool {
+        self.drag.is_some_and(|d| d.from == p)
+            || near(p as f32 * ROW, ROW, self.offset, self.bounds[3])
+    }
+
+    /// The same list for other screens. Where it lies is only told once.
+    pub fn renew(&mut self, titles: Vec<String>) {
+        *self = Self {
+            bounds: self.bounds,
+            offset: self.offset,
+            ..Self::new(titles)
+        }
     }
 
     pub fn viewport(list: El) -> El {

@@ -84,6 +84,8 @@ sensors-own-name = Use the name of the sensor
 ## Load, drives and network
 
 sensors-no-drive = Drive unavailable
+sensors-drive-gone = { $drive } is not connected
+sensors-no-graphics = No graphics sensor
 sensors-free-on = { $drive } · { $free } free
 sensors-used-on = { $drive }   ·   { $percent }% used
 sensors-free-of = Free of { $total }

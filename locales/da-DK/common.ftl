@@ -43,6 +43,7 @@ common-start = Start
 common-gib = { $amount } GiB
 common-redo = Gentag
 common-hold-to-clear = Hold nede for at rydde
+common-hold-to-reset = Hold for at nulstille
 common-paused = På pause
 common-stop = Stop
 common-resume = Fortsæt
@@ -256,5 +257,8 @@ common-shortcut = Genvej
 common-shortcuts = Genveje
 common-appearance = Udseende
 common-when = Når
-common-touch-display = Touchdisplay
 common-show = Vis
+
+## How long ago something was
+
+common-ago = For { $time } siden

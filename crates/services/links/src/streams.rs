@@ -1,11 +1,21 @@
 //! How the hub keeps Twitch connected. What is known about it is in the crate `twitch`.
-use super::links::Hub;
+use super::links::{AWAY, Hub};
 use super::twitch::{self, Twitch};
 use super::used::Service;
 use super::*;
 use serde_json::{Value, json};
 
 impl Hub {
+    /// Whether a chat is needed now, when somebody can see it or not.
+    pub fn follows(&mut self, chat: &twitch::Kept, visible: bool) -> bool {
+        let now = Instant::now();
+        let seen = self.seen.entry(chat.channel.clone()).or_insert(now);
+        if visible {
+            *seen = now
+        }
+        seen.elapsed() < AWAY || self.twitch.goes_on(chat)
+    }
+
     /// Tells the helper program what the screens need of Twitch now.
     pub(crate) fn tell_twitch(&mut self) {
         // An attempt goes its own way.
@@ -56,6 +66,7 @@ pub(crate) fn state(t: &Twitch) -> (&str, &str) {
         "expired" => (t!("twitch-signed-out"), t!("twitch-sign-in-again")),
         "lost" => (t!("common-not-found"), t!("twitch-lost-help")),
         "stopped" => (t!("common-not-running"), t!("twitch-lost-help")),
+        "locked" => (t!("common-unavailable"), t!("player-lights-locked")),
         _ => (t!("common-connecting"), ""),
     }
 }

@@ -43,6 +43,7 @@ common-start = Start
 common-gib = { $amount } GiB
 common-redo = Redo
 common-hold-to-clear = Hold to clear
+common-hold-to-reset = Hold to reset
 common-paused = Paused
 common-stop = Stop
 common-resume = Resume
@@ -256,5 +257,8 @@ common-shortcut = Shortcut
 common-shortcuts = Shortcuts
 common-appearance = Appearance
 common-when = When
-common-touch-display = Touch display
 common-show = Show
+
+## How long ago something was
+
+common-ago = { $time } ago

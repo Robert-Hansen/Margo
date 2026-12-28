@@ -146,7 +146,10 @@ impl View<'_> {
     }
 
     pub fn events(&self, p: &mut Pen) {
-        let all = &self.t.events;
+        let Some(all) = &self.t.events else {
+            self.head(p, t!("twitch-happened"), 0.);
+            return self.wait(p, |p| p.rows(HEAD, &ROWS));
+        };
         let Some(last) = all.first() else {
             self.head(p, t!("twitch-happened"), 0.);
             let area = [4., 64., p.w - 8., 44.];
@@ -192,12 +195,17 @@ impl View<'_> {
     pub fn ads(&self, p: &mut Pen) {
         let Some(ads) = &self.t.ads else {
             self.head(p, title(self.item.kind), 0.);
-            // Twitch does not always tell, so nothing may move here.
-            return p.waiting(false, |p| {
+            return self.wait(p, |p| {
                 p.bar([4., p.h * 0.36, p.w * 0.5, 100.], 90.);
                 p.bone([4., p.h - 28., p.w - 8., 20.], 10.)
             });
         };
+        if ads.unknown && ads.until.is_none_or(|at| at <= now()) {
+            self.head(p, title(self.item.kind), 0.);
+            let area = [4., 64., p.w - 8., 44.];
+            p.lines(area, t!("twitch-ads-unknown"), 32., dim(), 3);
+            return;
+        }
         if let Some(until) = ads.until.filter(|at| *at > now()) {
             let amber = pen::amber();
             p.symbol([4., 2.], 44., "ad", amber);

@@ -3,8 +3,8 @@
 #[cfg(target_os = "macos")]
 use crate::platform::done;
 #[cfg(target_os = "linux")]
-use crate::platform::has;
-use crate::platform::output;
+use crate::platform::{has, wayland};
+use crate::platform::{helper, output};
 #[cfg(target_os = "linux")]
 use crate::t;
 use std::{
@@ -152,11 +152,10 @@ pub fn board() -> Option<&'static str> {
     static TOOL: std::sync::OnceLock<Option<&str>> = std::sync::OnceLock::new();
     *TOOL.get_or_init(|| {
         let x = std::env::var_os("DISPLAY").is_some();
+        // Not xsel: it cannot tell when a password manager asks to forget a text.
         // xclip comes first, because wl-paste has to take the focus on some desktops.
         if x && has("xclip") {
             Some("xclip")
-        } else if x && has("xsel") {
-            Some("xsel")
         } else {
             has("wl-paste").then_some("wl-paste")
         }
@@ -170,7 +169,6 @@ pub fn copied() -> Option<String> {
     #[cfg(target_os = "linux")]
     Some(match board()? {
         "xclip" => output("xclip", &["-selection", "clipboard", "-o"]),
-        "xsel" => output("xsel", &["--clipboard", "--output"]),
         _ => output("wl-paste", &["--no-newline", "--type", "text"]),
     })
 }
@@ -196,32 +194,31 @@ pub fn secret() -> bool {
     hidden(&kinds)
 }
 
+/// Without any kinds nobody knows, so it stays private.
 pub fn hidden(kinds: &str) -> bool {
-    [
+    let unknown = kinds.trim().is_empty();
+    let secret = [
         "x-kde-passwordManagerHint",
         "org.nspasteboard.ConcealedType",
         "org.nspasteboard.TransientType",
     ]
     .iter()
-    .any(|k| kinds.contains(k))
+    .any(|k| kinds.contains(k));
+    unknown || secret
 }
 
 pub fn copy(text: &str) -> bool {
-    use std::{
-        io::Write,
-        process::{Command, Stdio},
-    };
+    use std::{io::Write, process::Stdio};
 
     #[cfg(target_os = "macos")]
     let (tool, args): (_, &[&str]) = ("pbcopy", &[]);
     #[cfg(target_os = "linux")]
     let (tool, args): (_, &[&str]) = match board() {
         Some("xclip") => ("xclip", &["-selection", "clipboard", "-i"]),
-        Some("xsel") => ("xsel", &["--clipboard", "--input"]),
         Some(_) => ("wl-copy", &[]),
         None => return false,
     };
-    let started = Command::new(tool)
+    let started = helper(tool)
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -317,13 +314,19 @@ pub fn idle() -> Option<Duration> {
             );
             reply(&text)
         };
-        // GNOME counts milliseconds, xprintidle too, KDE seconds or milliseconds by version.
+        // Both count milliseconds. On Wayland xprintidle misses what most programs are sent,
+        // and the display would get dark while somebody works.
         ask(
             "org.gnome.Mutter.IdleMonitor",
             "/org/gnome/Mutter/IdleMonitor/Core",
             "org.gnome.Mutter.IdleMonitor.GetIdletime",
         )
-        .or_else(|| output("xprintidle", &[]).trim().parse().ok())
+        .or_else(|| {
+            if wayland() {
+                return None;
+            }
+            output("xprintidle", &[]).trim().parse().ok()
+        })
         .map(Duration::from_millis)
     }
 }
@@ -357,6 +360,8 @@ mod tests {
     fn passwords_and_replies() {
         assert!(hidden("text/plain\nx-kde-passwordManagerHint\n"));
         assert!(!hidden("text/plain"));
+        // The kinds could not be read.
+        assert!(hidden("") && hidden("\n"));
         assert_eq!(reply("(uint64 1234,)\n"), Some(1234));
         assert_eq!(reply(""), None);
     }

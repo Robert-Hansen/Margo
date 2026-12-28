@@ -29,14 +29,21 @@ fn all() -> impl Iterator<Item = (String, f32, f32, f32)> {
 fn faults(rt: &Runtime<Deck>, w: f32, h: f32, scrolls: bool, pages: bool) -> Vec<String> {
     let zoom = rt.state.zoom.get();
     let (w, h) = (w / zoom, h / zoom);
-    let parts: Vec<_> = rt
-        .elements()
-        .into_iter()
+    let all = rt.elements();
+    // Of a list that scrolls, only what is in view counts. The rest can be reached.
+    let listed = |e: &rune::ElementInfo| {
+        let up = |e: &rune::ElementInfo| e.parent.and_then(|i| all.get(i));
+        std::iter::successors(up(e), |e| up(e)).any(|e| e.scroll_axes[1])
+    };
+    let parts: Vec<_> = all
+        .iter()
         .filter(|e| e.focusable && !e.exiting && !e.inert && e.opacity > 0. && e.rect[2] > 1.)
         .map(|e| {
-            let name = e.key.or(e.label).or(e.text).unwrap_or(e.path);
-            (name, e.rect)
+            let name = e.key.as_ref().or(e.label.as_ref()).or(e.text.as_ref());
+            let rect = if listed(e) { e.visible } else { e.rect };
+            (name.unwrap_or(&e.path).clone(), rect)
         })
+        .filter(|(_, r)| r[2] > 1. && r[3] > 1.)
         .filter(|(_, r)| !pages || r[0] < w - 1. && r[0] + r[2] > 1.)
         .collect();
     let mut bad = Vec::new();
@@ -151,7 +158,7 @@ fn preferences() -> Vec<String> {
 
 fn display() -> Vec<String> {
     type Scene = (&'static str, fn(&mut Deck), bool);
-    let scenes: [Scene; 9] = [
+    let scenes: [Scene; 10] = [
         ("gaming", |s| guide::ready_scene(s, 0), false),
         ("work", |s| guide::ready_scene(s, 1), false),
         ("music", |s| guide::ready_scene(s, 2), false),
@@ -159,6 +166,7 @@ fn display() -> Vec<String> {
         ("blocks", |s| tasks::scene(s, 3), false),
         ("timer", timers::ringing_scene, true),
         ("meeting", calendar::alert_scene, true),
+        ("needs", previews::needs_scene, true),
         ("player", ytm::scene, true),
         ("voice", voice::screen_scene, true),
     ];

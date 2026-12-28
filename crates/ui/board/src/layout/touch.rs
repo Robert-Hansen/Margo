@@ -27,7 +27,10 @@ fn finish(s: &mut Deck) {
                 || d.profile != profile
                 || d.page != page
                 || d.names.get(page) != Some(&name)
-                || d.layouts.get(page) != Some(&draft.base)
+                || !d
+                    .layouts
+                    .get(page)
+                    .is_some_and(|list| same(list, &draft.base))
                 || d.edit.busy()
                 || d.sidebar.dragging()
             {
@@ -68,8 +71,11 @@ pub fn hold(area: El, s: &Deck, i: usize, w: f32, h: f32) -> El {
     }
     // A long-press target participates in hit testing, so give its empty
     // surface the same swipe behavior as the canvas underneath.
+    let stacked = s.layouts[s.page].get(i).is_some_and(|r| r.stacked());
     let area = if active(s) {
         area
+    } else if stacked {
+        stack::swipe(area, i, unit(w, h))
     } else {
         swipe_gesture(area, unit(w, h), |_| {})
     };
@@ -276,7 +282,7 @@ fn remove_selected(s: &mut Deck) {
     let mut list = s.layouts[s.page].clone();
     let i = s.edit.selected;
     if i < list.len() {
-        list.remove(i);
+        list = take(&list, i);
         stage(s, list, i)
     }
 }
@@ -288,16 +294,17 @@ fn step_back(s: &mut Deck) {
     }
 }
 
-fn open(s: &mut Deck, instead: Option<usize>) {
+fn open(s: &mut Deck, instead: Option<usize>, beside: Option<usize>) {
     if let Some(draft) = &mut s.edit.touch {
         draft.pick = Some(Pick {
             instead,
+            beside,
             group: library::OFTEN,
         })
     }
 }
 
-fn tools(selected: bool, changed: bool) -> [Tool; 6] {
+fn tools(selected: bool, changed: bool) -> [Tool; 7] {
     let tool = |key, name, glyph, on, act| Tool {
         key,
         name,
@@ -306,8 +313,9 @@ fn tools(selected: bool, changed: bool) -> [Tool; 6] {
         on,
         act,
     };
-    let swap = |s: &mut Deck| open(s, Some(s.edit.selected));
-    let add = |s: &mut Deck| open(s, None);
+    let swap = |s: &mut Deck| open(s, Some(s.edit.selected), None);
+    let share = |s: &mut Deck| open(s, None, Some(s.edit.selected));
+    let add = |s: &mut Deck| open(s, None, None);
     [
         tool("touch-swap", t!("editor-swap"), "swap", selected, swap),
         Tool {
@@ -320,6 +328,7 @@ fn tools(selected: bool, changed: bool) -> [Tool; 6] {
                 remove_selected,
             )
         },
+        tool("touch-stack", t!("stacks-share"), "copy", selected, share),
         tool("touch-undo", t!("common-undo"), "undo", changed, step_back),
         tool("touch-add", t!("editor-add-widget"), "plus", true, add),
         tool("touch-cancel", t!("common-cancel"), "", true, cancel),
@@ -336,7 +345,7 @@ fn buttons(s: &Deck, draft: &Draft, [x, y, w, h]: [f32; 4]) -> El {
     let (u, high, n) = if beside {
         ((w / 222.).min(h / 320.), 56., 2.)
     } else {
-        ((w / 520.).min(h / 176.), 60., 3.)
+        ((w / 520.).min(h / 176.), 60., 4.)
     };
     let selected = s.layouts[s.page].get(s.edit.selected);
     // While a finger moves something, this tells its size or why it does not go there.
@@ -351,14 +360,18 @@ fn buttons(s: &Deck, draft: &Draft, [x, y, w, h]: [f32; 4]) -> El {
     };
     let gap = 8. * u;
     let part = (w - gap * (n - 1.)) / n;
-    let whole = if beside { w } else { part };
-    let widths = [part, part, whole, whole, part, part];
+    let third = (w - gap * 2.) / 3.;
+    let widths = if beside {
+        [part, part, part, part, w, part, part]
+    } else {
+        [part, part, part, part, third, third, third]
+    };
     let all = tools(selected.is_some(), !draft.undo.is_empty());
     let mut all = all
         .into_iter()
         .zip(widths)
         .map(|(tool, w)| tool.draw(w, high * u, u));
-    let rows: &[usize] = if beside { &[2, 1, 1, 2] } else { &[3, 3] };
+    let rows: &[usize] = if beside { &[2, 2, 1, 2] } else { &[4, 3] };
     let mut list = col()
         .key("touch-toolbar")
         .absolute(x, y)
@@ -384,7 +397,7 @@ pub fn scene(s: &mut Deck) {
 /// The list of widgets on the display, for pictures.
 pub fn pick_scene(s: &mut Deck, instead: Option<usize>) {
     scene(s);
-    open(s, instead)
+    open(s, instead, None)
 }
 
 #[cfg(test)]

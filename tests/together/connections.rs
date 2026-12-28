@@ -324,7 +324,7 @@ fn removing_asks_and_forgets() {
         layout::placed(links::OBS, 20, 0, 10, 6),
     ];
     s.scenes.scenes[0].on = true;
-    s.scenes.scenes[0].lights = Some(20);
+    s.scenes.scenes[0].lights = Some(margo_app::scenes::Lights::all(20));
     assert_eq!(uses(&s, Service::Hue), (2, 1));
     set_up(&mut s, Service::Hue);
     let mut rt = window(s);

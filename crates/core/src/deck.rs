@@ -30,6 +30,7 @@ pub struct Deck {
     pub remove: Option<usize>,
     pub screen_hover: Option<usize>,
     pub backup: backup::Form,
+    pub others: others::Form,
     pub search: rune::TextEdit,
     pub finder: finder::Finder,
     pub work: work::Work,
@@ -66,7 +67,23 @@ pub struct Deck {
     /// The timer that is being edited.
     pub timer: usize,
     pub bells: timers::Shared,
+    pub rain: rain::Shared,
+    pub power: power::Shared,
+    pub power_setup: power::Setup,
+    pub lag: lag::Shared,
+    pub lag_setup: lag::Setup,
+    pub own: own::Shared,
+    pub own_setup: own::Setup,
+    pub race: race::Shared,
+    pub race_setup: race::Setup,
     pub links: links::Shared,
+    pub agents: agents::Shared,
+    pub messages: messages::Shared,
+    pub needs: needs::Needs,
+    pub stacks: stacks::Stacks,
+    pub day: day::Shared,
+    /// The menu of programs in the settings of the day.
+    pub day_menu: rune_kit::ComboboxState,
     pub link_form: links::Form,
     pub scenes: scenes::State,
     /// The page of the first-start guide that is open.
@@ -89,13 +106,11 @@ pub struct Deck {
     pub active: bool,
     pub output: Option<rune::OverlayHandle<Deck>>,
     pub controller: Option<rune::AppHandle<Deck>>,
-    pub pick: Option<usize>,
     pub sys: System,
     pub last: Instant,
     pub history: [f32; 24],
     pub activity: instruments::History,
     pub sessions: instruments::Sessions,
-    pub end: Option<Instant>,
     pub access: access::Session,
     pub notices: notices::Queue,
     pub commands: commands::State,
@@ -192,6 +207,7 @@ fn load(profile: u64, used: bool) -> Deck {
         remove: None,
         screen_hover: None,
         backup: Default::default(),
+        others: Default::default(),
         search: rune::TextEdit::new(""),
         finder: Default::default(),
         arrows: Default::default(),
@@ -235,7 +251,22 @@ fn load(profile: u64, used: bool) -> Deck {
         strip: strip::Strip::load(),
         timer: 0,
         bells: Default::default(),
+        rain: Default::default(),
+        power: Default::default(),
+        power_setup: Default::default(),
+        lag: Default::default(),
+        lag_setup: Default::default(),
+        own: Default::default(),
+        own_setup: Default::default(),
+        race: Default::default(),
+        race_setup: Default::default(),
         links: Default::default(),
+        agents: Default::default(),
+        messages: Default::default(),
+        needs: Default::default(),
+        stacks: Default::default(),
+        day: Default::default(),
+        day_menu: Default::default(),
         link_form: Default::default(),
         scenes: scenes::State::load(),
         guide: None,
@@ -254,13 +285,11 @@ fn load(profile: u64, used: bool) -> Deck {
         output: None,
         controller: None,
         quick: Default::default(),
-        pick: Some(0),
         sys,
         last: Instant::now(),
         history,
         activity: Default::default(),
         sessions: Default::default(),
-        end: None,
         access: access::Session::load(),
         notices: Default::default(),
         commands: commands::State::load(),
@@ -294,7 +323,7 @@ pub fn sync(s: &Deck) {
             let monitor = refresh_rate(d.name.as_deref()).unwrap_or(60);
             themes::motion::set_rate(s.chart_settings.pictures(monitor));
         }
-        let (slots, page, history, end) = (s.slots, s.page, s.history, s.end);
+        let (slots, page, history) = (s.slots, s.page, s.history);
         let last = s.last;
         let theme = s.theme;
         let strip = s.strip;
@@ -387,7 +416,7 @@ pub fn sync(s: &Deck) {
             if d.page != page
                 || layouts
                     .get(page)
-                    .is_none_or(|list| !list.iter().any(|r| r.kind == kinds::NOW_PLAYING))
+                    .is_none_or(|list| !layout::seen(list).any(|r| r.kind == kinds::NOW_PLAYING))
             {
                 d.music.open = false;
             }
@@ -414,7 +443,7 @@ pub fn sync(s: &Deck) {
             let lyrics = d
                 .layouts
                 .get(page)
-                .is_some_and(|list| list.iter().any(|r| r.kind == ytm::lines::KIND));
+                .is_some_and(|list| layout::seen(list).any(|r| r.kind == ytm::lines::KIND));
             d.ytm.follow(lyrics);
             if !d.access.viewer && guard::music_was_on() && !d.ytm.open {
                 d.ytm.prepare()
@@ -460,7 +489,6 @@ pub fn sync(s: &Deck) {
             }
             d.history = history;
             d.activity = activity;
-            d.end = end;
             d.sys.refresh_memory()
         });
     }
@@ -564,7 +592,6 @@ pub fn select_page(s: &mut Deck, p: usize) {
         sensor.close();
     }
     s.page = p;
-    s.pick = Some(4 * p);
     layout::select(s, 0);
     startup::refresh_menu(s);
     if s.active {
@@ -642,7 +669,8 @@ impl Swipe {
 }
 
 // Every number from 2 up to `SETUP` is a screen.
-pub const SETUP: usize = usize::MAX - 11;
+pub const SETUP: usize = usize::MAX - 12;
+pub const GALLERY: usize = usize::MAX - 11;
 pub const SAVERS: usize = usize::MAX - 10;
 pub const SHORTCUTS: usize = usize::MAX - 9;
 pub const UPDATES: usize = usize::MAX - 8;

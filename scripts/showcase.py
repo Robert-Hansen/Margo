@@ -66,8 +66,17 @@ KINDS = {
 }
 # Screens that are still, so a picture of each is enough.
 QUIET = {
+    "agents": "neptune|agents:0,0,48,12",
+    "house": "aurora|house:0,0,48,12",
+    "messages": "night-drive|messages:0,0,48,12",
+    "your-day": "horizon|day:0,0,48,12",
     "twitch": "night-market|twitch-live:0,0,16,12|twitch-chat.1:16,0,19,12|twitch-channel:35,0,13,6|twitch-channel.1:35,6,13,6",
     "twitch-stream": "night-market|twitch-stream:0,0,13,12|twitch-chat:13,0,14,12|twitch-ask:27,0,11,12|twitch-ads:38,0,10,6|twitch-events:38,6,10,6",
+    "rain": "horizon|rain:0,0,48,12",
+    "power": "horizon|power:0,0,48,12",
+    "lag": "departures|lag:0,0,48,12",
+    "race": "night-drive|race:0,0,48,12",
+    "own": "neptune|own:0,0,22,12|own.1:22,0,12,12|own.2:34,0,14,6|own.3:34,6,14,6",
     "unifi": "horizon|unifi-internet:0,0,13,12|unifi-devices:13,0,12,12|unifi-equipment:25,0,8,7|unifi-new:25,7,8,5|unifi-guest:33,0,15,7|unifi-ports:33,7,15,5",
     "unifi-home": "horizon|unifi-bell:0,0,17,12|unifi-cameras:17,0,13,12|unifi-home:30,0,8,12|unifi-rooms:38,0,10,12",
 }
@@ -77,7 +86,8 @@ STILLS = {
     "window": "show",
     "library": "library",
     "theme-picker": "show-themes",
-    "automation": "auto-scenes",
+    "automation": "automation",
+    "screens-from-others": "others",
     "equalizer": "music-equalizer",
     "log": "prefs-log",
     "report": "prefs-report",
@@ -88,6 +98,8 @@ STILLS = {
 SIZES = {
     "upright": [(n, "360x1280") for n in ("neptune", "case-work", "case-gaming", "case-home")],
     "monitors": [("neptune", s) for s in ("1280x360", "1720x720", "1280x720", "1024x768")],
+    "needs": [("needs", "1280x360")],
+    "stack": [("stack-timer", "1280x360")],
     **{name: [(name, "1280x360")] for name in QUIET},
 }
 FPS, SECONDS, MIX = 10, 4, 8
@@ -154,6 +166,9 @@ def start(name, more, size="1280x360"):
     if name == "case-rendering":
         # Instrument is dark at night.
         env["MARGO_HOUR"] = "22.2"
+    if name in ("power", "your-day"):
+        # The made-up prices begin in the evening, and the made-up day ends there.
+        env["MARGO_HOUR"] = "17.2"
     env.update(more)
     scene = "show" if name in SCREENS else name
     command = [EXE, "--output-preview", "--scene", scene, "--size", size]

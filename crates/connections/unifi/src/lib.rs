@@ -71,6 +71,7 @@ impl Connection for Unifi {
             "ready" => Look::good(),
             "lost" => Look::calm(t!("connections-looking")),
             "stopped" => Look::bad(t!("connections-stopped"), Fix::Again),
+            "locked" => Look::bad(t!("player-lights-locked"), Fix::Again),
             "refused" => Look::bad(t!("unifi-key-refused"), Fix::Connect),
             "changed" => Look::bad(t!("unifi-changed"), Fix::Connect),
             "old" => Look::bad(t!("unifi-old"), Fix::Again),

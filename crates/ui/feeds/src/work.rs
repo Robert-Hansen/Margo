@@ -1,6 +1,20 @@
+#[cfg(test)]
+mod tests;
+
 pub use margo_ui_calendar::work::*;
 
 use super::*;
+
+/// The side of the button that opens a page.
+const OPEN: f32 = 93.;
+
+/// Tells which widgets somebody can see. Only these ask for something new.
+pub fn watch(s: &Deck, window: bool) {
+    let shown = window || s.active && !s.strip.still();
+    let page = s.layouts.get(s.page).filter(|_| shown);
+    let seen = page.into_iter().flat_map(|page| layout::seen(page));
+    *s.work.view.lock().unwrap() = seen.map(|r| r.id).collect()
+}
 
 pub fn valid_calendar(address: &str) -> bool {
     endpoint(calendar::KIND, address).is_ok() && address.len() <= 1500
@@ -72,7 +86,7 @@ fn apply(s: &mut Deck, r: layout::Widget) {
         .map_or(0, |v| v.1);
     s.work.set(r.id, source, checked);
     save(s);
-    s.work.tick(&s.layouts);
+    s.work.tick(&s.layouts, s.scenes.wants_meetings());
 }
 
 /// The tasks and their checks without the `i`th, if that still is `name`.
@@ -214,15 +228,20 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         }
         let problem = if unset {
             Some(t!("calendar-set-up"))
-        } else if e.fetched.is_empty() {
-            Some(e.error.unwrap_or(t!("common-loading")))
+        } else if e.got == 0 {
+            let waits = t!("common-loading");
+            Some(e.error.filter(|_| !e.touched).unwrap_or(waits))
         } else {
             None
         };
-        return calendar::draw(s, &e.readings, problem, w, h, preview);
+        return calendar::draw(s, item, &e, problem, w, h, preview);
     }
-    let width = w * 0.93;
-    let u = (width / 330.).min(h / 226.);
+    let whole = w * 0.93;
+    let u = (whole / 330.).min(h / 226.);
+    let page = e.readings.get(e.index).and_then(|r| page(&r.2).1);
+    // The page opens on the computer, so who only watches cannot do it.
+    let page = page.filter(|_| !preview && !s.access.viewer);
+    let width = whole - if page.is_some() { (OPEN + 10.) * u } else { 0. };
     let c = tint(s);
     let head = |t: &str| label(t, 23. * u, c).max_w(width).truncate_fade();
     let small = |t: &str| label(t, 18. * u, ink(0.78)).max_w(width).truncate_fade();
@@ -243,7 +262,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
             let done = e.checked & (1 << i) != 0;
             let line = row()
                 .w(width)
-                .h(59. * u)
+                .h(sheet::TOUCH * u)
                 .center_y()
                 .gap(10. * u)
                 .radius(11. * u)
@@ -268,7 +287,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
             } else {
                 let swipe = flair::Swipe {
                     key: format!("task-{id}-{i}"),
-                    size: [width, 59. * u],
+                    size: [width, sheet::TOUCH * u],
                     radius: 11. * u,
                     u,
                     fold: flair::Fold::Up,
@@ -313,13 +332,16 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
             },
             e.source.clone(),
         )
-    } else if let Some(r) = e.readings.get(e.index) {
-        r.clone()
+    } else if let Some((title, value, detail)) = e.readings.get(e.index) {
+        // The reason matters more than what stands there otherwise.
+        let words = e.error.unwrap_or(work::page(detail).0);
+        (title.clone(), value.clone(), words.into())
     } else {
         (
             name.into(),
             e.source.clone(),
             e.error
+                .filter(|_| !e.touched)
                 .unwrap_or(if id == 0 {
                     t!("feeds-preview")
                 } else {
@@ -361,8 +383,12 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     } else {
         card = card.child(head(&title));
         if matches!(kind, kinds::RSS | kinds::PULLS | kinds::NOTE) {
-            let count = if kind == kinds::NOTE { 4 } else { 3 };
-            let size = if kind == kinds::NOTE { 24. } else { 27. };
+            // Beside the button the lines are shorter, so there are more of them.
+            let (count, size) = match kind {
+                kinds::NOTE => (4, 24.),
+                _ if page.is_some() => (4 - usize::from(e.error.is_some()), 23.),
+                _ => (3 - usize::from(e.error.is_some()), 27.),
+            };
             for (i, line) in wrapped(&value, (width / (u * size * 0.59)) as usize, count)
                 .into_iter()
                 .enumerate()
@@ -389,11 +415,30 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     if !detail.is_empty() {
         card = card.child(small(&detail))
     }
-    if e.readings.is_empty() {
-        return card;
-    }
     let count = e.readings.len();
-    let status = if e.error.is_some() {
+    let failed = e.error.is_some();
+    let touch = move |s: &mut Deck| {
+        if let Some(e) = s.work.entries.lock().unwrap().get_mut(&id) {
+            e.rotated = Some(Instant::now());
+            e.index = (e.index + 1) % e.readings.len().max(1);
+            if e.error.is_some() {
+                e.again(Local::now().timestamp())
+            }
+        }
+    };
+    let touched = |card: El| {
+        if preview || count < 2 && !failed {
+            card
+        } else {
+            gesture(card.key(format!("feed-{id}")), u, touch)
+        }
+    };
+    if count == 0 {
+        return touched(card);
+    }
+    let status = if e.touched {
+        t!("feeds-state-updating")
+    } else if failed {
         t!("feeds-state-stale")
     } else if e.busy {
         t!("feeds-state-updating")
@@ -409,16 +454,25 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         row()
             .w(width)
             .justify_between()
-            .child(small(&format!("{status} {}", e.fetched)))
+            .child(small(&format!("{status} {}", calendar::moment(e.got))))
             .child(small(&suffix)),
     );
-    if preview || count < 2 {
+    let card = touched(card);
+    let Some(page) = page.map(String::from) else {
         return card;
-    }
-    gesture(card.key(format!("feed-{id}")), u, move |s| {
-        if let Some(e) = s.work.entries.lock().unwrap().get_mut(&id) {
-            e.rotated = Some(Instant::now());
-            e.index = (e.index + 1) % e.readings.len().max(1)
-        }
-    })
+    };
+    let face = col()
+        .size(OPEN * u, OPEN * u)
+        .center()
+        .radius(20. * u)
+        .fill(ink(0.29))
+        .child(icons::symbol("out", 32. * u, ink(0.98)))
+        .label(t!("common-open"));
+    let open = gesture(face, u, move |_| platform::open_link(&page));
+    row()
+        .w(whole)
+        .center_y()
+        .justify_between()
+        .child(card)
+        .child(open.key(format!("feed-open-{id}")))
 }

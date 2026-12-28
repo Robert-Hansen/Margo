@@ -579,4 +579,6 @@ pub fn from_list(list: &[String], names: &[usize]) -> Looks {
 pub struct Draft {
     pub pick: Option<Theme>,
     pub ticks: BTreeSet<usize>,
+    /// How far the screens are scrolled.
+    pub offset: f32,
 }

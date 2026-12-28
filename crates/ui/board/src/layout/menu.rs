@@ -239,7 +239,12 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         }
         if matches!(
             r.kind,
-            kinds::AIR | kinds::DAYLIGHT | kinds::WIND | kinds::TEMPERATURE
+            kinds::AIR
+                | kinds::DAYLIGHT
+                | kinds::WIND
+                | kinds::TEMPERATURE
+                | kinds::RAIN
+                | kinds::POWER
         ) {
             rows.push(setting(
                 t!("weather-city"),
@@ -265,6 +270,25 @@ pub fn inspector(s: &Deck, w: f32, k: &Kit, layer: &mut Vec<El>) -> El {
         } else if kinds::is_unifi(r.kind) {
             rows.push(connections::line(s, r.kind, k));
             rows.extend(unifi::settings(s, *r, k, layer))
+        } else if r.kind == kinds::RAIN {
+            rows.push(rain::source(s))
+        } else if r.kind == kinds::POWER {
+            rows.extend(power::settings(s, w, k, layer))
+        } else if r.kind == kinds::LAG {
+            rows.extend(lag::settings(s, k))
+        } else if r.kind == kinds::RACE {
+            rows.extend(race::settings(s, k))
+        } else if r.kind == kinds::OWN {
+            rows.extend(own::settings(s, r.id, k))
+        } else if r.kind == kinds::AGENTS {
+            rows.extend(agents::settings(s, k))
+        } else if r.kind == kinds::HOUSE {
+            rows.push(connections::line(s, r.kind, k));
+            rows.extend(house::settings(s, r.id, k))
+        } else if r.kind == kinds::MESSAGES {
+            rows.push(messages::settings(s, r.id, k))
+        } else if r.kind == kinds::DAY {
+            rows.extend(day::settings(s, r.id, w, k, layer))
         } else if work::asks(r.kind) {
             rows.extend(work::settings(s, *r, w, k, layer));
         } else if r.kind == kinds::DICE && r.face == dice::PIPS {

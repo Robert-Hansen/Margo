@@ -135,7 +135,7 @@ pub fn empty_browser(m: &State, w: f32, h: f32, u: f32) -> El {
                 "",
                 State::sign_in,
             )
-        } else if !m.notice.is_empty() && m.engine.is_none() && m.initialized {
+        } else if !m.notice.is_empty() && m.absent() {
             (
                 "replay",
                 t!("music-unavailable"),

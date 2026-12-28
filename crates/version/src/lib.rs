@@ -81,6 +81,13 @@ pub fn repository() -> Option<&'static str> {
     Some(env!("CARGO_PKG_REPOSITORY")).filter(|r| !r.is_empty())
 }
 
+/// How Margo names itself to services: which program asks, and where its makers can be found.
+/// Nothing about the person who runs it.
+pub fn agent() -> String {
+    let home = repository().unwrap_or_default();
+    format!("Margo/{} {home}", current())
+}
+
 /// The licenses of everything built into Margo. Only a release has them, see `build.rs`.
 #[cfg(notices)]
 pub const NOTICES: Option<&str> = Some(include_str!(env!("MARGO_NOTICES_FILE")));
@@ -91,6 +98,13 @@ pub const NOTICES: Option<&str> = None;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_program_says_who_it_is_and_nothing_about_the_person() {
+        let agent = agent();
+        assert!(agent.starts_with("Margo/") && agent.contains(" https://github.com/"));
+        assert!(!agent.contains('@'));
+    }
 
     #[test]
     fn a_nightly_comes_before_the_version_it_leads_to() {

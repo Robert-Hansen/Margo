@@ -15,6 +15,8 @@ pub struct Draft {
 pub struct Pick {
     /// The one it takes the place of. None adds it.
     pub instead: Option<usize>,
+    /// The one that it shares a place with.
+    pub beside: Option<usize>,
     /// The open group.
     pub group: usize,
 }

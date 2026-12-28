@@ -45,10 +45,41 @@ pub struct Session {
     pub tempo: Option<f32>,
     pub number: i32,
     pub taps: VecDeque<Instant>,
-    pub until: Option<Instant>,
+    /// When the countdown is over, in milliseconds since 1970. This also counts while the
+    /// computer sleeps, which `Instant` only does on Windows.
+    pub until: Option<i64>,
+    /// When somebody only touched what has to be held.
+    pub hint: Option<Instant>,
+    /// How many months a calendar was turned, and when.
+    pub month: Option<(i32, Instant)>,
 }
 
+/// A calendar goes back to today when nobody touched it for this long.
+const TURNED: Duration = Duration::from_mins(1);
+
 impl Session {
+    /// The months a calendar was turned away from this one.
+    pub fn months(&self) -> i32 {
+        let turned = self.month.filter(|(_, at)| at.elapsed() < TURNED);
+        turned.map_or(0, |(by, _)| by)
+    }
+
+    /// Seconds that are left of a countdown this long.
+    pub fn left(&self, seconds: u32, now: i64) -> u32 {
+        let left = |until: i64| ((until - now).max(0) as u64).div_ceil(1000);
+        // The clock may have been put back meanwhile.
+        self.until
+            .map_or(seconds, |until| left(until).min(seconds.into()) as u32)
+    }
+
+    /// Starts a countdown, also after one that is over, or ends the one that goes on.
+    pub fn count_down(&mut self, seconds: u32, now: i64) {
+        self.until = match self.until {
+            Some(at) if at > now => None,
+            _ => Some(now + i64::from(seconds) * 1000),
+        }
+    }
+
     pub fn beat(&mut self, now: Instant) {
         if self
             .taps
@@ -75,45 +106,34 @@ impl Session {
 
 #[derive(Default, Clone)]
 pub struct Sessions(pub std::sync::Arc<std::sync::Mutex<HashMap<u64, Session>>>);
-// Instants only have meaning in this process. Store wall-clock deadlines on disk.
 pub type SavedValue = ([u16; 2], u8, i32, Option<f32>, Option<i64>, i32);
 pub type Snapshot = (
     HashMap<u64, SavedValue>,
+    // These two are always empty. All focus timers and all coins shared them once, and older
+    // files cannot be read without them.
     Option<i64>,
-    // Always empty. All coins shared it once, and older files cannot be read without it.
     Option<bool>,
     u64,
     Option<i64>,
 );
 pub const FILE: &str = "widget-values.json";
+/// No countdown takes more than 50 minutes.
+const LONGEST: i64 = 3_000_000;
 
 pub fn snapshot(s: &Deck) -> Snapshot {
     let now = Instant::now();
     let stamp = Local::now().timestamp_millis();
-    let deadline = |t: Instant| stamp + t.saturating_duration_since(now).as_millis() as i64;
     let values = s
         .sessions
         .0
         .lock()
         .unwrap()
         .iter()
-        .map(|(&id, v)| {
-            (
-                id,
-                (
-                    v.scores,
-                    v.glasses,
-                    v.day,
-                    v.tempo,
-                    v.until.map(deadline),
-                    v.number,
-                ),
-            )
-        })
+        .map(|(&id, v)| (id, (v.scores, v.glasses, v.day, v.tempo, v.until, v.number)))
         .collect();
     (
         values,
-        s.end.map(deadline),
+        None,
         None,
         s.tools.elapsed.as_millis() as u64,
         s.tools
@@ -123,12 +143,9 @@ pub fn snapshot(s: &Deck) -> Snapshot {
 }
 
 pub fn restore(s: &mut Deck, saved: Snapshot) {
-    let (values, end, _, elapsed, start) = saved;
+    let (values, _, _, elapsed, start) = saved;
     let now = Instant::now();
     let stamp = Local::now().timestamp_millis();
-    let deadline =
-        |t: i64| now + Duration::from_millis(t.saturating_sub(stamp).clamp(0, 3000000) as u64);
-    s.end = end.map(deadline);
     s.tools.elapsed = Duration::from_millis(elapsed.min(1_000_000_000_000));
     if let Some(t) = start {
         s.tools.elapsed +=
@@ -145,7 +162,7 @@ pub fn restore(s: &mut Deck, saved: Snapshot) {
                     glasses: glasses.min(99),
                     day,
                     tempo,
-                    until: until.map(deadline),
+                    until: until.map(|at| at.clamp(0, stamp + LONGEST)),
                     number: number.clamp(-9999, 9999),
                     ..Default::default()
                 },
@@ -197,7 +214,35 @@ impl Session {
     }
 }
 
+/// How long the computer slept between two looks at the clocks. On Linux and macOS, `Instant`
+/// stands still meanwhile.
+fn slept(ran: Duration, passed: i64) -> Duration {
+    let gap = passed - ran.as_millis() as i64;
+    // Less is only a clock that was set right.
+    Duration::from_millis(if gap < 10_000 { 0 } else { gap as u64 })
+}
+
+/// Lets the stopwatch go on over a sleep of the computer.
+fn catch_up(s: &mut Deck) {
+    static LAST: std::sync::Mutex<Option<(Instant, i64)>> = std::sync::Mutex::new(None);
+    let now = (Instant::now(), Local::now().timestamp_millis());
+    let last = LAST.lock().unwrap().replace(now);
+    let Some((at, stamp)) = last.filter(|_| s.tools.running.is_some() && !cfg!(windows)) else {
+        return;
+    };
+    let gap = slept(now.0 - at, now.1 - stamp);
+    if gap.is_zero() {
+        return;
+    }
+    s.tools.elapsed += gap;
+    if let Some(o) = &s.output {
+        o.update(move |d, _| d.tools.elapsed += gap)
+    }
+}
+
+/// Runs once a second on the controller.
 pub fn rollover(s: &mut Deck) {
+    catch_up(s);
     let day = today();
     let mut changed = false;
     {
@@ -223,6 +268,16 @@ impl Sessions {
         self.0.lock().unwrap().get(&id).map_or(0, |v| v.number)
     }
 
+    /// Tells for some seconds that the button has to be held.
+    pub fn hint(&self, id: u64) {
+        self.0.lock().unwrap().entry(id).or_default().hint = Some(Instant::now())
+    }
+
+    pub fn hinted(&self, id: u64) -> bool {
+        let at = self.0.lock().unwrap().get(&id).and_then(|v| v.hint);
+        at.is_some_and(|at| at.elapsed() < Duration::from_secs(4))
+    }
+
     pub fn set_number(s: &mut Deck, id: u64, value: i32) {
         s.sessions.0.lock().unwrap().entry(id).or_default().number = value;
         remember(s)
@@ -232,6 +287,32 @@ impl Sessions {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_countdown_goes_on_by_the_clock() {
+        let mut s = Session::default();
+        assert_eq!(s.left(300, 0), 300);
+        s.count_down(300, 1000);
+        assert_eq!(s.left(300, 1000), 300);
+        assert_eq!(s.left(300, 1001), 300);
+        assert_eq!(s.left(300, 300_000), 1);
+        // The computer slept for a day, or its clock was put back.
+        assert_eq!(s.left(300, 86_400_000), 0);
+        assert_eq!(s.left(300, -86_400_000), 300);
+        s.count_down(300, 2000);
+        assert_eq!(s.until, None);
+        s.until = Some(2000);
+        s.count_down(300, 2000);
+        assert_eq!(s.until, Some(302_000));
+    }
+
+    #[test]
+    fn only_a_long_gap_is_sleep() {
+        let ran = Duration::from_secs(1);
+        assert_eq!(slept(ran, 1400), Duration::ZERO);
+        assert_eq!(slept(ran, -5000), Duration::ZERO);
+        assert_eq!(slept(ran, 61_000), Duration::from_mins(1));
+    }
 
     #[test]
     fn tempo_averages_intervals_and_restarts_after_a_pause() {

@@ -167,9 +167,13 @@ pub fn entry(s: &Deck, p: usize) -> El {
         .hover(controls::mark().alpha(0.05))
         .press(controls::mark().alpha(0.1))
         .child(
-            layout::thumbnail(s, p, w, h, "side")
-                .radius(7.)
-                .clip_rounded(7.),
+            if s.sidebar.shows(p) {
+                layout::thumbnail(s, p, w, h, "side")
+            } else {
+                el().size(w, h)
+            }
+            .radius(7.)
+            .clip_rounded(7.),
         )
         .child(
             if s.tall {
@@ -377,3 +381,6 @@ pub fn heading(t: &str) -> El {
         .font(TextStyle::new(20., 600.))
         .color(ui(0.98))
 }
+
+#[cfg(test)]
+mod tests;

@@ -22,7 +22,7 @@ pub fn watch(s: &Deck) {
             c.denied = false;
             drop(c);
             if on {
-                std::thread::spawn(system::count);
+                std::thread::spawn(count);
             } else {
                 stop()
             }
@@ -128,7 +128,9 @@ pub fn draw(s: &Deck, w: f32, h: f32, preview: bool) -> El {
     let all = c.history.as_deref().unwrap_or_default();
     let place = |i: usize| format!("{} / {}", i + 1, all.len());
     let old = look.and_then(|(i, _)| Some((all.get(i)?.clone(), place(i))));
-    let last = all.first().filter(|_| now.is_none()).cloned();
+    // A game that nobody may count says so, in place of the last one.
+    let hidden = c.denied && c.session.as_ref().is_some_and(|s| s.sure >= SURE);
+    let last = all.first().filter(|_| now.is_none() && !hidden).cloned();
     drop(c);
     let u = (w / 320.).min(h / 232.);
     let face = match (old, last) {

@@ -167,7 +167,7 @@ impl View<'_> {
         let words = if fits { words.as_str() } else { "" };
         let color = if moment.is_some() { ink(1.) } else { dim() };
         let left = self.head(p, name, words, color);
-        if moment.is_none() {
+        if moment.is_none() && self.t.ready() {
             let gap = if words.is_empty() { 20. } else { 28. };
             dot(p, [left - gap, 26.], green());
             self.rhythm(p, left - gap)
@@ -256,10 +256,11 @@ impl View<'_> {
                 (down, up) = (m.1, m.2);
                 ago(m.0)
             }
-            None => t!("unifi-is-online").into(),
+            None if self.t.ready() => t!("unifi-is-online").into(),
+            None => String::new(),
         };
         let left = self.head(p, t!("unifi-internet"), &end, ink(1.));
-        if moment.is_none() {
+        if moment.is_none() && self.t.ready() {
             dot(p, [left - 28., 26.], green());
             self.rhythm(p, left - 28.)
         }

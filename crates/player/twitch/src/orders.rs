@@ -150,6 +150,7 @@ impl Worker {
         };
         let to = self.known.get(login).map(|u| u["id"].clone());
         let Some(to) = to.filter(Value::is_string) else {
+            self.note(t!("player-twitch-not-sent"));
             return Ok(());
         };
         let mut body = json!({"broadcaster_id":to,"sender_id":me.id,"message":text});

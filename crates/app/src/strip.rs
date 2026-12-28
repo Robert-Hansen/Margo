@@ -68,11 +68,14 @@ pub fn idle() -> Duration {
 
 /// Look once a second, on the controller.
 pub fn watch(s: &mut Deck) {
-    // A ringing timer, a meeting and somebody at the door must be seen.
+    // A ringing timer, a meeting, rain, cheap power, somebody at the door and an agent that asks must be seen.
     s.strip.dim = (s.strip.forced || s.strip.tried() || s.strip.minutes > 0 && s.strip.due(idle()))
         && !timers::ringing(s)
         && calendar::alert(s).is_none()
+        && !rain::waits(s)
+        && !power::waits(s)
         && !unifi::waits(s)
+        && !agents::waits(s)
 }
 
 /// Covers the display while it is dimmed. The first touch only wakes it.
@@ -134,6 +137,32 @@ pub fn saver_scene(s: &mut Deck, saver: Saver) {
 mod tests {
     use super::*;
     use rune::TouchPhase::*;
+
+    #[test]
+    fn the_touch_that_wakes_answers_no_agent() {
+        let mut s = init();
+        agents::busy(&mut s);
+        s.strip.dim = true;
+        let key = format!("agents-allow-{}", s.layouts[0][0].id);
+        let asks = |rt: &rune::Runtime<Deck>| rt.state.agents.lock().unwrap().asks.len();
+        let mut rt = rune::Runtime::new(s, overlay, (2560., 720.), rune::Env::new(true, 1.));
+        rt.frame(0.);
+        std::thread::sleep(agents::CALM);
+        let (x, y) = rt.find(&key).unwrap();
+        // The first touch wakes, the second comes too soon, and only the third is meant.
+        for left in [1, 1, 0] {
+            if left == 0 {
+                std::thread::sleep(agents::CALM)
+            }
+            rt.pointer_down(x, y);
+            rt.pointer_up(x, y);
+            for _ in 0..40 {
+                rt.frame(0.016);
+            }
+            assert!(!rt.state.strip.dim);
+            assert_eq!(asks(&rt), left);
+        }
+    }
 
     #[test]
     fn first_touch_only_wakes() {

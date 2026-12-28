@@ -193,7 +193,7 @@ pub fn destination(s: &Deck, i: usize, id: usize) -> Option<Vec<Widget>> {
     }
     r.x = x;
     r.y = y;
-    placement(list, i, r, x as f32, y as f32)
+    placement(list, i, r, x as f32, y as f32).filter(|next| agreed(list, next))
 }
 
 pub fn positions(s: &Deck, i: usize) -> Vec<(usize, String)> {

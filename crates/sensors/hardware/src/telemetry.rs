@@ -7,9 +7,13 @@ use margo_platform::t;
 #[cfg(windows)]
 use audio::*;
 use std::{
-    sync::{Arc, Mutex, atomic::Ordering, mpsc},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 #[cfg(windows)]
 use windows::{
@@ -31,6 +35,24 @@ pub struct Climate {
     pub rise: String,
     pub set: String,
     pub hourly: Vec<(String, i32, i32)>,
+    /// How many seconds the clock of the place is ahead of UTC. None where it is that of this
+    /// computer.
+    pub offset: Option<i32>,
+}
+
+impl Climate {
+    /// The time where the weather is.
+    pub fn clock<T: chrono::TimeZone>(&self, now: chrono::DateTime<T>) -> chrono::NaiveDateTime {
+        match self.offset {
+            Some(ahead) => now.naive_utc() + chrono::Duration::seconds(ahead.into()),
+            None => now.naive_local(),
+        }
+    }
+
+    /// Whether the sun is down there at a time such as 07:12.
+    pub fn night(&self, time: &str) -> bool {
+        !(self.rise.as_str()..self.set.as_str()).contains(&time)
+    }
 }
 
 #[derive(Clone, Default)]
@@ -41,6 +63,14 @@ pub struct Channel {
     pub muted: bool,
 }
 
+/// What was looked at already. Before that, an empty list says nothing.
+#[derive(Clone, Copy, Default)]
+pub struct Looked {
+    pub drives: bool,
+    pub graphics: bool,
+    pub sound: bool,
+}
+
 #[derive(Clone, Default)]
 pub struct Data {
     pub city: String,
@@ -48,12 +78,16 @@ pub struct Data {
     pub remote: Vec<String>,
     pub gpu_metrics: Vec<crate::devices::Sensor>,
     pub drives: Vec<(String, u64, u64)>,
+    pub looked: Looked,
     pub rates: Option<[f64; 2]>,
     pub power: Option<(u8, u8, u32)>,
     pub air: Option<[f64; 3]>,
     /// Temperature and load of the main graphics card. Not every card tells both.
     pub gpu: [Option<f32>; 2],
     pub weather: Option<Climate>,
+    /// When the weather and the air were read, and whether the last question had no answer.
+    pub sky_at: [Option<i64>; 2],
+    pub silent: [bool; 2],
     pub channels: Vec<Channel>,
     pub audio_error: Option<&'static str>,
 }
@@ -75,6 +109,7 @@ pub fn sampled(mut data: Data) -> Data {
         hourly: (0..6)
             .map(|i| (format!("{:02}:00", 12 + i), 6 - i / 2, 2))
             .collect(),
+        offset: None,
     });
     data.gpu = [Some(54.), Some(38.)];
     for (key, value) in [("gpu-temp", 54.), ("gpu-load", 38.)] {
@@ -161,30 +196,43 @@ pub(crate) fn tell(told: &mut Option<&'static str>, error: Option<&'static str>)
 }
 
 /// Old weather is better than none, up to here.
-const STALE: Duration = Duration::from_hours(3);
+const STALE: i64 = 3 * 3600;
 
 /// Shows a new answer. When there is none, the last one stays for a while.
-fn keep<T>(shown: &mut Option<T>, new: Option<T>, since: &mut Option<Instant>) {
+fn keep<T>(shown: &mut Option<T>, new: Option<T>, since: &mut Option<i64>, now: i64) {
     if new.is_some() {
         *shown = new;
-        *since = Some(Instant::now())
-    } else if since.is_none_or(|at| at.elapsed() > STALE) {
+        *since = Some(now)
+    } else if since.is_none_or(|at| now - at > STALE) {
         *shown = None
     }
 }
 
-/// Waits this long, and then until somebody can see a sensor.
-fn rest(seconds: u64, feed: &Feed, forget: fn(&mut Data)) {
-    let wanted = || crate::SEEN.load(Ordering::Relaxed);
+/// Seconds since 1970. Unlike the waiting of a thread, this goes on while the computer sleeps.
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |t| t.as_secs() as i64)
+}
+
+/// Waits this long, and then until somebody can see what this reads.
+fn rest(seconds: u64, wanted: &AtomicBool, feed: &Feed, forget: fn(&mut Data)) {
     thread::sleep(Duration::from_secs(seconds));
-    if !wanted() {
+    if !wanted.load(Ordering::Relaxed) {
         // Later, these would look like new values.
         forget(&mut feed.lock().unwrap());
-        while !wanted() {
+        while !wanted.load(Ordering::Relaxed) {
             thread::sleep(Duration::from_secs(1))
         }
     }
 }
+
+/// How often a monitoring program may miss a question before its sensors are gone: a minute.
+const MISSES: u32 = 12;
+
+/// How long a problem with the sound shows.
+#[cfg(windows)]
+const SHOWN: Duration = Duration::from_secs(5);
 
 /// The sensors stay in the lists, without a value.
 fn blank(sensors: &mut [crate::devices::Sensor]) {
@@ -264,18 +312,33 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
                 let mut data = disks.lock().unwrap();
                 data.drives = drives;
                 data.remote = remote;
+                data.looked.drives = true
             }
-            thread::sleep(Duration::from_secs(30));
+            // How full a drive is changes slowly, so the last numbers stay.
+            rest(30, &crate::DRIVES, &disks, |_| ());
         }
     });
     let gpu = feed.clone();
     let hardware = feed.clone();
     named("hardware", move || {
+        let mut missed = MISSES;
         loop {
-            let readings = crate::devices::monitor();
-            let delay = if readings.is_empty() { 120 } else { 5 };
-            hardware.lock().unwrap().hardware = readings;
-            rest(delay, &hardware, |data| blank(&mut data.hardware));
+            let readings = crate::devices::monitor(missed);
+            let gone = readings.is_empty();
+            missed = if gone { missed.saturating_add(1) } else { 0 };
+            {
+                let mut data = hardware.lock().unwrap();
+                if gone && missed <= MISSES {
+                    // It may only be starting again.
+                    blank(&mut data.hardware)
+                } else {
+                    data.hardware = readings
+                }
+            }
+            let delay = if missed <= MISSES { 5 } else { 60 };
+            rest(delay, &crate::MONITOR, &hardware, |data| {
+                blank(&mut data.hardware)
+            });
         }
     });
     named("graphics card", move || {
@@ -289,8 +352,9 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
                 let mut data = gpu.lock().unwrap();
                 data.gpu = current;
                 data.gpu_metrics = metrics;
+                data.looked.graphics = true
             }
-            rest(if any { 3 } else { 60 }, &gpu, |data| {
+            rest(if any { 3 } else { 60 }, &crate::SEEN, &gpu, |data| {
                 data.gpu = [None; 2];
                 blank(&mut data.gpu_metrics)
             });
@@ -299,33 +363,38 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
     let sky = feed.clone();
     named("weather", move || {
         let mut failing = [false; 2];
-        let mut since = [None; 2];
         let mut shown = None;
         loop {
             let place = location();
             if let Some((name, lat, lon)) = &place {
+                if shown != place {
+                    let mut data = sky.lock().unwrap();
+                    data.city = name.clone();
+                    data.weather = None;
+                    data.air = None;
+                    data.sky_at = [None; 2];
+                    data.silent = [false; 2];
+                    shown = place.clone()
+                }
                 let reading = weather(*lat, *lon);
                 follow("weather", &mut failing[0], reading.is_some());
                 let wait = if reading.is_some() { 900 } else { 90 };
                 {
-                    let mut data = sky.lock().unwrap();
-                    if shown != place {
-                        data.city = name.clone();
-                        data.weather = None;
-                        data.air = None;
-                        since = [None; 2];
-                        shown = place.clone()
-                    }
-                    keep(&mut data.weather, reading, &mut since[0])
+                    let data = &mut *sky.lock().unwrap();
+                    data.silent[0] = reading.is_none();
+                    keep(&mut data.weather, reading, &mut data.sky_at[0], now())
                 }
                 let air = air_quality(*lat, *lon);
                 follow("air quality", &mut failing[1], air.is_some());
-                keep(&mut sky.lock().unwrap().air, air, &mut since[1]);
-                for _ in 0..wait {
-                    thread::sleep(Duration::from_secs(1));
-                    if location() != place {
-                        break;
-                    }
+                {
+                    let data = &mut *sky.lock().unwrap();
+                    data.silent[1] = air.is_none();
+                    keep(&mut data.air, air, &mut data.sky_at[1], now())
+                }
+                let asked = now();
+                // The clock may also be set back.
+                while (asked..asked + wait).contains(&now()) && location() == place {
+                    thread::sleep(Duration::from_secs(1))
                 }
             } else {
                 thread::sleep(Duration::from_secs(1))
@@ -339,12 +408,22 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
         named("sound", move || {
             // Keep COM objects and their lifetime entirely on the audio thread.
             let Some(_com) = Com::start() else {
+                sound.lock().unwrap().looked.sound = true;
                 return;
             };
             let mut devices = read_audio().unwrap_or_default();
             let mut told = None;
+            let mut failed: Option<std::time::Instant> = None;
             loop {
-                sound.lock().unwrap().channels = devices.iter().map(|(c, _)| c.clone()).collect();
+                {
+                    let mut data = sound.lock().unwrap();
+                    data.channels = devices.iter().map(|(c, _)| c.clone()).collect();
+                    data.looked.sound = true;
+                    if failed.is_some_and(|at| at.elapsed() >= SHOWN) {
+                        failed = None;
+                        data.audio_error = None
+                    }
+                }
                 match recv.recv_timeout(Duration::from_secs(2)) {
                     Ok(Change::Level(id, value)) => {
                         if let Some((c, v)) = devices.iter_mut().find(|(c, _)| c.id == id) {
@@ -358,6 +437,7 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
                             }
                             let error = error.map(|_| t!("mixer-volume-unavailable"));
                             tell(&mut told, error);
+                            failed = error.map(|_| std::time::Instant::now());
                             sound.lock().unwrap().audio_error = error;
                         }
                     }
@@ -370,6 +450,7 @@ pub fn start() -> (Feed, mpsc::Sender<Change>) {
                             Err(_) => Some(t!("mixer-switch-failed")),
                         };
                         tell(&mut told, error);
+                        failed = error.map(|_| std::time::Instant::now());
                         sound.lock().unwrap().audio_error = error;
                     }
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
@@ -470,6 +551,7 @@ pub fn weather(lat: f64, lon: f64) -> Option<Climate> {
         high: d["temperature_2m_max"][0].as_f64()?.round() as i32,
         rise: d["sunrise"][0].as_str()?.get(11..16)?.into(),
         set: d["sunset"][0].as_str()?.get(11..16)?.into(),
+        offset: v["utc_offset_seconds"].as_i64().map(|n| n as i32),
     })
 }
 
@@ -720,17 +802,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_place_has_its_own_clock() {
+        let mut there = Climate {
+            rise: "06:10".into(),
+            set: "20:30".into(),
+            ..Default::default()
+        };
+        let now = chrono::DateTime::from_timestamp(0, 0).unwrap();
+        assert_eq!(there.clock(now).format("%H:%M").to_string(), "00:00");
+        there.offset = Some(-5 * 3600);
+        assert_eq!(there.clock(now).format("%H:%M").to_string(), "19:00");
+        let night = ["06:09", "06:10", "20:29", "20:30"].map(|t| there.night(t));
+        assert_eq!(night, [true, false, false, true]);
+    }
+
+    #[test]
     fn the_last_weather_stays_for_a_while() {
         let (mut shown, mut since) = (None, None);
-        keep(&mut shown, None, &mut since);
+        keep(&mut shown, None, &mut since, 0);
         assert_eq!(shown, None);
-        keep(&mut shown, Some(1), &mut since);
-        keep(&mut shown, None, &mut since);
-        assert_eq!(shown, Some(1));
-        keep(&mut shown, Some(2), &mut since);
+        keep(&mut shown, Some(1), &mut since, 100);
+        keep(&mut shown, None, &mut since, 200);
+        assert_eq!((shown, since), (Some(1), Some(100)));
+        keep(&mut shown, Some(2), &mut since, 300);
         assert_eq!(shown, Some(2));
-        since = Instant::now().checked_sub(STALE * 2);
-        keep(&mut shown, None, &mut since);
+        keep(&mut shown, None, &mut since, 301 + STALE);
         assert_eq!(shown, None);
     }
 

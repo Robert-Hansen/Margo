@@ -8,6 +8,7 @@ battery-this-pc = Denne pc
 battery-title = Batterier
 battery-no-devices = Ingen trådløs enhed her oplyser sit batteriniveau.
 battery-looking = Leder efter enheder
+battery-look-again = Søg igen
 battery-medium = Mellem
 battery-full = Fuldt
 battery-wired = Med ledning

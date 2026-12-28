@@ -2,7 +2,7 @@ use crate::*;
 use margo_app::timers::*;
 
 #[test]
-fn ringing_covers_every_screen_until_a_tap() {
+fn ringing_shows_on_every_screen_until_a_tap() {
     let mut s = init();
     ringing_scene(&mut s);
     s.page = 1;
@@ -12,7 +12,8 @@ fn ringing_covers_every_screen_until_a_tap() {
     let id = widgets(&s).next().unwrap();
     let mut rt = rune::Runtime::new(s, overlay, (2560., 720.), rune::Env::new(true, 1.));
     rt.frame(0.);
-    testing::tap(&mut rt, "timer-ringing");
+    rt.state.needs.settle();
+    testing::tap(&mut rt, "timer-stop");
     assert!(!ringing(&rt.state));
     let all = read(&rt.state, id);
     assert!(all[0].until.is_none() && all[1].left.is_some());

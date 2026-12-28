@@ -176,7 +176,9 @@ fn hue_rooms_and_lamps() {
     assert_eq!(h.get(&http, "lights"), Err("denied"));
     let asked = asked.lock().unwrap();
     assert!(asked[2].starts_with("PUT /api/me/groups/1/action"));
-    assert!(asked[2].ends_with(r#"{"bri":127,"on":true}"#));
+    let body = asked[2].rsplit("\r\n").next().unwrap();
+    let body: Value = serde_json::from_str(body).unwrap();
+    assert_eq!(body, json!({"on": true, "bri": 127}));
 }
 
 #[test]
@@ -215,6 +217,32 @@ fn home_assistant_lights_and_plugs() {
             .contains("authorization: bearer secret")
     );
     assert!(asked[2].ends_with(r#"{"entity_id":"switch.fan"}"#));
+}
+
+#[test]
+fn home_assistant_and_the_rest_of_the_house() {
+    let (base, asked) = house(vec![
+        json!([["Hall", ["lock.front"]]]),
+        json!([{"entity_id":"lock.front","state":"locked","attributes":{"friendly_name":"Front door"}}]),
+        json!([]),
+    ]);
+    let h = Home {
+        hue: false,
+        base,
+        token: "secret".into(),
+        print: None,
+    };
+    let http = client(None);
+    let rooms = h.rooms(&http).unwrap();
+    let (lights, rest) = h.look(&http, Some(&rooms)).unwrap();
+    assert!(lights.is_empty());
+    assert_eq!(rest.unwrap()["things"][0]["room"], "Hall");
+    assert!(h.act(&http, &json!({"id":"lock.front","act":"unlock"})));
+    assert!(!h.act(&http, &json!({"id":"lock.front","act":"break"})));
+    let asked = asked.lock().unwrap();
+    assert!(asked[0].starts_with("POST /api/template"));
+    assert!(asked[2].starts_with("POST /api/services/lock/unlock"));
+    assert_eq!(asked.len(), 3);
 }
 
 #[test]

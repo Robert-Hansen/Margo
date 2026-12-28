@@ -57,6 +57,10 @@ pub fn activate(s: &mut Deck, i: usize) {
     next.support = std::mem::take(&mut s.support);
     next.display_titles = std::mem::take(&mut s.display_titles);
     next.setup = std::mem::take(&mut s.setup);
+    // The window stays as it is, so nobody tells again where these lie in it.
+    next.edit.bounds = s.edit.bounds;
+    (next.sidebar.bounds, next.sidebar.offset) = (s.sidebar.bounds, s.sidebar.offset);
+    next.theming.offset = s.theming.offset;
     next.output = s.output.take();
     next.identify = std::mem::take(&mut s.identify);
     next.active = s.active;
@@ -64,7 +68,15 @@ pub fn activate(s: &mut Deck, i: usize) {
     // The display holds on to its copies of these.
     next.music_delay = s.music_delay.clone();
     next.bells = s.bells.clone();
+    next.rain = s.rain.clone();
+    next.power = s.power.clone();
+    next.lag = s.lag.clone();
+    next.race = s.race.clone();
+    next.own = s.own.clone();
     next.links = s.links.clone();
+    next.agents = s.agents.clone();
+    next.messages = s.messages.clone();
+    next.day = s.day.clone();
     next.link_form = std::mem::take(&mut s.link_form);
     next.backup = std::mem::take(&mut s.backup);
     let undo = next.backup.undo.take().filter(|_| same);

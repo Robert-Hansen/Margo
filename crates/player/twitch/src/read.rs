@@ -69,6 +69,7 @@ impl Worker {
             if let Some(v) = self.ask("channels/followers", &query)? {
                 self.feed.set_followers(&v)
             }
+            self.feed.begun = true;
             self.share()
         }
         if self.is_due("ask") && self.wants.ask && me.partner {
@@ -82,8 +83,9 @@ impl Worker {
             self.share()
         }
         if self.is_due("ads") && self.wants.ads && me.partner {
-            if let Some(v) = self.ask("channels/ads", &[("broadcaster_id", id)])? {
-                self.feed.set_ads(&v["data"][0])
+            match self.ask("channels/ads", &[("broadcaster_id", id)])? {
+                Some(v) => self.feed.set_ads(&v["data"][0]),
+                None => self.feed.ads["unknown"] = json!(true),
             }
             self.share();
             self.after("ads", LOOK)
@@ -141,7 +143,10 @@ impl Worker {
             .collect();
         if !new.is_empty() {
             let query: Vec<_> = new.iter().map(|l| ("login", l.as_str())).collect();
-            let found = self.ask("users", &query)?.unwrap_or_default();
+            // A refusal says nothing about whether they exist, so they are asked for again.
+            let Some(found) = self.ask("users", &query)? else {
+                return Ok(());
+            };
             for login in &new {
                 let user = list(&found).iter().find(|u| u["login"] == login.as_str());
                 self.known

@@ -146,3 +146,20 @@ fn old_games_survive_a_file_that_cannot_be_read() {
     std::fs::remove_file(&file).unwrap();
     std::fs::remove_file(&broken).unwrap();
 }
+
+#[test]
+fn counting_begins_again_when_it_ends_by_itself() {
+    let mut c = Counter {
+        on: true,
+        runs: 2,
+        ..Default::default()
+    };
+    c.ended(1);
+    assert!(c.on, "a newer one counts");
+    c.denied = true;
+    c.ended(2);
+    assert!(c.on, "nobody may count");
+    c.denied = false;
+    c.ended(2);
+    assert!(!c.on);
+}

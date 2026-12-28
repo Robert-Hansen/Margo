@@ -225,6 +225,11 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
     let work = s.work.clone();
     let show = |source: &str, rows| work.show(r.id, source, rows);
     match r.kind {
+        kinds::RAIN => rain::pose(s),
+        kinds::POWER => power::pose(s),
+        kinds::LAG => lag::pose(s),
+        kinds::RACE => race::pose(s),
+        kinds::OWN => own::pose(s, r),
         kinds::STOCK => show(
             "MRGO",
             vec![row("MRGO  ·  USD", "128.40", "+1.35%  ·  May be delayed")],
@@ -292,6 +297,10 @@ pub fn fill(s: &mut Deck, r: layout::Widget) {
         clipboard::KIND => clipboard::show(s, r.id),
         timers::KIND => timers::show(s, r.id, moment()),
         folder::MACRO => folder::show(s, r.id),
+        kinds::HOUSE => s.links.lock().unwrap().house = house::House::sample(),
+        kinds::MESSAGES => messages::pose(s, r.id),
+        kinds::DAY => day::pose(s, r.id),
+        kinds::AGENTS => *s.agents.lock().unwrap() = agents::Agents::sample(),
         _ => {}
     }
 }

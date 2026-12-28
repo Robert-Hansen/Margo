@@ -1,24 +1,40 @@
 # Automation
 
-## Scenes
+## Rules
 
 <img src="pictures/automation.png" alt="The list of what Margo does by itself, in the preferences" width="100%">
 
-**Preferences › Automation** is one list of what Margo does by itself: when a call begins, when a game starts, and when an app is open. If several happen at once, the one highest in the list counts. Drag a line to move it, or switch it off for a while.
+**Preferences › Automation** is one list of what Margo does by itself, each line a sentence: when this, do that. **New rule** adds a line. If several happen at once, the one highest in the list counts. Drag a line to move it, or switch it off for a while.
 
-A call or a game can:
+| When | How Margo notices, and how long it lasts |
+| --- | --- |
+| A time | Every day from one time until another |
+| Sunset or sunrise | At the place of your [weather](widgets.md), until the sun rises or sets again |
+| Someone comes or goes | The people from **Who is home**, which needs a [UniFi console](connections/unifi.md) |
+| A game | A program fills a display and draws at least 20 pictures a second (on macOS filling the display is enough) |
+| An app | While the app is open |
+| A call | You are in a Discord call |
+| A sensor | It goes over or under a value you choose, such as 85 °C |
+| A meeting | Up to an hour before it, until it ends. Needs your [calendar](connections/calendar.md) |
+
+A rule can also wait for more: **only if** someone is home, it is a weekday, or no game runs.
+
+Then it can:
 
 - open a screen
+- change smart lights, all or one of them
 - set the volume
-- dim the touch display
-- change smart lights
+- show a card on the display
+- change the theme of all screens
+- dim the display
+- press one of your macro buttons
+- start a scene of Home Assistant
 
-Everything goes back afterwards.
+When it is over, the screen, the volume and the lights go back, unless you turn that off. The theme and the dimmed display always end with the rule. A screen that you opened yourself in the meantime stays.
 
-| Event | How Margo notices |
-| --- | --- |
-| Game starts | A program fills a display and draws at least 20 pictures a second (on macOS filling the display is enough) |
-| Call begins | You join a Discord call |
+If Margo starts in the middle of a rule, such as after sunset, only the theme and the dimmed display follow. Your lights and sound are left alone.
+
+A rule from a [file](settings-and-privacy.md) that presses a macro button, starts a scene of Home Assistant or changes one certain light is off until you turn it on. Choose its macro button again first.
 
 ## Macro buttons
 
@@ -50,6 +66,16 @@ The display dims after ten minutes without touch, mouse or keyboard, and wakes a
 | Cat nap | A cat sleeps by the window until a firefly comes by |
 
 **Try on the display** shows the chosen one for half a minute, while your widgets are on the display. A ringing timer and a meeting that starts still come through. With the **Static** setting, a screensaver is a picture that only changes with the time.
+
+## When something needs you
+
+<img src="pictures/needs.png" alt="A card at the right side of the display: a coding agent asks whether it may run a command. The widgets beside it stay in place" width="100%">
+
+A ringing timer, a meeting that starts, somebody at the door, rain, cheap power, a rule that tells you something and a coding agent that asks all share one card at the side of the display. You can still use the widgets beside it. When several wait, the card says how many, and the arrow shows the next one.
+
+What cannot wait comes first: water, the doorbell and timers. Everything else waits until you are done with what is on the card. A touch counts only after the card was there for a moment, so nothing is answered by accident.
+
+**Preferences › Displays** moves the card to the left side, and says whether coding agents may use it.
 
 ## Shortcuts
 

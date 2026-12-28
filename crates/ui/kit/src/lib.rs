@@ -14,13 +14,17 @@ pub mod languages;
 pub mod links;
 pub mod logo;
 pub mod music;
+pub mod needs;
 pub mod notices;
 pub mod pen;
+pub mod remind;
 pub mod setup;
 pub mod shapes;
+pub mod sheet;
 pub mod studio;
 pub mod themes;
 pub mod updates;
+pub mod weather;
 pub mod work;
 
 pub use gesture::*;

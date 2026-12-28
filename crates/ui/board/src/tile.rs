@@ -10,6 +10,7 @@ pub fn tile(
     preview: bool,
     style: u8,
     mode: u8,
+    id: u64,
 ) -> El {
     let tint = tint(s);
     let mut card = col()
@@ -129,44 +130,40 @@ pub fn tile(
         }
         kinds::FOCUS => {
             let duration = [1500, 300, 3000][mode as usize];
-            let secs = s.end.map_or(duration, |t| {
-                t.saturating_duration_since(Instant::now())
-                    .as_secs_f32()
-                    .ceil() as u32
-            });
+            let state = s.sessions.0.lock().unwrap().get(&id).cloned();
+            let state = state.unwrap_or_default();
+            let secs = state.left(duration, timers::stamp());
             card.child(turn(format!("{:02}:{:02}", secs / 60, secs % 60)))
                 .child(gesture(
                     flair::progress(
                         &format!("timer{i}"),
-                        match s.end {
+                        match state.until {
                             None => t!("common-start"),
                             Some(_) if secs > 0 => t!("clock-tap-to-reset"),
-                            Some(_) => t!("common-reset"),
+                            Some(_) => t!("timers-again"),
                         },
-                        (s.end.is_some() && secs > 0).then_some(1. - secs as f32 / duration as f32),
+                        (state.until.is_some() && secs > 0)
+                            .then_some(1. - secs as f32 / duration as f32),
                         tint,
                         u,
                     )
+                    .h(sheet::TOUCH * u)
                     .radius(28. * u)
                     .key(format!("timer{i}")),
                     u,
                     move |s: &mut Deck| {
-                        s.end = if s.end.is_some() {
-                            None
-                        } else {
-                            Some(Instant::now() + Duration::from_secs(duration.into()))
-                        };
-                        instruments::remember(s);
-                        let end = s.end;
-                        if let Some(c) = &s.controller {
-                            c.update(move |s, _| s.end = end)
-                        }
+                        let mut all = s.sessions.0.lock().unwrap();
+                        all.entry(id)
+                            .or_default()
+                            .count_down(duration, timers::stamp());
+                        drop(all);
+                        instruments::remember(s)
                     },
                 ))
         }
         kinds::CALENDAR => {
             if mode == 1 {
-                return card.child(dashboard::month(s, u));
+                return months::draw(s, id, card, u, preview);
             }
             let mut week = row().gap(3. * u);
             for n in 0..7 {
@@ -192,8 +189,12 @@ pub fn tile(
         }
         kinds::LAUNCH => {
             let mut apps = row().gap(8. * u);
-            for name in ["Notes", "Calc", "Files"] {
-                if mode == 1 && name == "Calc" {
+            for (program, icon, name) in [
+                ("Notes", "notes", t!("folder-notes")),
+                ("Calc", "calc", t!("folder-calculator")),
+                ("Files", "files", t!("folder-files")),
+            ] {
+                if mode == 1 && program == "Calc" {
                     continue;
                 }
                 apps = apps.child(gesture(
@@ -206,27 +207,28 @@ pub fn tile(
                         .fill(ink(0.29))
                         .press(ink(0.4))
                         .feedback()
-                        .child(icons::symbol(&name.to_lowercase(), 42. * u, tint))
-                        .child(label(name, 16. * u, ink(0.96))),
+                        .child(icons::symbol(icon, 42. * u, tint))
+                        .child(label(name, small_enough(name, 16. * u, 90. * u), ink(0.96))),
                     u,
                     move |s: &mut Deck| {
-                        if platform::launch(name).is_err() {
-                            s.status = t!("folder-launch-failed").into()
+                        if platform::launch(program).is_err() {
+                            // A macro tells it the same way, and `folder::tick` clears both.
+                            let why = t!("folder-launch-failed");
+                            s.folder.failed = Some((id, Instant::now(), why))
                         }
                     },
                 ))
             }
+            let failed = s.folder.failed.filter(|v| v.0 == id && !preview);
             card.child(apps)
+                .children(failed.map(|(_, _, why)| small(why.into())))
         }
         _ => card
             .child(label(
-                if mode == 0 {
-                    t!("sensors-threads", count = s.sys.cpus().len())
-                } else {
-                    t!(
-                        "sensors-cores",
-                        count = System::physical_core_count().unwrap_or_default()
-                    )
+                match cores().filter(|_| mode != 0) {
+                    Some(count) => t!("sensors-cores", count = count),
+                    // Some systems only tell the threads.
+                    None => t!("sensors-threads", count = s.sys.cpus().len()),
                 },
                 43. * u,
                 ink(0.98),
@@ -237,6 +239,12 @@ pub fn tile(
                 minutes = System::uptime() / 60 % 60
             ))),
     }
+}
+
+/// The cores of the processor, which are only asked for once.
+fn cores() -> Option<usize> {
+    static CORES: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    *CORES.get_or_init(System::physical_core_count)
 }
 
 pub fn confirm_remove(s: &mut Deck, p: usize) {
@@ -257,3 +265,6 @@ pub fn add_screen(s: &mut Deck) {
     select_page(s, p);
     save(s)
 }
+
+#[cfg(test)]
+mod tests;

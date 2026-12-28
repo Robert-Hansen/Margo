@@ -8,14 +8,16 @@ publish.workspace = true
 
 [features]
 # Tests touch neither the settings nor the computer. Only `dev-dependencies` turn this on.
-testing = ["margo-ui-backup/testing", "margo-ui-connections/testing", "margo-ui-profiles/testing", "margo-ui-support/testing"]
+testing = ["margo-ui-backup/testing", "margo-ui-connections/testing", "margo-ui-others/testing", "margo-ui-profiles/testing", "margo-ui-support/testing"]
 
 [dependencies]
 margo-ui-backup.workspace = true
 margo-ui-connections.workspace = true
+margo-ui-others.workspace = true
 margo-ui-profiles.workspace = true
 margo-ui-support.workspace = true
 margo-ui-release.workspace = true
+chrono.workspace = true
 rune.workspace = true
 rune-kit.workspace = true
 serde_json.workspace = true
@@ -23,6 +25,7 @@ serde_json.workspace = true
 [dev-dependencies]
 margo-ui-backup = { workspace = true, features = ["testing"] }
 margo-ui-connections = { workspace = true, features = ["testing"] }
+margo-ui-others = { workspace = true, features = ["testing"] }
 margo-ui-profiles = { workspace = true, features = ["testing"] }
 margo-ui-support = { workspace = true, features = ["testing"] }
 

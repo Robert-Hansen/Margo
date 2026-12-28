@@ -8,6 +8,7 @@ battery-this-pc = This PC
 battery-title = Batteries
 battery-no-devices = No wireless device here reports its battery level.
 battery-looking = Looking for devices
+battery-look-again = Look again
 battery-medium = Medium
 battery-full = Full
 battery-wired = Wired

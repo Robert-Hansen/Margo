@@ -15,7 +15,7 @@ pub fn scoreboard(p: &Part) -> El {
     let state = p.state();
     let score = |i: usize| {
         col()
-            .size((width - 12. * u) / 2., height - 82. * u)
+            .size((width - 12. * u) / 2., height - 91. * u)
             .center()
             .radius(18. * u)
             .fill(c.alpha(if state.scores[i] > state.scores[1 - i] {
@@ -41,11 +41,31 @@ pub fn scoreboard(p: &Part) -> El {
         .child(p.action("away", score(1), |s, n| {
             s.scores[1] = (s.scores[1] + [1, 2, 3][n]).min(999)
         }));
-    p.card().child(teams).child(
-        p.action("reset", p.button(t!("common-reset"), 140.), |s, _| {
-            s.scores = [0; 2]
-        }),
-    )
+    let hinted = !p.preview && s.sessions.hinted(id);
+    let reset = p.button(
+        if hinted {
+            t!("common-hold-to-reset")
+        } else {
+            t!("common-reset")
+        },
+        250.,
+    );
+    p.card().child(teams).child(if p.preview {
+        reset
+    } else {
+        // A whole game is gone too easily with one tap.
+        flair::hold(
+            gesture(reset, u, move |s| s.sessions.hint(id)),
+            &format!("action-{id}-reset"),
+            16. * u,
+            move |s| {
+                if let Some(v) = s.sessions.0.lock().unwrap().get_mut(&id) {
+                    v.scores = [0; 2]
+                }
+                remember(s)
+            },
+        )
+    })
 }
 
 pub fn tempo(p: &Part) -> El {
@@ -79,11 +99,7 @@ pub fn rest(p: &Part) -> El {
     let n = p.n;
     let state = p.state();
     let seconds = [30, 60, 120][n];
-    let left = state.until.map_or(seconds, |t| {
-        t.saturating_duration_since(Instant::now())
-            .as_secs_f32()
-            .ceil() as u64
-    });
+    let left = state.left(seconds, Local::now().timestamp_millis());
     let caption = if left == 0 {
         t!("timers-again")
     } else if state.until.is_some() {
@@ -95,11 +111,6 @@ pub fn rest(p: &Part) -> El {
         .child(p.head(t!("widgets-rest")))
         .child(p.main(format!("{:02}:{:02}", left / 60, left % 60)))
         .child(p.action("timer", p.button(caption, 180.), |s, n| {
-            let now = Instant::now();
-            s.until = if s.until.is_some_and(|t| t > now) {
-                None
-            } else {
-                Some(now + Duration::from_secs([30, 60, 120][n]))
-            };
+            s.count_down([30, 60, 120][n], Local::now().timestamp_millis())
         }))
 }

@@ -8,6 +8,8 @@ accepted = [
     "BSD-3-Clause",
     "ISC",
     "Unicode-3.0",
+    # Keeps the order in the settings of other programs.
+    "Zlib",
     # The sound library Symphonia.
     "MPL-2.0",
     # The font.

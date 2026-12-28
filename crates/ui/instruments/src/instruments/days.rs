@@ -14,8 +14,9 @@ pub fn temperature(p: &Part) -> El {
         ..
     } = *p;
     let Some(v) = s.data.weather.as_ref().filter(|v| v.hourly.len() == 6) else {
-        return p.card().child(p.note(t!("weather-no-forecast").into()));
+        return weather::missing(s, false, 19. * u, width, u);
     };
+    let old = weather::from(s, false);
     let low = v.hourly.iter().map(|v| v.1).min().unwrap_or(0);
     let high = v.hourly.iter().map(|v| v.1).max().unwrap_or(0);
     let mut hours = row().gap(4. * u);
@@ -51,7 +52,7 @@ pub fn temperature(p: &Part) -> El {
         .child(
             p.head(&format!(
                 "{} · {}",
-                s.data.city,
+                old.as_deref().unwrap_or(&s.data.city),
                 if n == 1 { "°F" } else { "°C" }
             ))
             .max_w(width)

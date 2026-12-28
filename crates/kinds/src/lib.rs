@@ -125,6 +125,15 @@ kinds! {
     UNIFI_HOME = 112,
     UNIFI_ROOMS = 113,
     UNIFI_DEVICES = 114,
+    RAIN = 115,
+    AGENTS = 116,
+    POWER = 117,
+    HOUSE = 118,
+    MESSAGES = 119,
+    LAG = 120,
+    RACE = 121,
+    DAY = 122,
+    OWN = 123,
 }
 
 /// The widget with a name such as `now-playing`.

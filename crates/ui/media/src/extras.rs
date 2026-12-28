@@ -352,6 +352,17 @@ pub fn gallery(
     id: u64,
 ) -> El {
     let base = el().size(w, h).center().radius(16. * u).fill(ink(0.2));
+    let count = s.tools.paths(id).len();
+    let base = if kind == kinds::SLIDESHOW && !preview && count > 1 {
+        gesture(base.label(t!("media-next-picture")), u, move |s| {
+            // Counted on from here, so that it stays one ahead of the clock.
+            let next = (s.sessions.number(id) + 1) % count as i32;
+            instruments::Sessions::set_number(s, id, next)
+        })
+        .key(format!("slides-{id}"))
+    } else {
+        base
+    };
     if kind == kinds::IMAGE
         && let Some(video) = s.tools.clip(id)
     {
@@ -367,8 +378,8 @@ pub fn gallery(
     let i = if kind == kinds::IMAGE {
         0
     } else {
-        Local::now().timestamp() as usize / [10, 5, 30][mode as usize]
-            % s.tools.paths(id).len().max(1)
+        let turned = s.sessions.number(id).max(0) as usize;
+        (Local::now().timestamp() as usize / [10, 5, 30][mode as usize] + turned) % count.max(1)
     };
     if let Some(path) = s.tools.paths(id).get(i)
         && let Some(cache) = &s.tools.images
@@ -414,59 +425,121 @@ pub fn gallery(
     )
 }
 
-fn key_rows(mode: u8) -> [&'static str; 5] {
+/// The rows of keys. ⇧ is Shift, ␣ the space bar, ⌫ deletes and ⏎ is Enter.
+fn key_rows(mode: u8) -> Vec<&'static str> {
+    if mode == 1 {
+        return vec!["1234567890", "⇧,.-␣⌫⏎"];
+    }
     let (top, home) = match mode {
         2 => ("qwertyuiopå", "asdfghjklæø"),
         3 => ("qwertyuiopå", "asdfghjkløæ"),
         4 => ("qwertyuiopå", "asdfghjklöä"),
         _ => ("qwertyuiop", "asdfghjkl"),
     };
-    ["1234567890", top, home, "zxcvbnm", "^ _<"]
+    vec!["1234567890", top, home, "⇧zxcvbnm⌫", ",.␣-?'⏎"]
+}
+
+/// What a key writes while Shift is on.
+fn shifted(key: char) -> char {
+    match key {
+        '1' => '!',
+        '2' => '@',
+        '3' => '#',
+        '4' => '$',
+        '5' => '%',
+        '6' => '&',
+        '7' => '/',
+        '8' => '(',
+        '9' => ')',
+        '0' => '=',
+        ',' => ';',
+        '.' => ':',
+        '-' => '_',
+        '?' => '+',
+        '\'' => '"',
+        _ => key.to_uppercase().next().unwrap_or(key),
+    }
+}
+
+/// The side of a key, and the space to the next.
+const KEY: f32 = sheet::TOUCH;
+const SPACE: f32 = 6.;
+
+/// How wide a row with so many keys is.
+fn keys_wide(count: usize) -> f32 {
+    count as f32 * (KEY + SPACE) - SPACE
+}
+
+/// How wide the keys of a row are, so that wide ones fill the keyboard.
+fn key_widths(chars: &str, whole: f32) -> Vec<f32> {
+    let wide = |key: char| "⇧␣⌫⏎".contains(key);
+    let count = chars.chars().count();
+    let more = chars.chars().filter(|k| wide(*k)).count().max(1) as f32;
+    let spare = (whole - keys_wide(count)).max(0.) / more;
+    let all = chars.chars();
+    all.map(|k| KEY + if wide(k) { spare } else { 0. })
+        .collect()
+}
+
+/// Why neither keys nor the pointer would do anything, instead of controls that stay silent.
+fn blocked(why: &str, w: f32, h: f32) -> El {
+    let u = (w / 360.).min(h / 270.).min(1.6);
+    let lines = pen::wrap_all(why, 22. * u, w * 0.9);
+    let lines = lines.into_iter().map(|line| label(line, 22. * u, ink(0.9)));
+    let page = col().size(w, h).center().gap(4. * u).radius(20. * u);
+    gesture(page.children(lines).label(why.to_owned()), u, |_| {
+        input::ask()
+    })
 }
 
 pub fn keyboard(s: &Deck, w: f32, h: f32, preview: bool, mode: u8) -> El {
-    let u = (w / if mode >= 2 { 796. } else { 726. }).min(h / 350.);
-    let mut board = col().center().gap(6. * u);
-    for chars in key_rows(mode) {
-        if mode == 1 && chars != "1234567890" && chars != "^ _<" {
-            continue;
-        }
-        let mut line = row().gap(6. * u).center();
-        for key in chars.chars() {
-            if key == ' ' {
-                continue;
-            }
-            let (caption, width) = match key {
-                '^' => (t!("media-shift").into(), 126.),
-                '_' => (t!("media-space").into(), 314.),
-                '<' => ("⌫".into(), 126.),
-                _ if s.tools.shift => (key.to_uppercase().collect(), 64.),
-                _ => (key.to_string(), 64.),
+    if let Some(why) = input::missing().filter(|_| !preview) {
+        return blocked(why, w, h);
+    }
+    let rows = key_rows(mode);
+    let whole = keys_wide(if mode >= 2 { 11 } else { 10 });
+    let u = (w / (whole + 8.)).min(h / (keys_wide(rows.len()) + 8.));
+    let mut board = col().center().gap(SPACE * u);
+    for chars in rows {
+        let mut line = row().gap(SPACE * u).center();
+        for (key, width) in chars.chars().zip(key_widths(chars, whole)) {
+            let caption = match key {
+                '⇧' => t!("media-shift").into(),
+                '␣' => t!("media-space").into(),
+                '⏎' => "↵".into(),
+                '⌫' => "⌫".into(),
+                _ if s.tools.shift => shifted(key).to_string(),
+                _ => key.to_string(),
             };
             let keycap = el()
-                .size(width * u, 60. * u)
+                .size(width * u, KEY * u)
                 .radius(11. * u)
                 .center()
-                .fill(if key == '^' && s.tools.shift {
+                .fill(if key == '⇧' && s.tools.shift {
                     tint(s)
                 } else {
                     ink(0.315)
                 })
                 .press(ink(0.52))
                 .feedback()
-                .child(label(caption, 23. * u, ink(0.99)));
+                .child(label(
+                    &caption,
+                    small_enough(&caption, 23. * u, (width - 10.) * u),
+                    ink(0.99),
+                ));
             line = line.child(if preview {
                 keycap
             } else {
                 gesture(keycap, u, move |s| {
-                    if key == '^' {
-                        s.tools.shift = !s.tools.shift;
-                        return;
-                    }
                     match key {
-                        '_' => input::key(input::Key::Space),
-                        '<' => input::key(input::Key::Delete),
-                        _ if s.tools.shift => key.to_uppercase().for_each(input::letter),
+                        '⇧' => {
+                            s.tools.shift = !s.tools.shift;
+                            return;
+                        }
+                        '␣' => input::key(input::Key::Space),
+                        '⌫' => input::key(input::Key::Delete),
+                        '⏎' => input::key(input::Key::Enter),
+                        _ if s.tools.shift => input::letter(shifted(key)),
                         _ => input::letter(key),
                     }
                     s.tools.shift = false;
@@ -478,10 +551,28 @@ pub fn keyboard(s: &Deck, w: f32, h: f32, preview: bool, mode: u8) -> El {
     board
 }
 
+/// Whole steps of the pointer. What is left stays in `rest`, so a slow finger moves it too.
+fn steps(rest: &mut f32, by: f32) -> i32 {
+    *rest += by;
+    let whole = rest.trunc();
+    *rest -= whole;
+    whole as i32
+}
+
+/// A finger that moved less than this only taps.
+const TAP: f32 = 6.;
+/// How far a finger goes for one notch of the wheel.
+const NOTCH: f32 = 24.;
+
 pub fn pad(w: f32, h: f32, u: f32, preview: bool, mode: u8) -> El {
+    if let Some(why) = input::missing().filter(|_| !preview) {
+        return blocked(why, w, h);
+    }
     let speed = [1.6, 0.8, 2.4][mode as usize];
+    // The strip at the right scrolls.
+    let (high, strip) = (h - 97. * u, KEY * u);
     let mut pad = el()
-        .size(w - 14. * u, h - 91. * u)
+        .size(w - 22. * u - strip, high)
         .radius(20. * u)
         .fill(ink(0.24))
         .center()
@@ -495,11 +586,51 @@ pub fn pad(w: f32, h: f32, u: f32, preview: bool, mode: u8) -> El {
                 if d.cancelled || d.escaped {
                     return;
                 }
-                let dx = d.dx - d.data_xy[0];
-                let dy = d.dy - d.data_xy[1];
+                if d.data == 0. {
+                    if d.dx.hypot(d.dy) < TAP {
+                        // A click by a mouse would land here again, without end.
+                        if d.touch() && matches!(d.phase, rune::Phase::Up) {
+                            input::click(false)
+                        }
+                        return;
+                    }
+                    // The pointer starts where it is, without a jump.
+                    d.data = 1.;
+                    d.data_xy = [d.dx, d.dy]
+                }
+                let [dx, dy] = [d.dx - d.data_xy[0], d.dy - d.data_xy[1]];
                 d.data_xy = [d.dx, d.dy];
-                if dx != 0. || dy != 0. {
-                    input::move_by((dx * speed) as i32, (dy * speed) as i32)
+                let [x, y, ..] = &mut d.data_rect;
+                let (x, y) = (steps(x, dx * speed), steps(y, dy * speed));
+                if x != 0 || y != 0 {
+                    input::move_by(x, y)
+                }
+            })
+            .touch_drags_at_once()
+    }
+    let mut wheel = col()
+        .size(strip, high)
+        .radius(20. * u)
+        .fill(ink(0.24))
+        .center()
+        .gap(high * 0.3)
+        .label(t!("media-scroll"))
+        .children(["↑", "↓"].map(|way| label(way, 24. * u, ink(0.65))));
+    if !preview {
+        wheel = wheel
+            .cursor(rune::Cursor::Grab)
+            .hover(ink(0.35))
+            .press(ink(0.41))
+            .on_drag(move |_: &mut Deck, d, _| {
+                if d.cancelled || d.escaped {
+                    return;
+                }
+                let moved = d.dy - d.data;
+                d.data = d.dy;
+                // The page follows the finger, as on a phone.
+                let notches = steps(&mut d.data_rect[0], moved / NOTCH);
+                if notches != 0 {
+                    input::scroll(notches)
                 }
             })
             .touch_drags_at_once()
@@ -507,7 +638,7 @@ pub fn pad(w: f32, h: f32, u: f32, preview: bool, mode: u8) -> El {
     let mut buttons = row().gap(8. * u);
     for right in [false, true] {
         let b = el()
-            .size((w - 22. * u) / 2., 62. * u)
+            .size((w - 22. * u) / 2., KEY * u)
             .center()
             .radius(14. * u)
             .fill(ink(0.31))
@@ -528,7 +659,8 @@ pub fn pad(w: f32, h: f32, u: f32, preview: bool, mode: u8) -> El {
             gesture(b, u, move |_| input::click(right))
         })
     }
-    col().center().gap(9. * u).child(pad).child(buttons)
+    let pads = row().gap(8. * u).child(pad).child(wheel);
+    col().center().gap(9. * u).child(pads).child(buttons)
 }
 
 pub fn recent_scene(s: &mut Deck) {
@@ -664,5 +796,33 @@ mod tests {
         forget(&mut s, None);
         assert_eq!(s.tools.recent, [] as [std::path::PathBuf; 0]);
         assert_eq!(s.tools.sources, sources);
+    }
+
+    #[test]
+    fn a_slow_finger_moves_the_pointer() {
+        let mut rest = 0.;
+        let moved: i32 = (0..10).map(|_| steps(&mut rest, 0.4)).sum();
+        assert_eq!(moved, 4);
+        let back: i32 = (0..10).map(|_| steps(&mut rest, -0.4)).sum();
+        assert_eq!(back, -4);
+    }
+
+    #[test]
+    fn every_row_fills_the_keyboard() {
+        for mode in 0..5 {
+            let whole = keys_wide(if mode >= 2 { 11 } else { 10 });
+            let rows = key_rows(mode);
+            assert!(rows.last().unwrap().ends_with('⏎'));
+            for chars in rows {
+                let widths = key_widths(chars, whole);
+                let gaps = SPACE * (widths.len() - 1) as f32;
+                let wide = widths.iter().sum::<f32>() + gaps;
+                assert!(wide <= whole + 0.1 && widths.iter().all(|w| *w >= KEY));
+                if chars.contains(['⇧', '⏎']) {
+                    assert!((wide - whole).abs() < 0.1, "{chars}")
+                }
+            }
+        }
+        assert_eq!([shifted('1'), shifted('æ'), shifted('.')], ['!', 'Æ', ':']);
     }
 }

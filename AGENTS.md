@@ -49,6 +49,7 @@ A package is called after its folder: `crates/ui/dice` is `margo-ui-dice`.
 | `crates/app` | The program `margo`: windows and start | all above |
 | `crates/player/` | The program `margo-player`: plays music, talks to Discord, OBS and lights | language |
 | `crates/installer` | The Windows installer | language |
+| `screens/` | [Screens from others](CONTRIBUTING.md#share-a-screen), which Margo reads from GitHub. `list.json` names them | |
 | `tests/` | Tests that need several crates | the app |
 | `scripts/` | [Tools](docs/development.md#scripts) for building, checking and cleaning up | |
 

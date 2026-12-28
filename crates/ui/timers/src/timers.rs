@@ -4,6 +4,7 @@ pub use margo_ui_kit::timers::*;
 
 use super::*;
 use chrono::Timelike;
+use needs::Need;
 use std::time::Instant;
 
 /// Milliseconds until a timer nobody stops becomes quiet.
@@ -26,7 +27,7 @@ fn clock(at: i64) -> String {
     }
 }
 
-fn write(s: &Deck, id: u64, all: &[Timer]) {
+pub fn write(s: &Deck, id: u64, all: &[Timer]) {
     s.work.set(id, serde_json::to_string(all).unwrap(), 0);
     s.work.save();
 }
@@ -38,6 +39,36 @@ pub fn change(s: &mut Deck, id: u64, i: usize, edit: impl Fn(&mut Timer)) {
         write(s, id, &all);
         sound(ringing(s))
     }
+}
+
+/// The focus and rest timers, which only count down once.
+fn short(s: &Deck) -> Vec<(u64, &'static str)> {
+    let all = s.layouts.iter().flatten();
+    all.filter_map(|r| match r.kind {
+        kinds::FOCUS => Some((r.id, t!("widgets-focus"))),
+        kinds::REST => Some((r.id, t!("widgets-rest"))),
+        _ => None,
+    })
+    .collect()
+}
+
+/// Ends the short ones that are due since `ago` milliseconds, and says which.
+fn end(s: &mut Deck, now: i64, ago: i64) -> Vec<(i64, String)> {
+    let mut ended = Vec::new();
+    {
+        let mut all = s.sessions.0.lock().unwrap();
+        for (id, name) in short(s) {
+            if let Some(v) = all.get_mut(&id)
+                && let Some(at) = v.until.take_if(|at| *at + ago <= now)
+            {
+                ended.push((at, name.to_owned()))
+            }
+        }
+    }
+    if !ended.is_empty() {
+        instruments::remember(s)
+    }
+    ended
 }
 
 pub fn widgets(s: &Deck) -> impl Iterator<Item = u64> {
@@ -78,6 +109,16 @@ pub fn calls(s: &Deck) -> Vec<String> {
         .filter(|t| t.rings(now))
         .map(|t| t.name)
         .collect();
+    {
+        let all = s.sessions.0.lock().unwrap();
+        let due = |id| {
+            all.get(&id)
+                .and_then(|v| v.until)
+                .is_some_and(|at| at <= now)
+        };
+        let short = short(s).into_iter().filter(|(id, _)| due(*id));
+        names.extend(short.map(|(_, name)| name.to_owned()))
+    }
     let bells = s.bells.lock().unwrap();
     let away = bells.away.iter().filter(|b| *b.0 != s.profile);
     names.extend(
@@ -117,9 +158,10 @@ pub fn tick(s: &mut Deck) {
     let now = stamp();
     let mut running = Vec::new();
     let mut missed = Vec::new();
+    let last;
     {
         let mut bells = s.bells.lock().unwrap();
-        let last = std::mem::replace(&mut bells.last, now);
+        last = std::mem::replace(&mut bells.last, now);
         for id in widgets(s) {
             let mut all = read(s, id);
             let mut late = false;
@@ -154,6 +196,8 @@ pub fn tick(s: &mut Deck) {
         }
         bells.done.retain(|at| at + RING > now)
     }
+    let ended = end(s, now, RING);
+    missed.extend(ended.into_iter().filter(|(at, _)| *at > last));
     missed.sort_by_key(|m| m.0);
     tell(s, &missed);
     sound(ringing(s))
@@ -168,6 +212,7 @@ pub fn stop_all(s: &mut Deck) {
         }
         write(s, id, &all)
     }
+    end(s, now, 0);
     let mut bells = s.bells.lock().unwrap();
     let Bells { away, done, .. } = &mut *bells;
     for t in away.values_mut().flatten().filter(|t| t.rings(now)) {
@@ -215,11 +260,13 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
     let line = TOUCH * u;
     let down = (((tall + gap) / (line + gap)) + 0.01).floor().max(1.) as usize;
     let across = ((inner + gap) / (290. * u + gap)).floor().clamp(1., 4.) as usize;
-    let across = across.min(all.len().div_ceil(down)).max(1);
+    // One more place adds a timer.
+    let more = !preview && all.len() < LIMIT;
+    let count = all.len() + usize::from(more);
+    let across = across.min(count.div_ceil(down)).max(1);
     let cell = (inner - gap * (across - 1) as f32) / across as f32;
-    let fits = across * down;
-    let shown = if all.len() > fits {
-        fits - 1
+    let shown = if preview {
+        all.len().min(across * down)
     } else {
         all.len()
     };
@@ -233,8 +280,9 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
     for (i, t) in all[..shown].iter().enumerate() {
         let rings = t.rings(now);
         let small = if t.active() && !rings { 2. } else { 0. };
+        // The touch reaches over the gaps around the smaller buttons.
         let side = 58. * u;
-        let main = cell - small * (side + gap);
+        let main = cell - small * line;
         let glyph = match (t.alarm, t.until) {
             _ if rings => "close",
             (true, Some(_)) => "speaker",
@@ -280,14 +328,20 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
                     ),
             )
             .label(format!("{caption}, {}", t.time(now)));
-        let mut whole = row().gap(gap).child(face);
+        let mut whole = row().child(face);
         if small > 0. {
             let square = |inside: El, name: &str| {
-                el().size(side, line)
+                let face = el()
+                    .size(side, line)
                     .center()
                     .radius(17. * u)
                     .fill(ink(0.29))
-                    .child(inside)
+                    .child(inside);
+                el().size(line, line)
+                    .center()
+                    .radius(17. * u)
+                    .press_brightness(1.3)
+                    .child(face)
                     .label(format!("{name} {}", t.name))
                     .role("button")
                     .cursor(rune::Cursor::Pointer)
@@ -332,12 +386,18 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
             }
         }))
     }
-    if shown < all.len() {
-        cells.push(el().size(place[0], place[1]).center().child(label(
-            t!("timers-more", count = all.len() - shown),
-            18. * u,
-            ink(0.8),
-        )))
+    if more {
+        let face = row()
+            .size(cell, line)
+            .center()
+            .gap(10. * u)
+            .radius(17. * u)
+            .fill(ink(0.2))
+            .child(icons::symbol("plus", 26. * u, ink(0.9)))
+            .child(label(t!("timers-new"), 20. * u, ink(0.9)))
+            .label(t!("timers-new"));
+        let face = gesture(face, u, move |s| add(s, id)).key(format!("timer-new-{id}"));
+        cells.push(el().size(place[0], place[1]).child(face))
     }
     let mut page = col().gap(if across == 1 { 0. } else { gap });
     let mut cells = cells.into_iter().peekable();
@@ -348,63 +408,46 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
         }
         page = page.child(r)
     }
-    col()
-        .size(w, h)
-        .center()
-        .child(page.offset(back[0], back[1]))
+    let whole = col().size(w, h).center();
+    if all.is_empty() {
+        return whole
+            .gap(14. * u)
+            .child(label(t!("timers-empty"), 22. * u, ink(0.9)).key("timers-empty"))
+            .child(page.key("timers-page"));
+    }
+    if preview || count.div_ceil(across) <= down {
+        return whole.child(page.offset(back[0], back[1]));
+    }
+    whole.child(
+        col()
+            .size(inner, tall)
+            .key(format!("timers-list-{id}"))
+            .scroll(rune::ScrollSpec::default())
+            .scroll_edge_fade(30. * u)
+            .child(page),
+    )
 }
 
-/// Covers the display while a timer rings, whatever screen is open.
-pub fn card(s: &Deck, w: f32, h: f32) -> Option<El> {
-    let names = calls(s);
-    if names.is_empty() {
-        return None;
+fn add(s: &mut Deck, id: u64) {
+    let mut all = read(s, id);
+    if all.len() < LIMIT {
+        all.push(Timer::new(t!("timers-timer"), 600));
+        write(s, id, &all)
     }
-    let u = layout::unit(w, h).max(0.5);
-    let count = names.len();
-    let wide = (900. * u).min(w - 40. * u);
-    let panel = col()
-        .size(wide, 430. * u)
-        .center()
-        .gap(17. * u)
-        .radius(54. * u)
-        .fill(ink(0.18))
-        .border(2. * u, ink(0.42))
-        .child(
-            label(names.join(", "), 62. * u, ink(1.))
-                .max_w(wide - 80. * u)
-                .truncate_fade(),
-        )
-        .child(label(
-            if count > 1 {
-                t!("timers-ready-many")
-            } else {
-                t!("timers-ready")
-            },
-            31. * u,
-            ink(0.82),
-        ))
-        .child(
-            el().size(420. * u, 122. * u)
-                .center()
-                .radius(36. * u)
-                .fill(blue())
-                .child(label(t!("common-stop"), 43. * u, themes::over(blue()))),
-        );
-    Some(
-        el().key("timer-ringing")
-            .absolute(0., 0.)
-            .size(w, h)
-            .center()
-            .fill(ink(0.05).alpha(0.82))
-            .role("button")
-            .label(t!("timers-stop", names = names.join(", ")))
-            .on_press(|s: &mut Deck, tx: &mut Tx| {
-                stop_all(s);
-                tx.animated()
-            })
-            .child(panel),
-    )
+}
+
+/// What the card says while a timer rings, whatever screen is open.
+pub fn need(s: &Deck) -> Option<Need> {
+    let names = calls(s);
+    let about = match names.len() {
+        0 => return None,
+        1 => t!("timers-ready"),
+        _ => t!("timers-ready-many"),
+    };
+    let names = names.join(", ");
+    let mut need = Need::new(format!("timer-{names}"), "time", [names, about.into()]);
+    need.loud = true;
+    Some(need.main("timer-stop", t!("common-stop"), stop_all))
 }
 
 fn edit(s: &mut Deck, id: u64, act: impl Fn(&mut Timer)) {
@@ -565,10 +608,8 @@ pub fn settings(s: &Deck, id: u64, w: f32, k: &Kit) -> El {
             t!("common-add").into(),
             "timer-add".into(),
             Box::new(move |s| {
-                let mut all = read(s, id);
-                all.push(Timer::new(t!("timers-timer"), 600));
-                write(s, id, &all);
-                select(s, id, all.len() - 1);
+                add(s, id);
+                select(s, id, read(s, id).len() - 1);
                 save(s)
             }),
         ))
@@ -708,6 +749,33 @@ mod tests {
         s.notices.all.clear();
         tick(&mut s);
         assert!(s.notices.all.is_empty());
+    }
+
+    #[test]
+    fn focus_and_rest_ring_until_somebody_stops_them() {
+        let mut s = init();
+        s.layouts[0] = [kinds::FOCUS, kinds::FOCUS, kinds::REST]
+            .map(|kind| layout::sized(kind, 8, 6))
+            .into();
+        let ids: Vec<_> = s.layouts[0].iter().map(|r| r.id).collect();
+        let until = |s: &Deck, i: usize| s.sessions.0.lock().unwrap()[&ids[i]].until;
+        let set = |s: &Deck, i: usize, at| {
+            let mut all = s.sessions.0.lock().unwrap();
+            all.entry(ids[i]).or_default().until = Some(at)
+        };
+        let later = stamp() + 60_000;
+        for (i, at) in [stamp() - 10, later, stamp() - 10].into_iter().enumerate() {
+            set(&s, i, at)
+        }
+        assert_eq!(calls(&s).len(), 2);
+        assert!(told(&mut s, 1000).is_empty() && ringing(&s));
+        stop_all(&mut s);
+        assert!(!ringing(&s));
+        assert_eq!([0, 1, 2].map(|i| until(&s, i)), [None, Some(later), None]);
+        // One that was due while the computer slept is told instead.
+        set(&s, 0, stamp() - 1_200_000);
+        assert_eq!(told(&mut s, 1_800_000).len(), 1);
+        assert_eq!(until(&s, 0), None);
     }
 
     #[test]

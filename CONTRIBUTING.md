@@ -12,6 +12,18 @@ Thank you for helping. Bug reports, ideas, themes and code are all welcome.
 
 [Development](docs/development.md) explains how to build and test. The [guidelines](AGENTS.md) say where things go, and how to add a theme or a widget.
 
+## Share a screen
+
+People see your screen in Margo under **Preferences › Screens from others**. You need no code for it:
+
+1. Save it with **Preferences › Backup › Only some screens**. Choose one screen.
+2. Open the file in an editor. The names of your profile, your screen and your buttons are in it. Change what you do not want to share.
+3. Attach the file to [this form](https://github.com/Robert-Hansen/Margo/issues/new?template=screen.yml).
+
+Whoever adds it puts the file into `screens/`, and a line into `screens/list.json` with a name and a description in English, and in other languages they speak. `cargo t others` says what is wrong with a file. Look at the file and at the screen first: no names of people, no advertising.
+
+Margo reads that folder from GitHub, so a new screen is there without an update.
+
 ## What matters here
 
 | | |

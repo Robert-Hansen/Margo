@@ -72,7 +72,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
                     true,
                     u,
                 )
-                .w(116. * u)
+                .size(116. * u, sheet::TOUCH * u)
                 .radius(26. * u)
                 .fill(if reset { ink(0.74) } else { c });
                 actions = actions.child(if preview {
@@ -116,6 +116,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
                 .child(actions)
         }
         kinds::COIN => coin::render(s, id, &throw(item, preview), w, h),
+        kinds::AIR if s.data.air.is_none() => weather::missing(s, true, 19. * u, 316. * u, u),
         kinds::AIR => {
             card = card.child(
                 text(&t!("weather-air-index", city = s.data.city))
@@ -134,8 +135,9 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
                         coarse = decimal(coarse, 1)
                     )))
                     .child(text("µg/m³"))
+                    .children(weather::from(s, true).as_deref().map(text))
             } else {
-                card.child(text(t!("weather-no-air")))
+                card
             }
         }
         kinds::TOUCHPAD => pad(w, h, u, preview, mode),
@@ -161,6 +163,15 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         ytm::lines::KIND => ytm::lines::tile(s, w, h, preview),
         kinds::TWITCH_LIVE..=kinds::TWITCH_RAID => twitch::draw(s, item, w, h, preview),
         kinds::UNIFI_INTERNET..=kinds::UNIFI_DEVICES => unifi::draw(s, item, w, h, preview),
+        kinds::POWER => power::draw(s, item, w, h, preview),
+        kinds::LAG => lag::draw(s, item, w, h, preview),
+        kinds::RACE => race::draw(s, item, w, h, preview),
+        kinds::OWN => own::draw(s, item, w, h, preview),
+        kinds::RAIN => rain::draw(s, item, w, h, preview),
+        kinds::AGENTS => agents::draw(s, item, w, h, preview),
+        kinds::HOUSE => house::draw(s, item, w, h, preview),
+        kinds::MESSAGES => messages::draw(s, item, w, h, preview),
+        kinds::DAY => day::draw(s, item, w, h, preview),
         kinds::THREADS..=kinds::BATTERY => instruments::draw(s, item, w, h, preview),
         kinds::NOTIFICATIONS => {
             let b = card.child(icons::symbol("notes", 66. * u, c));

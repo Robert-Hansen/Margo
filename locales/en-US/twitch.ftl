@@ -131,6 +131,7 @@ twitch-partners = Twitch has this only for affiliates and partners.
 
 twitch-next-ad = Next ad in
 twitch-no-ad = No ad is planned
+twitch-ads-unknown = Twitch does not say when ads are planned.
 twitch-ad-later = 5 min later
 twitch-ad-run = Run now
 twitch-ads-run = Ads are running
@@ -152,6 +153,9 @@ twitch-raid-stay = Stay here
 
 twitch-ask-channel = Channel
 twitch-ask-chat-help = A name or address on Twitch. Leave empty for your own chat.
+twitch-away = Out of view
+twitch-away-help = After { $minutes } minutes out of view a chat can pause, to use less data. You then miss what is written until you come back.
+twitch-goes-on = Keep going
 twitch-question = Question
 twitch-question-help = Up to 45 letters.
 twitch-answers = Answers

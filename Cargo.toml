@@ -52,6 +52,7 @@ margo-player-transport = { path = "crates/player/transport" }
 margo-player-trust = { path = "crates/player/trust" }
 margo-player-twitch = { path = "crates/player/twitch" }
 margo-player-unifi = { path = "crates/player/unifi" }
+margo-player-own = { path = "crates/player/own" }
 margo-player-youtube = { path = "crates/player/youtube" }
 margo-profiles = { path = "crates/profiles" }
 margo-savers = { path = "crates/savers" }
@@ -59,11 +60,21 @@ margo-sensors-battery = { path = "crates/sensors/battery" }
 margo-sensors-game = { path = "crates/sensors/game" }
 margo-sensors-hardware = { path = "crates/sensors/hardware" }
 margo-sensors-tasks = { path = "crates/sensors/tasks" }
+margo-services-agents = { path = "crates/services/agents" }
 margo-services-calendar = { path = "crates/services/calendar" }
 margo-services-calls = { path = "crates/services/calls" }
+margo-services-lag = { path = "crates/services/lag" }
+margo-services-others = { path = "crates/services/others" }
+margo-services-power = { path = "crates/services/power" }
+margo-services-race = { path = "crates/services/race" }
+margo-services-own = { path = "crates/services/own" }
+margo-services-rain = { path = "crates/services/rain" }
 margo-services-release = { path = "crates/services/release" }
+margo-services-day = { path = "crates/services/day" }
 margo-services-feeds = { path = "crates/services/feeds" }
+margo-services-house = { path = "crates/services/house" }
 margo-services-links = { path = "crates/services/links" }
+margo-services-messages = { path = "crates/services/messages" }
 margo-services-playback = { path = "crates/services/playback" }
 margo-services-player = { path = "crates/services/player" }
 margo-services-support = { path = "crates/services/support" }
@@ -84,6 +95,7 @@ margo-themes-night-drive = { path = "crates/themes/night-drive" }
 margo-themes-night-market = { path = "crates/themes/night-market" }
 margo-themes-pixel = { path = "crates/themes/pixel" }
 margo-themes-star-chart = { path = "crates/themes/star-chart" }
+margo-ui-agents = { path = "crates/ui/agents" }
 margo-ui-backup = { path = "crates/ui/backup" }
 margo-ui-battery = { path = "crates/ui/battery" }
 margo-ui-board = { path = "crates/ui/board" }
@@ -92,6 +104,7 @@ margo-ui-calls = { path = "crates/ui/calls" }
 margo-ui-charts = { path = "crates/ui/charts" }
 margo-ui-clipboard = { path = "crates/ui/clipboard" }
 margo-ui-counters = { path = "crates/ui/counters" }
+margo-ui-day = { path = "crates/ui/day" }
 margo-ui-dice = { path = "crates/ui/dice" }
 margo-ui-feeds = { path = "crates/ui/feeds" }
 margo-ui-folder = { path = "crates/ui/folder" }
@@ -99,8 +112,10 @@ margo-ui-game = { path = "crates/ui/game" }
 margo-ui-gauges = { path = "crates/ui/gauges" }
 margo-ui-instruments = { path = "crates/ui/instruments" }
 margo-ui-kit = { path = "crates/ui/kit" }
+margo-ui-house = { path = "crates/ui/house" }
 margo-ui-links = { path = "crates/ui/links" }
 margo-ui-media = { path = "crates/ui/media" }
+margo-ui-messages = { path = "crates/ui/messages" }
 margo-ui-music = { path = "crates/ui/music" }
 margo-ui-now-playing = { path = "crates/ui/now-playing" }
 margo-ui-profiles = { path = "crates/ui/profiles" }
@@ -115,8 +130,14 @@ margo-connections-obs = { path = "crates/connections/obs" }
 margo-connections-twitch = { path = "crates/connections/twitch" }
 margo-connections-unifi = { path = "crates/connections/unifi" }
 margo-connections-youtube-music = { path = "crates/connections/youtube-music" }
+margo-ui-others = { path = "crates/ui/others" }
 margo-ui-connections = { path = "crates/ui/connections" }
+margo-ui-lag = { path = "crates/ui/lag" }
+margo-ui-power = { path = "crates/ui/power" }
 margo-ui-quick = { path = "crates/ui/quick" }
+margo-ui-race = { path = "crates/ui/race" }
+margo-ui-own = { path = "crates/ui/own" }
+margo-ui-rain = { path = "crates/ui/rain" }
 margo-ui-release = { path = "crates/ui/release" }
 margo-ui-support = { path = "crates/ui/support" }
 margo-ui-tasks = { path = "crates/ui/tasks" }
@@ -137,18 +158,24 @@ base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 fluent-bundle = "0.16"
 fluent-syntax = "0.12"
+jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff-tzdb = "0.1"
 libc = "0.2"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls"] }
 rodio = { version = "0.21.1", default-features = false, features = ["playback", "symphonia-all"] }
 regex = "1"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+# Files of other programs keep the order of their lines.
+serde_json = { version = "1", features = ["preserve_order"] }
 sysinfo = "0.37"
 tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "io-util", "macros", "sync"] }
 windows = { version = "0.62.2", features = [
+    "ApplicationModel",
     "Foundation",
     "Media_Control",
+    "UI_Notifications",
+    "UI_Notifications_Management",
     "Wdk_Graphics_Direct3D",
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Devices_Display",
@@ -158,6 +185,9 @@ windows = { version = "0.62.2", features = [
     "Win32_Graphics_Gdi",
     "Win32_Media_Audio",
     "Win32_Media_Audio_Endpoints",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
     "Win32_Storage_FileSystem",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_DataExchange",
@@ -180,6 +210,7 @@ windows = { version = "0.62.2", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 windows-core = "0.62.2"
+uds_windows = "1.2.1"
 x11rb = { version = "0.14", features = ["dri3", "present", "randr", "res"] }
 
 # The interface draws many times a second, so everyday builds are optimized too.

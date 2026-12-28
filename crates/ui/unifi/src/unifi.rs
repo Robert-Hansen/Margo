@@ -13,7 +13,7 @@ mod soon;
 #[cfg(test)]
 mod tests;
 
-pub use card::{card, waits};
+pub use card::{needs, waits};
 pub use margo_ui_kit::unifi::*;
 pub use samples::*;
 pub use settings::settings;
@@ -21,19 +21,16 @@ pub use settings::settings;
 use super::*;
 use pen::Pen;
 use serde_json::json;
+use sheet::Sheet;
 
-/// The smallest side of something to touch, in pixels of the display.
-const TOUCH: f32 = 68.;
 /// Below the title of a widget starts its list.
 const HEAD: f32 = 64.;
 
 /// One widget while it is drawn.
 struct View<'a> {
-    s: &'a Deck,
     t: &'a Unifi,
     item: layout::Widget,
-    /// A picture of the widget, which nobody can touch.
-    still: bool,
+    sheet: Sheet,
 }
 
 fn title(kind: usize) -> &'static str {
@@ -108,6 +105,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     if !t.shows() {
         return match t.state.as_str() {
             "stopped" => connections::stopped(s, "wifi", name, kind, w, h),
+            "locked" => connections::locked(s, "wifi", name, kind, w, h),
             "refused" | "address" => notice(t!("unifi-key-refused-help"), true),
             "changed" => notice(t!("unifi-changed-help"), true),
             "old" => notice(t!("unifi-old-help"), false),
@@ -122,27 +120,33 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
         return notice(t!("unifi-no-network"), false);
     }
     let v = View {
-        s,
         t,
         item,
-        still: preview,
+        sheet: Sheet::new(s, item.id, preview),
     };
     // Without a size of its own it shows a usual one, and not the smallest.
     let base = if item.w == 0 { USUAL } else { base(kind) };
-    let mut p = Pen::new(item, w, h, base, 1.);
-    match kind {
-        kinds::UNIFI_INTERNET => v.internet(&mut p),
-        kinds::UNIFI_EQUIPMENT => v.equipment(&mut p),
-        kinds::UNIFI_NEW => v.news(&mut p),
-        kinds::UNIFI_GUEST => v.guest(&mut p),
-        kinds::UNIFI_PORTS => v.ports(&mut p, &chosen),
-        kinds::UNIFI_BELL => v.bell(&mut p),
-        kinds::UNIFI_CAMERAS => v.cameras(&mut p, &chosen),
-        kinds::UNIFI_HOME => v.people(&mut p),
-        kinds::UNIFI_DEVICES => v.devices(&mut p),
-        _ => v.rooms(&mut p),
+    let face = |h: f32| {
+        let mut p = Pen::new(item, w, h, base, 1.);
+        match kind {
+            kinds::UNIFI_INTERNET => v.internet(&mut p),
+            kinds::UNIFI_EQUIPMENT => v.equipment(&mut p),
+            kinds::UNIFI_NEW => v.news(&mut p),
+            kinds::UNIFI_GUEST => v.guest(&mut p),
+            kinds::UNIFI_PORTS => v.ports(&mut p, &chosen),
+            kinds::UNIFI_BELL => v.bell(&mut p),
+            kinds::UNIFI_CAMERAS => v.cameras(&mut p, &chosen),
+            kinds::UNIFI_HOME => v.people(&mut p),
+            kinds::UNIFI_DEVICES => v.devices(&mut p),
+            _ => v.rooms(&mut p),
+        }
+        p.done()
+    };
+    if t.ready() {
+        face(h)
+    } else {
+        connections::silent(w, h, face)
     }
-    p.done()
 }
 
 fn act(s: &Deck, f: impl FnOnce(&mut links::Hub)) {

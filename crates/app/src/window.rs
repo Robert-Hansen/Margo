@@ -54,9 +54,9 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
     let setup_changed =
         (!s.access.viewer && (setup::poll(s, tx) | profiles::poll(s, tx))) | notices::poll(s, tx);
     let looked_up = s.lookup.poll(tx) | layout::poll(s, tx);
-    let logged = tx.window_visible() && support::poll(s) | backup_ui::settle(s);
+    let logged = tx.window_visible() && support::poll(s) | backup_ui::settle(s) | others::settle(s);
     s.tools.tick();
-    s.work.tick(&s.layouts);
+    s.work.tick(&s.layouts, s.scenes.wants_meetings());
     #[cfg(debug_assertions)]
     let filmed = shows::poll(s);
     let interval = Duration::from_secs(1);
@@ -115,19 +115,26 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
         s.last = Instant::now();
         instruments::rollover(s);
         timers::tick(s);
+        rain::watch(s, tx.window_visible());
+        power::watch(s, tx.window_visible());
+        lag::watch(s, tx.window_visible());
+        race::watch(s, tx.window_visible());
+        own::watch(s, tx.window_visible());
+        work::watch(s, tx.window_visible());
         strip::watch(s);
         clipboard::watch(s);
         logo::follow(s);
         game::watch(s);
         links::watch(s, tx.window_visible());
         connections::settle(s);
+        agents::watch(s);
+        stacks::watch(s);
+        messages::watch(s);
+        day::watch(s, strip::idle);
         battery::watch(s);
         tasks::watch(s);
         let window = tx.window_visible() && (platform::in_front() || !s.active);
-        SEEN.store(
-            devices::seen(s, window),
-            std::sync::atomic::Ordering::Relaxed,
-        );
+        devices::wake(s, window);
         scenes::tick(s);
         if s.active {
             if let Some(error) = s.output.as_ref().and_then(|o| o.failure()) {
@@ -219,7 +226,7 @@ pub fn moving(s: &mut Deck) -> Option<Duration> {
     }
 }
 
-/// How often the display looks for news of music, voice and links, in milliseconds. Zero
+/// How often the display looks for news of music, voice, links and races, in milliseconds. Zero
 /// leaves it to the update each second.
 pub fn news(s: &Deck) -> u8 {
     if s.access.viewer {
@@ -229,13 +236,17 @@ pub fn news(s: &Deck) -> u8 {
         ytm::frame_delay(&s.ytm),
         voice::frame_delay(s),
         links::frame_delay(s),
+        race::frame_delay(s),
     ];
     delays.into_iter().filter(|d| *d > 0).min().unwrap_or(0)
 }
 
-/// Takes what music, voice and links have to tell. Says whether there is something to draw.
+/// Takes what music, voice, links and races have to tell. Says whether there is something to draw.
 pub fn hear(s: &mut Deck) -> bool {
-    let news = s.ytm.tick() | s.voice.tick() | s.links.lock().unwrap().tick();
+    let news = s.ytm.tick()
+        | s.voice.tick()
+        | s.links.lock().unwrap().tick()
+        | s.race.lock().unwrap().tick();
     s.ytm.hush(s.voice.hushes());
     news | ytm::moves(&mut s.ytm)
 }
@@ -285,28 +296,30 @@ pub fn screen(s: &Deck, w: f32, h: f32, preview: bool) -> El {
 /// Everything on the touch display, with what may cover it.
 pub fn overlay(s: &Deck, cx: &mut Cx<Deck>) -> El {
     themes::motion::enter(themes::motion::Place::Display, s.chart_settings.still);
-    let page = overlay_page(s, cx);
+    let (page, whole) = overlay_page(s, cx);
     let (w, h) = cx.window_size();
-    let mut root = el().size(w, h).child(page.absolute(0., 0.));
-    if let Some(messages) = voice::messages(s, w, h) {
-        root = root.child(messages)
-    }
-    if let Some(shade) = strip::shade(s, w, h) {
-        root = root.child(shade)
-    }
-    if let Some(card) = calendar::card(s, w, h) {
-        root = root.child(card)
-    }
-    if let Some(card) = unifi::card(s, w, h) {
-        root = root.child(card)
-    }
-    if let Some(card) = timers::card(s, w, h) {
-        root = root.child(card)
-    }
-    root
+    let over = [
+        voice::messages(s, w, h),
+        strip::shade(s, w, h),
+        needs::show(s, waits::all(s, whole), w, h),
+    ];
+    let hidden = over.iter().any(Option::is_some) || s.quick.open || s.folder.open.is_some();
+    let cover = if whole {
+        agents::Cover::Page
+    } else if hidden {
+        agents::Cover::Over
+    } else {
+        agents::Cover::Nothing
+    };
+    s.agents.lock().unwrap().cover(cover);
+    s.messages.lock().unwrap().cover(whole);
+    el().size(w, h)
+        .child(page.absolute(0., 0.))
+        .children(over.into_iter().flatten())
 }
 
-pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> El {
+/// The screen, or a page that takes its place. Says whether it is such a page.
+pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> (El, bool) {
     let delay = news(s);
     if s.music_delay
         .swap(delay, std::sync::atomic::Ordering::Relaxed)
@@ -319,27 +332,35 @@ pub fn overlay_page(s: &Deck, cx: &mut Cx<Deck>) -> El {
     let (w, h) = cx.window_size();
     cx.focus_ring(2., 2., controls::focus_color(false));
     if s.access.viewer {
-        return swipe_gesture(screen(s, w, h, false).inert(), layout::unit(w, h), |_| {});
+        let screen = screen(s, w, h, false).inert();
+        return (swipe_gesture(screen, layout::unit(w, h), |_| {}), false);
     }
-    if s.ytm.open {
-        return ytm::shell(s, w, h);
+    if let Some(page) = whole_page(s, w, h) {
+        return (page, true);
     }
-    if s.voice.open {
-        return voice::screen(s, w, h);
-    }
-    if let Some(page) = twitch::screen(s, w, h) {
-        return page;
-    }
-    if s.music.open {
-        return music::player(s, w, h);
-    }
-    if layout::touch::active(s) {
-        return layout::touch::view(s, w, h);
-    }
-    el().size(w, h)
+    let screen = el()
+        .size(w, h)
         .child(folder::layer(s, screen(s, w, h, false), w, h))
         .children(quick::edge(s, w, h))
-        .children(quick::draw(s, w, h))
+        .children(quick::draw(s, w, h));
+    (screen, false)
+}
+
+/// A page that takes the place of the widgets.
+fn whole_page(s: &Deck, w: f32, h: f32) -> Option<El> {
+    if s.ytm.open {
+        return Some(ytm::shell(s, w, h));
+    }
+    if s.voice.open {
+        return Some(voice::screen(s, w, h));
+    }
+    if let Some(page) = twitch::screen(s, w, h) {
+        return Some(page);
+    }
+    if s.music.open {
+        return Some(music::player(s, w, h));
+    }
+    layout::touch::active(s).then(|| layout::touch::view(s, w, h))
 }
 
 pub fn shortcuts(s: &mut Deck, ev: &rune::KeyEvent, tx: &mut Tx) -> bool {
@@ -400,7 +421,7 @@ pub fn remove_screen(s: &mut Deck) {
     let id = s.names.remove(p);
     s.looks.remove(&id);
     s.sidebar.titles.remove(p);
-    s.edit = layout::Editor::default();
+    s.edit.renew();
     s.screen_hover = None;
     s.swipe = Swipe::new(s.layouts.len());
     let next = if s.page > p {
@@ -411,6 +432,11 @@ pub fn remove_screen(s: &mut Deck) {
     s.panel = next + 2;
     select_page(s, next);
     save(s);
+    scenes::follow_screens(s, |page| match page.cmp(&p) {
+        std::cmp::Ordering::Less => Some(page),
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Greater => Some(page - 1),
+    });
     if s.status.is_empty() {
         s.status = notices::done(t!("screens-removed"))
     }
@@ -722,7 +748,15 @@ pub fn run() {
         setup::listen(&mut state, app.handle());
         d.music_delay = state.music_delay.clone();
         d.bells = state.bells.clone();
+        d.rain = state.rain.clone();
+        d.power = state.power.clone();
+        d.lag = state.lag.clone();
+        d.race = state.race.clone();
+        d.own = state.own.clone();
         d.links = state.links.clone();
+        d.agents = state.agents.clone();
+        d.messages = state.messages.clone();
+        d.day = state.day.clone();
         let handle = app.overlay(
             OverlaySpec::new(OUTPUT_NAME, (1600., 450.), overlay)
                 .options(OverlayOptions {

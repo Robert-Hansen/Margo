@@ -1,0 +1,11 @@
+{
+  "total": 5,
+  "dataset": "DayAheadPrices",
+  "records": [
+    { "TimeUTC": "2026-12-26T23:00:00", "DayAheadPriceDKK": 842.1 },
+    { "TimeUTC": "2026-12-26T23:15:00", "DayAheadPriceDKK": 310.04 },
+    { "TimeUTC": "2026-12-26T23:30:00", "DayAheadPriceDKK": -12.5 },
+    { "TimeUTC": "2026-12-26T23:45:00", "DayAheadPriceDKK": 0.0 },
+    { "TimeUTC": "2026-12-27T00:00:00", "DayAheadPriceDKK": 95.25 }
+  ]
+}

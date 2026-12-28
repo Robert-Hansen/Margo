@@ -36,12 +36,15 @@ pub fn try_change_layout(s: &mut Deck, i: usize, r: Widget) -> bool {
     if r == s.layouts[page][i] {
         return true;
     }
-    let Some(next) = fit_layout(&s.layouts[page], i, r) else {
+    let list = &s.layouts[page];
+    let next = fit_layout(list, i, r).filter(|next| agreed(list, next));
+    let Some(mut next) = next else {
         let [w, h, _, _] = r.bounds();
         s.status = t!("editor-make-room", w = w, h = h).into();
         return false;
     };
     // Avoid reselecting the widget, which would discard unsaved field edits.
+    settle(&mut next);
     let old = std::mem::replace(&mut s.layouts[page], next);
     remember(s, page, old);
     true
@@ -248,6 +251,15 @@ pub fn name(k: usize) -> &'static str {
             t!("widgets-unifi-home"),
             t!("widgets-unifi-rooms"),
             t!("widgets-unifi-devices"),
+            t!("widgets-rain"),
+            t!("widgets-agents"),
+            t!("widgets-power"),
+            t!("widgets-house"),
+            t!("widgets-messages"),
+            t!("widgets-lag"),
+            t!("widgets-race"),
+            t!("widgets-day"),
+            t!("widgets-own"),
         ][k - 10]
     }
 }

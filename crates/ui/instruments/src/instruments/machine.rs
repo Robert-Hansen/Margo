@@ -15,10 +15,15 @@ pub fn drives(p: &Part) -> El {
         ..
     } = *p;
     let Some((drive, free, total)) = devices::drive(s, id, n) else {
+        if !s.data.looked.drives {
+            return weather::waiting(width, u);
+        }
+        let chosen = s.work.config(id).filter(|(path, _)| !path.is_empty());
+        let gone = chosen.map(|(path, _)| t!("sensors-drive-gone", drive = path));
         return p
             .card()
             .child(p.head(t!("widgets-drives")))
-            .child(p.note(t!("sensors-no-drive").into()));
+            .child(p.note(gone.unwrap_or_else(|| t!("sensors-no-drive").into())));
     };
     let used = 1. - *free as f32 / (*total).max(1) as f32;
     if face == 1 {
