@@ -112,7 +112,6 @@ pub struct Deck {
     pub history: [f32; 24],
     pub activity: instruments::History,
     pub sessions: instruments::Sessions,
-    pub end: Option<Instant>,
     pub access: access::Session,
     pub notices: notices::Queue,
     pub commands: commands::State,
@@ -293,7 +292,6 @@ fn load(profile: u64, used: bool) -> Deck {
         history,
         activity: Default::default(),
         sessions: Default::default(),
-        end: None,
         access: access::Session::load(),
         notices: Default::default(),
         commands: commands::State::load(),
@@ -327,7 +325,7 @@ pub fn sync(s: &Deck) {
             let monitor = refresh_rate(d.name.as_deref()).unwrap_or(60);
             themes::motion::set_rate(s.chart_settings.pictures(monitor));
         }
-        let (slots, page, history, end) = (s.slots, s.page, s.history, s.end);
+        let (slots, page, history) = (s.slots, s.page, s.history);
         let last = s.last;
         let theme = s.theme;
         let strip = s.strip;
@@ -493,7 +491,6 @@ pub fn sync(s: &Deck) {
             }
             d.history = history;
             d.activity = activity;
-            d.end = end;
             d.sys.refresh_memory()
         });
     }

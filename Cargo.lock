@@ -2458,6 +2458,7 @@ dependencies = [
 name = "margo-sensors-hardware"
 version = "0.1.2"
 dependencies = [
+ "chrono",
  "margo-log",
  "margo-platform",
  "serde_json",

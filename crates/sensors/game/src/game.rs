@@ -157,6 +157,8 @@ pub const SURE: u8 = 3;
 #[derive(Default)]
 pub struct Counter {
     pub on: bool,
+    /// How often counting began, to tell the threads apart.
+    pub runs: u32,
     pub denied: bool,
     pub shown: Option<HashMap<u32, VecDeque<i64>>>,
     pub game: Option<(u32, String)>,
@@ -168,6 +170,7 @@ pub struct Counter {
 
 pub static COUNTER: Mutex<Counter> = Mutex::new(Counter {
     on: false,
+    runs: 0,
     denied: false,
     shown: None,
     game: None,
@@ -275,6 +278,13 @@ impl Counter {
         }
     }
 
+    /// A thread is done. A newer one goes on, and without permission another try is no use.
+    fn ended(&mut self, run: u32) {
+        if self.runs == run && !self.denied {
+            self.on = false
+        }
+    }
+
     pub fn close(&mut self) {
         let now = Local::now().timestamp();
         if let Some(game) = self.session.take().and_then(|s| s.finish(now)) {
@@ -307,6 +317,19 @@ impl Counter {
 
 pub fn plays(name: &str) -> bool {
     !name.is_empty() && !OTHERS.contains(&name.to_lowercase().as_str())
+}
+
+/// Counts until somebody stops it. If it ends by itself, `on` goes off, so that it begins again.
+pub fn count() {
+    let run = {
+        let mut c = COUNTER.lock().unwrap();
+        c.runs += 1;
+        c.runs
+    };
+    system::count();
+    // Not at once, in case the next one ends as quickly.
+    std::thread::sleep(std::time::Duration::from_secs(5));
+    COUNTER.lock().unwrap().ended(run)
 }
 
 /// End the reports, also when the app closes.

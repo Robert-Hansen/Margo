@@ -115,6 +115,28 @@ fn a_service_that_fails_gets_a_rest() {
 }
 
 #[test]
+fn an_answer_without_a_price_for_now_is_no_wait() {
+    let mut s = ready();
+    assert!(plan(&mut s, true, NOW).is_some());
+    s.take(Answer::Prices(here(), Some(Vec::new())), NOW);
+    assert_eq!(s.why(), Why::Silent);
+}
+
+#[test]
+fn a_touch_asks_again() {
+    let mut s = ready();
+    assert!(plan(&mut s, true, NOW).is_some());
+    s.take(Answer::Prices(here(), None), NOW);
+    s.again(NOW + 1);
+    assert!(plan(&mut s, true, NOW + 1).is_none());
+    s.again(NOW + 10);
+    assert_eq!(s.why(), Why::Waits);
+    assert!(plan(&mut s, true, NOW + 10).is_some());
+    s.take(Answer::Prices(here(), None), NOW + 11);
+    assert_eq!(s.why(), Why::Silent);
+}
+
+#[test]
 fn an_answer_for_the_area_before_is_dropped() {
     let mut s = ready();
     assert!(plan(&mut s, true, NOW).is_some());

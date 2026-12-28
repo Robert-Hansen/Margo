@@ -95,9 +95,9 @@ pub fn slider(
 
 pub fn arrows(u: f32, c: Color, preview: bool, source: Option<bool>, pages: usize) -> El {
     let mut pair = row()
-        .size(150. * u, 64. * u)
+        .size(150. * u, 68. * u)
         .center()
-        .radius(32. * u)
+        .radius(34. * u)
         .fill(ink(0.33))
         .border(0.8 * u, ink(0.405));
     for forward in [false, true] {
@@ -121,9 +121,9 @@ pub fn arrows(u: f32, c: Color, preview: bool, source: Option<bool>, pages: usiz
                 (None, true) => t!("mixer-group-next"),
                 (None, false) => t!("mixer-group-previous"),
             })
-            .size(73. * u, 62. * u)
+            .size(74. * u, 68. * u)
             .center()
-            .radius(30. * u)
+            .radius(33. * u)
             .hover(ink(0.4))
             .press(ink(0.48))
             .feedback()
@@ -164,16 +164,12 @@ pub fn channel(
         .next()
         .unwrap_or(&ch.name)
         .replace("SteelSeries Sonar - ", "Sonar · ");
-    let max = if input.is_some() {
-        ((width / u - 292.) / 17.) as usize
-    } else {
-        ((width / u - 210.) / 17.) as usize
-    };
-    let max = max.max(4);
-    let display = if name.chars().count() > max {
-        format!("{}…", name.chars().take(max - 1).collect::<String>())
-    } else {
-        name
+    // Beside it are the buttons, or how loud it is.
+    let room = width - if input.is_some() { 290. } else { 205. } * u;
+    let named = |size: f32, weight: f32, color: Color| {
+        charts::whole(&name, size, room, |t, size| {
+            typeface(t, size, weight, color)
+        })
     };
     let icon = match (input, ch.muted) {
         (Some(true), true) => "mic-off",
@@ -246,7 +242,7 @@ pub fn channel(
                         col()
                             .gap(2. * u)
                             .child(typeface(title, 22. * u, 500., ink(0.76)))
-                            .child(typeface(display, 29. * u, 570., ink(0.98))),
+                            .child(named(29. * u, 570., ink(0.98))),
                     )
                     .child(el().grow(1.))
                     .child(arrows(u, ink(0.96), preview, input, 1)),
@@ -270,7 +266,7 @@ pub fn channel(
                             .w(width - 102. * u)
                             .center_y()
                             .justify_between()
-                            .child(typeface(display, 28. * u, 540., ink(0.96)))
+                            .child(named(28. * u, 540., ink(0.96)))
                             .child(flair::roll(
                                 &format!("level-{}", ch.id),
                                 value,
@@ -291,22 +287,34 @@ pub fn device(s: &Deck, u: f32, preview: bool, mic: bool) -> El {
         .iter()
         .find(|ch| ch.id.starts_with(if mic { "Input:" } else { "Output:" }))
     {
-        channel(s, ch, Some(mic), u, preview, 694. * u)
+        let ch = channel(s, ch, Some(mic), u, preview, 694. * u);
+        match s.data.audio_error.filter(|_| !preview) {
+            Some(why) => col()
+                .center()
+                .gap(4. * u)
+                .child(ch)
+                .child(label(why, 24. * u, ink(0.9))),
+            None => ch,
+        }
+    } else if !s.data.looked.sound {
+        crate::weather::waiting(694. * u, u)
     } else {
-        label(
-            if mic {
-                t!("mixer-no-microphone")
-            } else {
-                t!("mixer-no-output")
-            },
-            29. * u,
-            ink(0.76),
-        )
+        let why = s.data.audio_error.unwrap_or(if mic {
+            t!("mixer-no-microphone")
+        } else {
+            t!("mixer-no-output")
+        });
+        fitted(why, 29. * u, 694. * u, ink(0.76))
     }
 }
 
 pub fn audio(s: &Deck, u: f32, preview: bool, width: f32, height: f32, mode: u8) -> El {
+    // With apps, the line above them tells it.
+    let error = s.data.audio_error.filter(|_| mode == 1 && !preview);
     let devices = u * [0.82, 1., 1.16][s.options.device_size as usize];
+    // Makes room for the reason.
+    let tight = error.is_some() && 312. * devices + 48. * u > height;
+    let devices = devices * if tight { 0.85 } else { 1. };
     let app = u * [0.74, 1., 1.22][s.options.app_size as usize];
     let mut list = col().center().gap(16. * u);
     if mode != 2 {
@@ -314,6 +322,8 @@ pub fn audio(s: &Deck, u: f32, preview: bool, width: f32, height: f32, mode: u8)
             let mut slot = el().size(width, 148. * devices).center();
             if let Some(ch) = s.data.channels.iter().find(|ch| ch.id.starts_with(prefix)) {
                 slot = slot.child(channel(s, ch, Some(mic), devices, preview, width));
+            } else if !s.data.looked.sound {
+                slot = slot.child(crate::weather::waiting(width, devices))
             } else {
                 slot = slot.child(label(
                     if mic {
@@ -328,7 +338,7 @@ pub fn audio(s: &Deck, u: f32, preview: bool, width: f32, height: f32, mode: u8)
             list = list.child(slot);
         }
         if mode == 1 {
-            return list;
+            return list.children(error.map(|why| label(why, 26. * u, ink(0.9))));
         }
         list = list.child(el().size(width, u).fill(ink(0.36)));
     }

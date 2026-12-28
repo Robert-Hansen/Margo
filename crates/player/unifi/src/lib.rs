@@ -11,7 +11,7 @@ mod socket;
 mod tests;
 
 use api::{Api, Why, address};
-use margo_player_engine::{emit, tries::Tries, vault::Vault};
+use margo_player_engine::{emit, t, tries::Tries, vault::Vault};
 use margo_player_trust::Trust;
 use meter::Meter;
 use serde::Deserialize;
@@ -49,7 +49,8 @@ impl Door {
 /// The safe place for the address and the key.
 #[derive(Clone, Copy)]
 struct Store {
-    load: fn() -> Option<String>,
+    /// An error means that the password store does not open.
+    load: fn() -> Result<Option<String>, ()>,
     save: fn(&str),
     clear: fn(),
 }
@@ -68,7 +69,7 @@ struct Ways {
 pub fn start() -> Door {
     let (tx, rx) = channel();
     let store = Store {
-        load: || VAULT.load().ok().flatten(),
+        load: || VAULT.load(),
         save: |text| {
             let _ = VAULT.save(text);
         },
@@ -248,13 +249,9 @@ impl Worker {
             }
             Why::Lost => {
                 self.pause();
-                if let Some(wait) = self.tries.failed() {
-                    self.state("lost");
-                    self.after("enter", wait)
-                } else {
-                    self.rest();
-                    self.state("stopped")
-                }
+                let (wait, away) = self.tries.failed();
+                self.state(if away { "stopped" } else { "lost" });
+                self.after("enter", wait)
             }
             // One thing that a console does not know says nothing about the others.
             Why::Not => {}
@@ -323,12 +320,15 @@ impl Worker {
     }
 
     /// The address and key that were saved.
-    fn kept(&self) -> Option<Api> {
-        let v: Value = serde_json::from_str(&(self.ways.store.load)()?).ok()?;
-        let text = |key: &str| v[key].as_str().map(str::to_owned);
-        // Written without one, it would trust whoever answers first.
-        let trust = Trust::only(text("print")?);
-        Some(Api::new(text("base")?, text("key")?, trust))
+    fn kept(&self) -> Result<Option<Api>, ()> {
+        let read = |saved: String| {
+            let v: Value = serde_json::from_str(&saved).ok()?;
+            let text = |key: &str| v[key].as_str().map(str::to_owned);
+            // Written without one, it would trust whoever answers first.
+            let trust = Trust::only(text("print")?);
+            Some(Api::new(text("base")?, text("key")?, trust))
+        };
+        Ok((self.ways.store.load)()?.and_then(read))
     }
 
     fn order(&mut self, m: &Value) {
@@ -346,14 +346,13 @@ impl Worker {
         }
         match op {
             "connect" => self.connect(m),
-            "open" => {
-                if let Some(api) = self.kept() {
-                    self.begin(api)
-                } else {
+            "open" => match self.kept() {
+                Ok(Some(api)) => self.begin(api),
+                kept => {
                     self.rest();
-                    self.state("refused")
+                    self.state(if kept.is_err() { "locked" } else { "refused" })
                 }
-            }
+            },
             "close" => self.rest(),
             // The app added it, so it takes the place of the old one.
             "keep" => {
@@ -373,7 +372,8 @@ impl Worker {
             }
             "wants" => {}
             _ if self.ready => self.act(op, m),
-            _ => {}
+            // Whoever pressed a button should not wait for something that never happens.
+            _ => self.refuse(m, t!("player-unifi-lost")),
         }
     }
 
@@ -386,7 +386,7 @@ impl Worker {
         let key = match m["key"].as_str().map(str::trim) {
             Some(key) if !key.is_empty() => Some(key.to_owned()),
             // Changing the address does not ask for the key again.
-            _ => self.kept().map(|api| api.key),
+            _ => self.kept().ok().flatten().map(|api| api.key),
         };
         match key {
             Some(key) => self.begin(Api::new(base, key, Trust::default())),

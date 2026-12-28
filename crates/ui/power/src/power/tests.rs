@@ -46,6 +46,17 @@ fn a_touch_reminds_and_another_takes_it_back() {
 }
 
 #[test]
+fn a_touch_asks_again_when_nothing_came() {
+    let rt = run(whole);
+    assert!(rt.find(&key(&rt, "again")).is_none());
+    let mut rt = run(silent);
+    let again = key(&rt, "again");
+    testing::tap(&mut rt, &again);
+    assert_eq!(rt.state.power.lock().unwrap().why(), Why::Waits);
+    assert!(rt.find(&again).is_none());
+}
+
+#[test]
 fn a_touch_chooses_what_to_start() {
     let mut rt = run(whole);
     for i in [2, 1, 0] {

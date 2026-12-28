@@ -193,8 +193,8 @@ impl View<'_> {
         let (h, gap) = (136., 14.);
         let across = (p.w / 700.).floor().clamp(1., 2.) as usize;
         let w = (p.w - gap * (across - 1) as f32) / across as f32;
-        let fits = ((p.h - HEAD - 50.) / (h + gap)).floor().max(1.) as usize;
-        for (i, q) in all.iter().take(fits * across).enumerate() {
+        let mut parts = Vec::new();
+        for (i, q) in all.iter().enumerate() {
             let mut face = Pen::part(p, w, h);
             face.fill([0., 0., w, h], 28., ink(0.3));
             let area = |y, h| [28., y, w - 56., h];
@@ -206,9 +206,12 @@ impl View<'_> {
             let face = face.done().radius(28. * p.u);
             let face = self.touch(p, face, &q.title, &key, order(ask));
             let x = (i % across) as f32 * (w + gap);
-            let y = HEAD + (i / across) as f32 * (h + gap);
-            p.add(el().absolute(x * p.u, y * p.u).child(face))
+            let y = (i / across) as f32 * (h + gap);
+            parts.push(el().absolute(x * p.u, y * p.u).child(face))
         }
+        let whole = all.len().div_ceil(across) as f32 * (h + gap) - gap;
+        let area = [HEAD, p.h - HEAD - 54.];
+        self.list(p, "twitch-questions", area, whole.max(0.), parts);
         let help = t!("twitch-ask-own");
         p.fit([4., p.h - 46., p.w - 8., 42.], help, 28., dim())
     }

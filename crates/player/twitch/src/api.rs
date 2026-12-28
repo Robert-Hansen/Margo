@@ -36,7 +36,8 @@ impl Default for Places {
 /// The safe place for the permission.
 #[derive(Clone, Copy)]
 pub struct Store {
-    pub load: fn() -> Option<String>,
+    /// An error means that the password store does not open.
+    pub load: fn() -> Result<Option<String>, ()>,
     pub save: fn(&str),
     pub clear: fn(),
 }
@@ -122,12 +123,16 @@ impl Api {
             places,
             client: client.unwrap_or_default(),
             store,
-            permit: (store.load)().and_then(|t| Permit::read(&t)),
+            permit: None,
         }
     }
 
-    pub fn signed_in(&self) -> bool {
-        self.permit.is_some()
+    /// Whether there is a permission. A store that did not open is asked once more each time.
+    pub fn signed_in(&mut self) -> Result<bool, ()> {
+        if self.permit.is_none() {
+            self.permit = (self.store.load)()?.and_then(|t| Permit::read(&t))
+        }
+        Ok(self.permit.is_some())
     }
 
     /// The answer to a form for the sign-in, with its number.
@@ -214,6 +219,7 @@ impl Api {
 
     /// Tells Twitch that Margo gives the permission back, and forgets it.
     pub fn forget(&mut self) {
+        let _ = self.signed_in();
         if let Some(permit) = self.permit.clone() {
             let _ = self.form("revoke", &[("token", &permit.access)]);
         }

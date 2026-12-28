@@ -104,7 +104,13 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     };
     let mut p = Pen::new(item, w, h, [300., 200.], 1.25);
     v.all(&mut p);
-    p.done()
+    let silent = state.prices(now).is_none() && state.why() == Why::Silent;
+    if v.still || !silent {
+        return p.done();
+    }
+    let again = |s: &mut Deck| s.power.lock().unwrap().again(crate::power::now());
+    let face = p.done().label(t!("widgets-power"));
+    gesture(face, 1., again).key(format!("power-again-{}", item.id))
 }
 
 impl View<'_> {

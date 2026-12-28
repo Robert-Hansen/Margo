@@ -26,6 +26,6 @@ Passwords and tokens are kept in the password store of your system, not in a fil
 | **Change** | Another address, password or sign-in |
 | **Change › Remove** | Forgets everything about it. Widgets stay where they are |
 
-Margo only contacts what you added and what a widget, button or scene uses. When something is not found, Margo tries again five times in about four minutes and then stops. Tap **Try again** on the widget or in **Connections** when it is back.
+Margo only contacts what you added and what a widget, button or scene uses. When something is not found, Margo tries again five times in about four minutes, and then every five minutes while a widget needs it. Tap **Try again** on the widget or in **Connections** to look at once. A password or key that was refused is not tried again until you enter another one.
 
 You can use Philips Hue or Home Assistant, not both at once.

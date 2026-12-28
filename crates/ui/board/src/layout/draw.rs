@@ -75,6 +75,7 @@ pub fn widget_face(
             preview,
             style,
             item.mode,
+            item.id,
         ),
     });
     let content = if folder::holds(item.kind) || (item.kind == kinds::MUSIC && item.mode == 0) {
@@ -432,6 +433,7 @@ pub fn miniature(s: &Deck, kind: usize, w: f32, height: f32) -> El {
                 w - 8.,
                 height - 4.,
                 true,
+                0,
                 0,
                 0,
             )

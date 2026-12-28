@@ -129,6 +129,8 @@ pub struct Ads {
     /// When the ads that run now end, and how many seconds they last.
     pub until: Option<i64>,
     pub length: i64,
+    /// Twitch does not say when ads are planned.
+    pub unknown: bool,
 }
 
 #[derive(Clone, Default, PartialEq, Debug, Deserialize)]
@@ -141,7 +143,7 @@ pub struct Raid {
 
 #[derive(Clone, Default)]
 pub struct Twitch {
-    /// code, ready, expired, denied, late, lost or stopped. Empty while connecting.
+    /// code, ready, expired, denied, late, lost, stopped or locked. Empty while connecting.
     pub state: String,
     /// What the person enters on the page of Twitch, and where that page is.
     pub code: String,
@@ -154,7 +156,8 @@ pub struct Twitch {
     pub named: bool,
     pub chats: HashMap<String, Vec<Line>>,
     pub mine: Option<Mine>,
-    pub events: Vec<Event>,
+    /// None until the followers were read.
+    pub events: Option<Vec<Event>>,
     pub poll: Option<Poll>,
     pub prediction: Option<Prediction>,
     pub ads: Option<Ads>,

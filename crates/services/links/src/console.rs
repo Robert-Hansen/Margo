@@ -89,6 +89,7 @@ pub(crate) fn state(t: &Unifi) -> (&str, &str) {
         "old" => (t!("unifi-old"), t!("unifi-old-help")),
         "lost" => (t!("common-not-found"), t!("unifi-lost-help")),
         "stopped" => (t!("common-not-running"), t!("unifi-lost-help")),
+        "locked" => (t!("common-unavailable"), t!("player-lights-locked")),
         _ => (t!("common-connecting"), ""),
     }
 }

@@ -257,19 +257,16 @@ pub fn send_shortcut((mods, key): (u32, u32)) -> bool {
 
 #[cfg(not(windows))]
 pub fn send_shortcut((mods, key): (u32, u32)) -> bool {
-    let mut parts = Vec::new();
-    #[cfg(target_os = "macos")]
-    let names = ["control down", "option down", "shift down"];
-    #[cfg(not(target_os = "macos"))]
-    let names = ["ctrl", "alt", "shift"];
-    for (bit, name) in [2, 1, 4].into_iter().zip(names) {
-        if mods & bit != 0 {
-            parts.push(name)
-        }
-    }
-    let letter = char::from_u32(key).unwrap_or_default().to_ascii_lowercase();
     #[cfg(target_os = "macos")]
     let result = {
+        crate::input::ask();
+        let mut parts = Vec::new();
+        for (bit, name) in [(2, "control down"), (1, "option down"), (4, "shift down")] {
+            if mods & bit != 0 {
+                parts.push(name)
+            }
+        }
+        let letter = char::from_u32(key).unwrap_or_default().to_ascii_lowercase();
         let key = match key {
             37..=40 => format!("key code {}", [123, 126, 124, 125][key as usize - 37]),
             _ => format!("keystroke \"{letter}\""),
@@ -285,19 +282,13 @@ pub fn send_shortcut((mods, key): (u32, u32)) -> bool {
             .spawn()
     };
     #[cfg(not(target_os = "macos"))]
-    let result = {
-        let key = match key {
-            37..=40 => ["Left", "Up", "Right", "Down"][key as usize - 37].into(),
-            _ => letter.to_string(),
-        };
-        parts.push(&key);
-        std::process::Command::new("xdotool")
-            .args(["key", &parts.join("+")])
-            .spawn()
-    };
+    let result = crate::input::shortcut(mods, key).spawn();
     if let Ok(mut child) = result {
+        // The window does not wait for it, so that it went wrong only stands in the log.
         std::thread::spawn(move || {
-            let _ = child.wait();
+            if !child.wait().is_ok_and(|s| s.success()) {
+                margo_log::warning("app", "A shortcut was not sent")
+            }
         });
         true
     } else {

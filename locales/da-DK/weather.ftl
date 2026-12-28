@@ -4,7 +4,6 @@
 
 weather-air-index = { $city } · EU AQI
 weather-particles = PM2.5  { $pm }    PM10  { $coarse }
-weather-no-air = Ingen data om luftkvalitet
 
 ## Menu and settings of a widget
 
@@ -14,12 +13,14 @@ weather-clear = Klart
 
 ## Weather
 
-weather-no-daylight = Ingen data om dagslys
 weather-sunrise-title = SOLOPGANG
 weather-sunset-at = Solnedgang  { $time }
 weather-sunset-title = SOLNEDGANG
 weather-sunrise-at = Solopgang  { $time }
 weather-choose-city = Vælg en by til vejret
+weather-silent = Intet svar fra vejrtjenesten
+# In the place of the city, when the weather is an old one.
+weather-from = Fra { $time }
 weather-partly-cloudy = Delvist skyet
 weather-overcast = Overskyet
 weather-fog = Tåge
@@ -56,13 +57,8 @@ weather-unit-kmh = km/t
 weather-search-city = Søg efter en by
 weather-city-not-saved = Kunne ikke gemme byen
 
-## Load, drives and network
-
-weather-no-forecast = Ingen vejrudsigt
-
 ## Weather and uptime
 
-weather-unavailable = Ingen vejrdata
 weather-wind-in = { $city } · Vind
 
 ## Rain in the next two hours

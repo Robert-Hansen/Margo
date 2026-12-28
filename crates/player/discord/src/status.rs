@@ -234,12 +234,12 @@ fn missed(
     spacing: Duration,
     tell: &mut impl FnMut(&'static str),
 ) -> Instant {
-    let wait = tries.failed();
-    if wait.is_none() {
+    let (wait, away) = tries.failed();
+    if away {
         *pending = None
     }
-    tell(if wait.is_some() { "closed" } else { "stopped" });
-    Instant::now() + wait.unwrap_or(spacing)
+    tell(if away { "stopped" } else { "closed" });
+    Instant::now() + if away { spacing } else { wait }
 }
 
 /// Keeps Discord showing the newest update. `tell` hears how the connection is doing.

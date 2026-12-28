@@ -4,6 +4,7 @@
 
 agents-help = See what your coding agents do, and answer them here.
 agents-port = The agents cannot reach this Margo. Another one may be running: close it.
+agents-no-door = The agents cannot reach Margo. The folder .margo in your home folder cannot be written, or its path is too long.
 
 ## The list
 

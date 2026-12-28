@@ -4,7 +4,22 @@ use super::{
     measure::{Echo, Net},
 };
 use margo_platform::telemetry;
-use std::{net::Ipv4Addr, time::Instant};
+use std::{
+    io::{BufRead, BufReader},
+    net::Ipv4Addr,
+    process::Stdio,
+    time::Instant,
+};
+
+/// Whether the programs that this needs are installed.
+pub fn ready() -> bool {
+    #[cfg(target_os = "linux")]
+    return ["ping", "ip"]
+        .into_iter()
+        .all(margo_platform::platform::has);
+    #[cfg(not(target_os = "linux"))]
+    true
+}
 
 /// Asks an address, or who is so many steps on the way to it.
 pub fn ping(to: Ipv4Addr, steps: u8) -> Option<Echo> {
@@ -16,17 +31,27 @@ pub fn ping(to: Ipv4Addr, steps: u8) -> Option<Echo> {
         ["-n", "-c", "1", "-W", "1", "-t", &steps, &to]
     };
     let mut command = telemetry::command("ping").ok()?;
+    command.env("LC_ALL", "C").args(args);
+    command.stdin(Stdio::null()).stderr(Stdio::null());
     let start = Instant::now();
-    // It fails when somebody on the way answers, which is still an answer.
-    let out = command.env("LC_ALL", "C").args(args).output().ok()?;
-    let took = start.elapsed().as_secs_f32() * 1000.;
-    answer(&String::from_utf8_lossy(&out.stdout), took)
+    let mut child = command.stdout(Stdio::piped()).spawn().ok()?;
+    // On a Mac it waits for its whole second after somebody on the way answered, so only the
+    // line itself tells when that was.
+    let lines = child.stdout.take().map(BufReader::new);
+    let echo = lines.and_then(|out| {
+        let mut lines = out.lines().map_while(Result::ok);
+        lines.find_map(|line| answer(&line, start.elapsed().as_secs_f32() * 1000.))
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    echo
 }
 
-/// Who answered. `took` counts when the answer does not say how long it took.
-fn answer(text: &str, took: f32) -> Option<Echo> {
-    let fits = |l: &&str| l.contains(" time=") || l.contains("Time to live exceeded");
-    let line = text.lines().find(fits)?;
+/// Who answered in this line. `took` counts when it does not say how long that took.
+fn answer(line: &str, took: f32) -> Option<Echo> {
+    if !line.contains(" time=") && !line.contains("Time to live exceeded") {
+        return None;
+    }
     let after = |word: &str| line.split_once(word).map(|(_, rest)| rest);
     let from = after("From ").or_else(|| after("from "))?;
     let from = from.split([' ', ':']).next()?.parse().ok()?;
@@ -67,16 +92,24 @@ pub fn net(to: Ipv4Addr) -> Option<Net> {
     );
     let card = |name: &str| std::path::Path::new("/sys/class/net").join(name);
     let table = std::fs::read_to_string("/proc/net/route").unwrap_or_default();
-    let home = ways_out(&table).into_iter().find(|(_, name)| {
-        // What a program made has no device.
-        card(name).join("device").exists()
-    });
+    let home = ways_out(&table)
+        .into_iter()
+        .find(|(_, name)| real(&card(name)));
     let link = match &home {
         Some((_, name)) if card(name).join("wireless").exists() => Link::Wifi,
         Some(_) => Link::Cable,
         None => Link::Unknown,
     };
     Some(net_of(taken, home, link))
+}
+
+/// Whether it is a network card, or a bridge, a bond or a part of one. Those name the card below
+/// them. What a VPN made has neither.
+#[cfg(not(target_os = "macos"))]
+fn real(card: &std::path::Path) -> bool {
+    let files = std::fs::read_dir(card).into_iter().flatten().flatten();
+    let mut names = files.map(|f| f.file_name());
+    names.any(|n| n == "device" || n.to_string_lossy().starts_with("lower_"))
 }
 
 /// The ways out in `/proc/net/route`, the one that is used first at the front.
@@ -129,8 +162,7 @@ mod tests {
 
     #[test]
     fn answers_of_both_kinds() {
-        let good = "PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.\n\
-            64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=9.12 ms\n";
+        let good = "64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=9.12 ms";
         let from = |a: [u8; 4], took| {
             Some(Echo {
                 from: a.into(),
@@ -144,7 +176,23 @@ mod tests {
         assert_eq!(answer(mac, 20.), from([100, 64, 0, 1], 20.));
         let none = "From 192.168.1.5 icmp_seq=1 Destination Host Unreachable\n";
         assert_eq!(answer(none, 20.), None);
+        assert_eq!(
+            answer("PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.", 20.),
+            None
+        );
         assert_eq!(answer("", 20.), None);
+    }
+
+    #[test]
+    #[cfg(not(target_os = "macos"))]
+    fn bridges_are_not_a_vpn() {
+        let root = std::env::temp_dir().join(format!("margo-cards-{}", std::process::id()));
+        for file in ["eth0/device", "br0/lower_eth0", "tun0/statistics"] {
+            std::fs::create_dir_all(root.join(file)).unwrap()
+        }
+        let found = ["eth0", "br0", "tun0", "gone"].map(|name| real(&root.join(name)));
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(found, [true, true, false, false]);
     }
 
     #[test]

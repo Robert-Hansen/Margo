@@ -4,7 +4,7 @@ use super::{
     Round, SERVER, STOPS, Way,
     judge::{Part, RECENT, Verdict, judge},
     kept::Kept,
-    measure::Path,
+    measure::{Path, ready},
 };
 use std::{
     collections::VecDeque,
@@ -72,7 +72,9 @@ impl State {
 
     /// Since when it is like this. None while there is nothing to complain about.
     pub fn since(&self) -> Option<i64> {
-        let calm = matches!(self.verdict, Verdict::Measuring | Verdict::Fine);
+        use Verdict::{Fine, Helpless, Measuring};
+
+        let calm = matches!(self.verdict, Measuring | Fine | Helpless);
         (!calm).then_some(self.since)
     }
 
@@ -153,6 +155,10 @@ impl State {
         if !seen || self.busy || waits {
             return None;
         }
+        // Nobody looked for a while, so what was wrong then says nothing about now.
+        if now - self.asked > OLD {
+            self.verdict = Verdict::Measuring
+        }
         let nothing = self.rounds.back().is_none_or(|r| r.took == [None; STOPS]);
         let every = if nothing { AGAIN } else { LOOK };
         let known = now >= self.found && now - self.found < every;
@@ -198,6 +204,10 @@ struct Job {
 
 /// Asks everybody when it is time for that. `seen` says whether the widget is on screen.
 pub fn watch(shared: &Shared, seen: bool, now: i64) {
+    if seen && !ready() {
+        shared.lock().unwrap().verdict = Verdict::Helpless;
+        return;
+    }
     let job = shared.lock().unwrap().plan(seen, now);
     let Some(job) = job else {
         return;
@@ -242,6 +252,12 @@ mod tests {
         assert!(!s.rounds.is_empty());
         s.keep(|kept| kept.server = "example.org".into());
         assert!(s.rounds.is_empty() && s.verdict() == Verdict::Measuring);
+        // What was wrong before nobody looked is not wrong now.
+        s.verdict = Verdict::Fine;
+        (s.busy, s.asked) = (false, NOW);
+        assert!(s.plan(true, NOW + OLD).is_some() && s.verdict() == Verdict::Fine);
+        s.busy = false;
+        assert!(s.plan(true, NOW + 3 * OLD).is_some() && s.verdict() == Verdict::Measuring);
     }
 
     #[test]

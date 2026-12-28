@@ -59,10 +59,10 @@ fn nobody_is_asked_without_a_reason() {
     let first = s.plan(Some(copenhagen()), true, now()).unwrap();
     assert!(first.met == Some(None) && first.wide);
     // One question at a time.
-    assert!(s.waits());
+    assert!(s.waits(now()));
     assert!(s.plan(Some(copenhagen()), true, now()).is_none());
     s.take(answer(Said::Rain(soon(5)), Some(wide())), now());
-    assert!(!s.waits());
+    assert!(!s.waits(now()));
     assert!(s.plan(Some(copenhagen()), true, now() + 299).is_none());
     let next = s.plan(Some(copenhagen()), true, now() + 300).unwrap();
     assert!(next.met == Some(Some("today".into())) && !next.wide);
@@ -103,8 +103,29 @@ fn one_service_fills_in_for_the_other() {
     assert!(s.plan(Some(copenhagen()), true, now()).is_some());
     s.take(answer(Said::Failed, Some(wide())), now());
     assert_eq!(s.rain(now()).unwrap().source, Source::OpenMeteo);
-    // An old forecast is not shown as if it were true.
-    assert!(s.rain(now() + OLD).is_none() && !s.waits());
+    // An old forecast is not shown as if it were true. The next one is about to come.
+    assert!(s.rain(now() + OLD).is_none() && s.waits(now() + OLD));
+}
+
+#[test]
+fn a_failure_stays_in_sight_and_the_tries_get_fewer() {
+    let mut s = State::default();
+    let mut now = now();
+    for rest in [90, 180, 360, 720, 900, 900] {
+        let ask = s.plan(Some(copenhagen()), true, now);
+        assert!(ask.is_some_and(|ask| ask.met.is_some() && ask.wide));
+        let mut lost = answer(Said::Failed, None);
+        lost.wide = Some(None);
+        if let Some(met) = &mut lost.met {
+            met.wait = LOST
+        }
+        s.take(lost, now);
+        assert!(!s.waits(now));
+        assert!(s.plan(Some(copenhagen()), true, now + rest - 1).is_none());
+        now += rest
+    }
+    // It does not look as if the first one was on its way.
+    assert!(s.plan(Some(copenhagen()), true, now).is_some() && !s.waits(now));
 }
 
 #[test]

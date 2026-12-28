@@ -31,12 +31,17 @@ impl State {
             && self.prefs.advance
             && self.repeat == Repeat::Off
             && self.sleep != Some(sound::Sleep::AfterSong)
-            && matches!(self.playback, Playback::Playing)
+            && (self.playback == Playback::Playing || self.strands())
             && !self
                 .queue
                 .iter()
                 .skip(self.index + 1)
                 .any(|t| !self.hidden(t))
+    }
+
+    /// The last song ended while nobody answered about similar ones.
+    fn strands(&self) -> bool {
+        self.playback == Playback::Idle && self.now().is_some_and(|t| self.unlike.about(&t.id))
     }
 
     /// A queue that was cleared stays empty until the song is nearly over.
@@ -58,7 +63,7 @@ impl State {
         let Some(id) = self.now().map(|t| t.id.clone()) else {
             return;
         };
-        if self.similar.as_ref().is_some_and(|m| m.1 == id) {
+        if self.similar.as_ref().is_some_and(|m| m.1 == id) || !self.unlike.may_ask(&id) {
             return;
         }
         self.more_count += 1;
@@ -80,6 +85,12 @@ impl State {
         if self.now().is_none_or(|t| t.id != *seed) || !self.prefs.endless {
             return true;
         }
+        if v["rows"].is_null() {
+            self.unlike.note(seed);
+            self.similar = None;
+            return true;
+        }
+        self.unlike = Default::default();
         let songs: Vec<Item> = serde_json::from_value(v["rows"].clone()).unwrap_or_default();
         let mut rank = self.queue.iter().map(|t| t.rank + 1).max().unwrap_or(0);
         let mut known: std::collections::HashSet<String> =
@@ -144,6 +155,27 @@ mod tests {
         m.playback = Playback::Idle;
         m.receive(similar(m.similar.as_ref().unwrap().0));
         assert_eq!(m.now().unwrap().id, "n1");
+    }
+
+    #[test]
+    fn a_question_without_an_answer_is_asked_again() {
+        let mut m = playing(1);
+        m.keep_going();
+        let token = m.similar.as_ref().unwrap().0;
+        m.receive(json!({"radio":true,"token":token,"rows":null}));
+        m.keep_going();
+        assert!(m.similar.is_none(), "not at once");
+        // The song may end in the meantime, and the music goes on after the answer.
+        m.playback = Playback::Idle;
+        assert!(m.runs_out());
+        m.ask_similar();
+        assert!(m.similar.is_none());
+        m.similar = Some((9, "s0".into()));
+        m.receive(similar(9));
+        assert_eq!(m.now().unwrap().id, "n1");
+        // Without a question, a queue that ended has ended.
+        m.playback = Playback::Idle;
+        assert!(!m.runs_out());
     }
 
     #[test]

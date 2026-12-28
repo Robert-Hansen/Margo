@@ -28,6 +28,8 @@ pub enum Verdict {
     #[default]
     Measuring,
     Fine,
+    /// The programs that measure are not installed.
+    Helpless,
     /// The computer has no network.
     Offline,
     /// The way to the router.

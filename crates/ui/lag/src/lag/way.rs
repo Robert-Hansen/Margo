@@ -31,6 +31,7 @@ impl View<'_> {
             Some(Link::Wifi) => t!("lag-wifi"),
             Some(Link::Cable) => t!("lag-cable"),
             Some(Link::Unknown) => "",
+            None if verdict == Verdict::Helpless => t!("lag-hidden"),
             None => t!("lag-offline"),
         };
         let named = !self.state.kept().server.is_empty();

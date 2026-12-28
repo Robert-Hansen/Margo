@@ -60,8 +60,12 @@ impl Connection for Hue {
     fn look(&self, s: &Deck) -> Look {
         let hub = s.links.lock().unwrap();
         match hub.lamps.state.as_str() {
+            "ready" if hub.lamps.away => Look::calm(t!("connections-looking")),
             "ready" => Look::good(),
             "lost" => Look::calm(t!("connections-looking")),
+            "stopped" if hub.lamps.why == id!("player-lights-locked") => {
+                Look::bad(t!("player-lights-locked"), Fix::Again)
+            }
             "stopped" => Look::bad(t!("connections-stopped"), Fix::Again),
             "setup" if hub.lamps.why == id!("player-lights-changed") => {
                 Look::bad(t!("connections-hue-changed"), Fix::Connect)

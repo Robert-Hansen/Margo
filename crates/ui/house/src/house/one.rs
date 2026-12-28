@@ -48,6 +48,11 @@ impl View<'_> {
                 self.sheet.button(p, [x, y, SIDE, SIDE], &button, press)
             }
         }
+        // In little room the way to turn it on stands where it gets warmer later.
+        if below == 0. && !t.on() && switch == Some("on") {
+            let area = [p.w - SIDE, y, SIDE, SIDE];
+            self.does(p, area, t, "on", t!("common-on"))
+        }
         let goal = if t.on() { t.goal.or(t.now) } else { None };
         let big = goal.map_or_else(|| state(t), degrees);
         let about = if self.home.failed(&t.id) {

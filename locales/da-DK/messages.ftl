@@ -17,6 +17,8 @@ messages-new =
     }
 messages-quiet-until = Stille til { $time }
 messages-none = Ingen beskeder
+messages-lost = Kan ikke læse beskeder
+messages-lost-help = Margo prøver igen.
 messages-none-help = Nye dukker op her.
 
 ## One message

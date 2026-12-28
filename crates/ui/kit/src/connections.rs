@@ -128,11 +128,41 @@ pub fn notice(
     page(s, glyph, title, text, button, press, w, h)
 }
 
-/// A widget whose connection was given up. Its button looks again.
+/// A widget whose service did not answer for long. Its button looks at once.
 pub fn stopped(s: &Deck, glyph: &str, title: &str, kind: usize, w: f32, h: f32) -> El {
+    again(s, [glyph, title, t!("common-not-found")], kind, w, h)
+}
+
+/// A widget whose password is in a store that does not open.
+pub fn locked(s: &Deck, glyph: &str, title: &str, kind: usize, w: f32, h: f32) -> El {
+    again(s, [glyph, title, t!("player-lights-locked")], kind, w, h)
+}
+
+fn again(s: &Deck, [glyph, title, text]: [&str; 3], kind: usize, w: f32, h: f32) -> El {
     let button = Some((format!("again-{kind}"), t!("common-try-again")));
     let press = move |s: &mut Deck| s.links.lock().unwrap().again(kind);
-    page(s, glyph, title, t!("common-not-found"), button, press, w, h)
+    page(s, glyph, title, text, button, press, w, h)
+}
+
+/// A widget that shows what it knew before its service went silent. The sign below it takes a
+/// little of the height that `face` gets.
+pub fn silent(w: f32, h: f32, face: impl FnOnce(f32) -> El) -> El {
+    let u = (w / 320.).min(h / 240.);
+    let high = 32. * u;
+    let text = fitted(
+        t!("connections-no-answer"),
+        18. * u,
+        w - 60. * u,
+        pen::amber(),
+    );
+    let sign = row()
+        .size(w, high)
+        .center()
+        .gap(8. * u)
+        .child(icons::symbol("caution", 20. * u, pen::amber()))
+        .child(text);
+    let face = el().size(w, h - high).child(face(h - high));
+    col().size(w, h).child(face).child(sign)
 }
 
 /// The page for a widget that needs something first, with a button that leads there.
@@ -165,7 +195,7 @@ pub fn page(
     if let Some((key, name)) = button.filter(|_| !s.access.viewer) {
         let button = el()
             .key(key)
-            .size(190. * u, 64. * u)
+            .size(190. * u, 68. * u)
             .mt(4. * u)
             .center()
             .radius(18. * u)

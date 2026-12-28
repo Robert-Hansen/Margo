@@ -28,7 +28,14 @@ pub struct Current {
     leaving: bool,
     /// How long the song fades in.
     enter: u64,
+    /// When to try again after the network went away, and how often that was done.
+    again: Option<Instant>,
+    tries: usize,
 }
+
+/// Seconds before each new try. After the last one the song stays silent, because music that
+/// starts by itself hours later would only surprise.
+const WAITS: [u64; 6] = [5, 15, 30, 60, 120, 300];
 
 impl Current {
     /// Prepare sound from `at` on without holding up the other commands.
@@ -43,6 +50,7 @@ impl Current {
     ) {
         let turn = self.turn.fetch_add(1, Relaxed) + 1;
         self.pending = Some(at);
+        self.again = None;
         let newest = self.turn.clone();
         let (service, out, id) = (svc.clone(), out.clone(), self.id.clone());
         let song = self.song.clone().filter(|_| !fresh);
@@ -92,6 +100,29 @@ impl Current {
         self.repaired = None;
         self.leaving = false;
         self.enter = 0;
+        self.again = None;
+        self.tries = 0;
+    }
+
+    /// Whether the song is tried again later. Not what the person paused, nor what was refused.
+    fn wait_for_network(&mut self, reason: &str) -> bool {
+        self.again = None;
+        if self.paused || !transport::is_away(reason) {
+            return false;
+        }
+        if let Some(wait) = WAITS.get(self.tries) {
+            self.tries += 1;
+            self.again = Some(Instant::now() + Duration::from_secs(*wait));
+        }
+        self.again.is_some()
+    }
+
+    /// How long nothing happens while no sound plays.
+    pub fn rest(&self) -> Duration {
+        let most = Duration::from_secs(60);
+        self.again.map_or(most, |at| {
+            at.saturating_duration_since(Instant::now()).min(most)
+        })
     }
 }
 
@@ -161,15 +192,17 @@ impl Worker {
                 if first && let Some(ms) = length {
                     self.tell(json!({"g":generation,"duration":ms.div_ceil(1000)}))?;
                 }
-                if std::mem::take(&mut self.current.failed) || first && !self.current.paused {
+                let failed = std::mem::take(&mut self.current.failed);
+                if (failed || first) && !self.current.paused {
                     self.tell(json!({"g":generation,"state":"playing"}))?;
                 }
             }
             // The position is kept, so playback continues when a device returns.
             Err(reason) => {
                 self.current.failed = true;
+                let again = self.current.wait_for_network(reason);
                 self.tell(
-                    json!({"g":generation,"state":"failed","reason":language::text(reason),"broken":transport::is_broken(reason)}),
+                    json!({"g":generation,"state":"failed","reason":language::text(reason),"broken":transport::is_broken(reason),"again":again}),
                 )?;
             }
         }
@@ -249,8 +282,18 @@ impl Worker {
             if paused { s.pause() } else { s.play() }
         }
         if paused {
+            self.current.again = None;
             self.player.drop_old();
             self.resume.save();
+        } else if self.current.failed {
+            self.reload();
+        }
+    }
+
+    /// Load the song that failed, from where it stopped.
+    fn reload(&mut self) {
+        if let Some(at) = self.current.pending {
+            self.load(at, true)
         }
     }
 
@@ -278,6 +321,9 @@ impl Worker {
     /// Tell Margo how the song goes on.
     pub fn follow(&mut self) -> io::Result<()> {
         let generation = self.generation;
+        if self.current.again.is_some_and(|at| at <= Instant::now()) {
+            self.reload();
+        }
         if let Some(bands) = self.player.bands() {
             self.tell(json!({"g":generation,"spectrum":bands}))?;
         }
@@ -323,11 +369,15 @@ impl Worker {
         match self.current.song.as_ref().and_then(|s| s.problem()) {
             Some(_) if self.current.repaired.is_none_or(|last| ms > last + 10_000) => {
                 self.current.repaired = Some(ms);
+                self.current.tries = 0;
                 self.load(ms, true);
                 Ok(())
             }
             Some(reason) => {
-                self.tell(json!({"g":generation,"state":"failed","reason":language::text(&reason)}))
+                self.current.failed = true;
+                self.current.pending = Some(ms);
+                let again = self.current.wait_for_network(&reason);
+                self.tell(json!({"g":generation,"state":"failed","reason":language::text(&reason),"again":again}))
             }
             None => {
                 self.current.forget();

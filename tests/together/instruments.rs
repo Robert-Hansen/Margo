@@ -17,7 +17,7 @@ fn restores_values_and_rolls_over_only_daily_water() {
                 glasses: 4,
                 number: 17,
                 tempo: Some(110.),
-                until: Some(Instant::now() + Duration::from_secs(30)),
+                until: Some(chrono::Local::now().timestamp_millis() + 30_000),
                 ..Default::default()
             },
         );
@@ -35,7 +35,7 @@ fn restores_values_and_rolls_over_only_daily_water() {
     assert_eq!(values[&904].scores, [2, 7]);
     assert_eq!(values[&907].tempo, Some(110.));
     assert_eq!(values[&900].number, 17);
-    assert!(values[&900].until.unwrap() > Instant::now());
+    assert!(values[&900].until.unwrap() > chrono::Local::now().timestamp_millis());
     let v = values.get_mut(&905).unwrap();
     v.glasses = 2;
     assert!(!v.reset_if_due(today()));

@@ -118,7 +118,7 @@ pub fn nvidia() -> Vec<Sensor> {
 // Read the names and identifiers published by running hardware monitor providers.
 // The script is fixed, with no widget or feed text interpolated into it.
 #[cfg(not(windows))]
-pub fn monitor() -> Vec<Sensor> {
+pub fn monitor(_: u32) -> Vec<Sensor> {
     let all = sysinfo::Components::new_with_refreshed_list();
     temperatures(
         all.iter()
@@ -170,9 +170,9 @@ pub fn temperatures(mut all: Vec<(String, f32)>) -> Vec<Sensor> {
 }
 
 /// Asks Libre Hardware Monitor. Newer versions have a small web server on this PC, older ones
-/// tell Windows, which only PowerShell can read.
+/// tell Windows, which only PowerShell can read. `missed` counts the questions without an answer.
 #[cfg(windows)]
-pub fn monitor() -> Vec<Sensor> {
+pub fn monitor(missed: u32) -> Vec<Sensor> {
     static SHELL: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
     let script = include_str!("monitors.ps1");
     let shell = || {
@@ -183,17 +183,22 @@ pub fn monitor() -> Vec<Sensor> {
         .map_or_default(|json| monitor_rows(&json))
     };
     let web = || web(8085).map_or_default(|json| web_rows(&json));
-    either(&mut SHELL.lock().unwrap(), web, shell)
+    either(&mut SHELL.lock().unwrap(), missed, web, shell)
 }
 
-/// Starting PowerShell takes long, so it only goes first where it had the answer last time.
+/// Starting PowerShell takes long, so it only goes first where it had the answer last time, and
+/// is asked rarely where nobody ever answers.
 #[cfg(any(windows, test))]
 fn either(
     first: &mut bool,
+    missed: u32,
     web: impl Fn() -> Vec<Sensor>,
     shell: impl Fn() -> Vec<Sensor>,
 ) -> Vec<Sensor> {
     for way in [*first, !*first] {
+        if way && !*first && !missed.is_multiple_of(12) {
+            continue;
+        }
         let list = if way { shell() } else { web() };
         if !list.is_empty() {
             *first = way;
@@ -232,6 +237,26 @@ fn ask(mut stream: impl std::io::Read + std::io::Write, port: u16) -> Option<Str
     (head.split(' ').nth(1) == Some("200")).then(|| body.to_owned())
 }
 
+/// A number with its unit, such as "1,2 MB/s", in the unit that sensors of this kind have here.
+fn amount(text: &str, kind: &str) -> Option<f64> {
+    let mut words = text.split_whitespace();
+    let value: f64 = words.next()?.replace(',', ".").parse().ok()?;
+    let unit = words.next().unwrap_or_default();
+    if unit == "°F" {
+        return Some((value - 32.) / 1.8);
+    }
+    let own = match kind {
+        "Throughput" => 0,
+        "SmallData" => 2,
+        "Data" => 3,
+        _ => return Some(value),
+    };
+    let sizes = ["B", "KB", "MB", "GB", "TB"];
+    let size = unit.trim_end_matches("/s").to_uppercase();
+    let size = sizes.iter().position(|s| *s == size);
+    Some(value * 1024f64.powi(size.map_or(0, |size| size as i32 - own)))
+}
+
 /// The tree of devices and sensors that Libre Hardware Monitor offers.
 pub fn web_rows(json: &str) -> Vec<Sensor> {
     use serde_json::{Value, json};
@@ -239,9 +264,11 @@ pub fn web_rows(json: &str) -> Vec<Sensor> {
     fn walk(node: &Value, device: &str, rows: &mut Vec<Value>) {
         let name = node["Text"].as_str().unwrap_or_default();
         if let (Some(key), Some(kind)) = (node["SensorId"].as_str(), node["Type"].as_str()) {
-            let text = node["Value"].as_str().unwrap_or_default();
-            let number = text.split_whitespace().next().unwrap_or_default();
-            if let Ok(value) = number.replace(',', ".").parse::<f64>() {
+            // Newer versions also tell the number itself. The other one is written for people.
+            let raw = &node["RawValue"];
+            let read = |v: &Value| amount(v.as_str()?, kind);
+            let value = raw.as_f64().or_else(|| read(raw));
+            if let Some(value) = value.or_else(|| read(&node["Value"])) {
                 rows.push(json!({"key":key,"name":name,"device":device,"kind":kind,"value":value}))
             }
         }
@@ -336,9 +363,10 @@ mod tests {
         };
         let (webs, shells) = (Cell::new(0), Cell::new(0));
         let mut first = false;
-        let mut ask = |web: bool, shell: bool| {
+        let mut ask = |missed: u32, web: bool, shell: bool| {
             let list = super::either(
                 &mut first,
+                missed,
                 || {
                     webs.set(webs.get() + 1);
                     if web { some() } else { vec![] }
@@ -350,12 +378,14 @@ mod tests {
             );
             (list.len(), webs.take(), shells.take())
         };
-        assert_eq!(ask(true, false), (1, 1, 0));
-        assert_eq!(ask(true, false), (1, 1, 0));
+        assert_eq!(ask(0, true, false), (1, 1, 0));
+        assert_eq!(ask(0, true, false), (1, 1, 0));
+        // Where nobody answers, PowerShell starts only now and then.
+        assert_eq!(ask(13, false, true), (0, 1, 0));
         // An older version is found once, and then asked at once.
-        assert_eq!(ask(false, true), (1, 1, 1));
-        assert_eq!(ask(false, true), (1, 0, 1));
-        assert_eq!(ask(false, false), (0, 1, 1));
+        assert_eq!(ask(24, false, true), (1, 1, 1));
+        assert_eq!(ask(0, false, true), (1, 0, 1));
+        assert_eq!(ask(1, false, false), (0, 1, 1));
     }
 
     #[test]
@@ -420,5 +450,26 @@ mod tests {
         assert_eq!(list[0].value, Some(61.4));
         assert_eq!(list[0].key, "hw:/amdcpu/0/temperature/2");
         assert!(super::web_rows("<html>").is_empty());
+    }
+
+    #[test]
+    fn the_unit_of_a_sensor_may_change() {
+        let near = |text, kind, expected: f64| {
+            let found = super::amount(text, kind).unwrap();
+            assert!((found - expected).abs() < 0.01, "{text}: {found}");
+        };
+        near("1,5 MB/s", "Throughput", 1_572_864.);
+        near("2.0 KB/s", "Throughput", 2048.);
+        near("812 B/s", "Throughput", 812.);
+        near("812", "Throughput", 812.);
+        near("1.5 TB", "Data", 1536.);
+        near("512 MB", "SmallData", 512.);
+        near("141.8 °F", "Temperature", 61.);
+        near("4200 MHz", "Clock", 4200.);
+        assert_eq!(super::amount("-", "Load"), None);
+        let list = super::web_rows(
+            r#"{"Text":"Read","SensorId":"/x","Type":"Throughput","Value":"1.2 MB/s","RawValue":"1300000"}"#,
+        );
+        assert_eq!(list[0].value, Some(1_300_000.));
     }
 }

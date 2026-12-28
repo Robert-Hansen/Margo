@@ -118,6 +118,21 @@ fn heating_opens_and_gets_warmer() {
 }
 
 #[test]
+fn heating_can_be_turned_on_in_little_room() {
+    let mut rt = show(|s| {
+        let mut home = House::sample();
+        assert!(home.act("climate.living", "off").is_some());
+        with(s, home, &[[0, 0, 24, 4]])
+    });
+    tap(&mut rt, "climate.living");
+    for _ in 0..10 {
+        rt.frame(0.1);
+    }
+    tap(&mut rt, "do-on");
+    assert_eq!(orders(&rt), ["climate.living on"]);
+}
+
+#[test]
 fn a_room_shows_only_what_is_in_it() {
     let mut rt = show(whole);
     tap(&mut rt, "room-Kitchen");

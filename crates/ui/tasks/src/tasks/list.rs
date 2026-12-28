@@ -13,7 +13,7 @@ impl View<'_> {
         {
             let can = if i == 0 { page > 0 } else { page + 1 < pages };
             let face = p
-                .area(x + at, y, TOUCH, 56.)
+                .area(x + at, y - 6., TOUCH, TOUCH)
                 .center()
                 .radius(16. * p.u)
                 .fill(ink(0.25))
@@ -92,11 +92,12 @@ impl View<'_> {
         for (i, &what) in columns.iter().enumerate() {
             let on = what == sort;
             let mut face = p
-                .area(first + i as f32 * wide, 12., wide - 6., head)
+                .area(first + i as f32 * wide, 6., wide - 6., TOUCH)
                 .label(t!("tasks-sort-by", what = title(what)));
             let mut inside = row()
-                .size((wide - 6.) * p.u, head * p.u)
+                .size((wide - 6.) * p.u, TOUCH * p.u)
                 .center_y()
+                .pt((TOUCH - head) * p.u)
                 .justify_end()
                 .pr(14. * p.u)
                 .gap(8. * p.u);

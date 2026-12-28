@@ -3,6 +3,7 @@
 others-help = Made by people who use Margo. Notes, links, pictures and passwords never come along with a screen.
 others-offline = Margo could not reach GitHub, where these screens are. Check your connection.
 others-none = No screens here yet.
+others-not-loaded = This screen could not be loaded.
 others-missing = This one cannot be read. A newer Margo may know it.
 others-ready = Everything is ready
 # $names are services, such as "OBS, Twitch"

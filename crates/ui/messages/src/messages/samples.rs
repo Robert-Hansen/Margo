@@ -71,6 +71,15 @@ pub fn empty(s: &mut Deck) {
     with(s, m, &[[0, 0, 30, 12], [30, 0, 11, 12], [41, 0, 7, 5]])
 }
 
+/// Before they were read the first time, and when that does not work.
+pub fn unread(s: &mut Deck) {
+    with(s, Messages::failed(0), &[[0, 0, 24, 12], [24, 0, 7, 5]])
+}
+
+pub fn lost(s: &mut Deck) {
+    with(s, Messages::failed(9), &[[0, 0, 24, 12], [24, 0, 7, 5]])
+}
+
 /// Nobody turned it on so far.
 pub fn off(s: &mut Deck) {
     let m = Messages::without(Reach::Unknown);

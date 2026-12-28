@@ -13,6 +13,8 @@ calendar-join = Join
 calendar-announce = Announce meetings
 calendar-announce-help = A card with a Join button on the touch display.
 calendar-nothing = Nothing planned
+# Below the date, when the calendar did not answer. $time is such as 14:05.
+calendar-old = Not updated since { $time }
 
 ## Choices of single widgets
 
@@ -26,3 +28,5 @@ calendar-week = Week { $week }
 
 calendar-connect-help = See what comes next.
 calendar-set-up = Set up your calendar under Connections.
+calendar-previous-month = Previous month
+calendar-next-month = Next month

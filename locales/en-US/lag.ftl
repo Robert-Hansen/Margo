@@ -3,6 +3,8 @@
 ## Whose fault it is. Large, so keep it short.
 
 lag-fine = All is well
+# ping or ip is not installed. Only on Linux.
+lag-helpless = Program missing
 lag-offline = No network
 lag-home = It is you
 lag-provider = It is your provider
@@ -18,6 +20,7 @@ lag-since = Since { $time }
 ## What is wrong. $lost of $asked answers did not come back.
 
 lag-fine-about = Answers come back quickly, and none get lost.
+lag-helpless-about = Install iputils-ping and iproute2, which measure the way. Then it begins by itself.
 lag-offline-about = This computer is not connected. Check the cable or the WiFi.
 lag-home-about =
     { $bad ->

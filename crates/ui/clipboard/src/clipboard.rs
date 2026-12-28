@@ -226,7 +226,7 @@ fn ago(at: Instant) -> String {
 }
 
 fn button(glyph: &str, name: &str, u: f32) -> El {
-    el().size(TOUCH * u, 58. * u)
+    el().size(TOUCH * u, TOUCH * u)
         .center()
         .radius(15. * u)
         .fill(ink(0.29))
@@ -294,7 +294,7 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
     let note = recent.map_or(t!("clipboard-title"), |n| n.1.as_str());
     let copied = recent.filter(|n| n.1 == t!("clipboard-copied-help", key = setup::MOD));
     let head = row()
-        .size(inner, 58. * u)
+        .size(inner, TOUCH * u)
         .center_y()
         .gap(7. * u)
         .children(copied.map(|n| flair::ticked(n.0, 26. * u, tint(s))))
@@ -328,12 +328,17 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
             Box::new(move |s| enable(s, id, false)),
         ));
     let gap = 6. * u;
-    let fits = ((h - 66. * u) / (TOUCH * u + gap)).floor().max(1.) as usize;
+    let room = h - 8. * u - TOUCH * u - gap;
+    let shown = if preview {
+        ((room + gap) / (TOUCH * u + gap)).floor().max(1.) as usize
+    } else {
+        items.len()
+    };
     let mut list = col();
     if items.is_empty() {
         list = list.child(label(t!("clipboard-empty"), 20. * u, ink(0.84)).py(14. * u))
     }
-    for (i, (at, text)) in items.iter().take(fits).enumerate() {
+    for (i, (at, text)) in items.iter().take(shown).enumerate() {
         let short: String = text.chars().take(200).collect();
         let short = short.split_whitespace().collect::<Vec<_>>().join(" ");
         let full = text.clone();
@@ -376,7 +381,22 @@ pub fn draw(s: &Deck, id: u64, w: f32, h: f32, preview: bool) -> El {
     col()
         .size(w, h)
         .center()
-        .child(col().size(inner, h - 8. * u).child(head).child(list))
+        .child(
+            col()
+                .size(inner, h - 8. * u)
+                .gap(gap)
+                .child(head)
+                .child(if preview {
+                    list
+                } else {
+                    col()
+                        .size(inner, room)
+                        .key(format!("clip-list-{id}"))
+                        .scroll(rune::ScrollSpec::default())
+                        .scroll_edge_fade(30. * u)
+                        .child(list)
+                }),
+        )
 }
 
 pub fn settings(s: &Deck, id: u64, k: &Kit) -> El {

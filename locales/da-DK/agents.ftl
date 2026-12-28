@@ -4,6 +4,7 @@
 
 agents-help = Se, hvad dine kodeagenter laver, og svar dem her.
 agents-port = Agenterne kan ikke nå denne Margo. Måske kører der en anden: luk den.
+agents-no-door = Agenterne kan ikke nå Margo. Der kan ikke skrives i mappen .margo i din hjemmemappe, eller også er dens sti for lang.
 
 ## The list
 

@@ -28,6 +28,8 @@ pub struct Feed {
     pub poll: Value,
     pub prediction: Value,
     pub ads: Value,
+    /// Whether the followers were asked for.
+    pub begun: bool,
     /// When the result of a poll and a prediction goes away.
     over: [Option<i64>; 2],
 }
@@ -111,6 +113,7 @@ impl Feed {
     }
 
     pub fn set_ads(&mut self, v: &Value) {
+        self.ads["unknown"] = json!(false);
         self.ads["next"] = json!(time(&v["next_ad_at"]));
         self.ads["snoozes"] = json!(v["snooze_count"].as_u64().unwrap_or(0))
     }
@@ -164,7 +167,12 @@ impl Feed {
     }
 
     pub fn events(&self) -> Value {
-        json!(self.events)
+        // An empty list means that nothing happened, not that nobody asked yet.
+        if self.begun || !self.events.is_empty() {
+            json!(self.events)
+        } else {
+            Value::Null
+        }
     }
 
     /// Adds an event, unless it is there already. The newest stands first.
@@ -363,7 +371,7 @@ mod tests {
         assert!(f.receive("channel.ad_break.begin", &begun));
         assert_eq!(
             f.ads,
-            json!({"next":1_798_279_200,"snoozes":3,"until":1_798_279_290,"length":90})
+            json!({"next":1_798_279_200,"snoozes":3,"until":1_798_279_290,"length":90,"unknown":false})
         );
         f.set_ads(&json!({"next_ad_at":0,"snooze_count":0}));
         assert!(f.ads["next"].is_null() && f.ads["length"] == 90);

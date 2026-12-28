@@ -20,7 +20,8 @@ fn timeline(s: &Deck, v: &Clip, w: f32, h: f32) -> El {
         }
     };
     let x = at(v.player.time());
-    let bar = h * 0.16;
+    let bar = h * 0.11;
+    let knob = h * 0.3;
     let line = |start: f32, end: f32, color: Color| {
         el().absolute(start, (h - bar) / 2.)
             .size((end - start).max(0.), bar)
@@ -37,9 +38,9 @@ fn timeline(s: &Deck, v: &Clip, w: f32, h: f32) -> El {
         .child(line(at(a), at(b), tint(s).alpha(0.4)))
         .child(line(at(a), x.min(at(b)), tint(s)))
         .child(
-            el().absolute((x - h * 0.22).clamp(0., w - h * 0.44), h * 0.28)
-                .size(h * 0.44, h * 0.44)
-                .radius(h * 0.22)
+            el().absolute((x - knob / 2.).clamp(0., w - knob), (h - knob) / 2.)
+                .size(knob, knob)
+                .radius(knob / 2.)
                 .fill(ink(1.)),
         )
         .on_drag(move |s: &mut Deck, d, tx| {
@@ -105,11 +106,16 @@ pub fn overlay_controls(s: &Deck, v: &Clip, base: El, w: f32, h: f32, u: f32) ->
     };
     let play = gesture(
         el().label(caption(v))
-            .size(48. * unit, 48. * unit)
-            .radius(24. * unit)
+            .size(68. * unit, 68. * unit)
+            .radius(34. * unit)
             .center()
-            .fill(ink(0.99))
-            .child(icons::symbol(icon, 25. * unit, ink(0.16))),
+            .child(
+                el().size(48. * unit, 48. * unit)
+                    .radius(24. * unit)
+                    .center()
+                    .fill(ink(0.99))
+                    .child(icons::symbol(icon, 25. * unit, ink(0.16))),
+            ),
         u,
         move |s| {
             if let Some(v) = s.tools.clip(id) {
@@ -132,7 +138,7 @@ pub fn overlay_controls(s: &Deck, v: &Clip, base: El, w: f32, h: f32, u: f32) ->
         .fill(ink(0.16).alpha(0.9))
         .child(play)
         .child(time(v.player.time()))
-        .child(timeline(s, v, w - 270. * unit, 46. * unit))
+        .child(timeline(s, v, w - 280. * unit, 68. * unit))
         .child(time(v.player.duration().unwrap_or_default()));
     base.child(gesture(
         el().label(caption(v))

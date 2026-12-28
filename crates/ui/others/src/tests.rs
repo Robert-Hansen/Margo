@@ -147,6 +147,22 @@ fn it_says_what_is_missing() {
 }
 
 #[test]
+fn a_picture_stays_until_the_new_one_is_here() {
+    let entry = |file: &str| -> Entry {
+        let text = serde_json::json!({"en-US": "A"});
+        let line =
+            serde_json::json!({"file": file, "group": "gaming", "name": text, "about": text});
+        serde_json::from_value(line).unwrap()
+    };
+    let mut s = init();
+    show(&mut s, vec![entry("a"), entry("b")]);
+    s.others.offers[1].content = read(None);
+    show(&mut s, vec![entry("b"), entry("c")]);
+    let waits = |i: usize| matches!(s.others.offers[i].content, Content::Waiting);
+    assert!(!waits(0) && waits(1));
+}
+
+#[test]
 fn nothing_is_asked_before_the_page_opens() {
     let mut s = init();
     settle(&mut s);

@@ -27,6 +27,25 @@ pub struct Door {
     path: PathBuf,
 }
 
+/// Why nobody can knock.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Shut {
+    /// Another Margo listens there.
+    Taken,
+    /// The folder cannot be written, or its path is too long for a socket.
+    Failed,
+}
+
+impl Shut {
+    pub fn why(e: &io::Error) -> Self {
+        if e.kind() == io::ErrorKind::AddrInUse {
+            Self::Taken
+        } else {
+            Self::Failed
+        }
+    }
+}
+
 /// Makes the folder, for this person only.
 fn folder(path: &Path) -> io::Result<()> {
     let folder = path.parent().ok_or(io::ErrorKind::NotFound)?;

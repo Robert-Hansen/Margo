@@ -36,6 +36,7 @@ pub fn tile(s: &Deck, w: f32, h: f32, preview: bool) -> El {
             match m.lyrics {
                 Some(_) => t!("lyrics-none"),
                 None if m.asking => t!("lyrics-looking"),
+                None if song.is_some_and(|t| m.unsung.about(&t.id)) => t!("lyrics-not-loaded"),
                 None => t!("lyrics-play"),
             },
         )

@@ -36,6 +36,13 @@ pub fn is_broken(reason: &str) -> bool {
     [UNSUPPORTED, FORMAT, SIGN_IN, UNAVAILABLE, ERROR, FORBIDDEN].contains(&reason)
 }
 
+/// Whether the network is away, so that the same song may play once it is back. An answer that
+/// refuses the song is something else, and is never asked for again by itself.
+pub fn is_away(reason: &str) -> bool {
+    [LOST, UNREACHABLE].contains(&reason)
+}
+
+const UNREACHABLE: &str = id!("player-audio-unreachable");
 const SIGN_IN: &str = id!("player-needs-sign-in");
 /// YouTube takes the player for a robot. This is about the connection, not the song, so
 /// more requests only make it last longer: nothing else is tried until the user asks.
@@ -149,7 +156,7 @@ fn request(
         // A stalled connection is retried while buffered audio still plays.
         .timeout(std::time::Duration::from_secs(20))
         .send()
-        .map_err(|_| id!("player-audio-unreachable"))?;
+        .map_err(|_| UNREACHABLE)?;
     let limit = match response.status().as_u16() {
         200 if start == 0 => size,
         206 => {
@@ -244,12 +251,12 @@ fn playlist(http: &Client, url: reqwest::Url, agent: &str) -> Result<(reqwest::U
         .header("User-Agent", agent)
         .timeout(std::time::Duration::from_secs(10))
         .send()
-        .map_err(|_| id!("player-audio-unreachable"))?;
+        .map_err(|_| UNREACHABLE)?;
     if !reply.status().is_success() {
         return Err(DECLINED);
     }
     let base = reply.url().clone();
-    let text = reply.text().map_err(|_| id!("player-audio-unreachable"))?;
+    let text = reply.text().map_err(|_| UNREACHABLE)?;
     Ok((base, text))
 }
 
@@ -754,7 +761,7 @@ fn load_segments(
                 .header("User-Agent", agent)
                 .timeout(Duration::from_secs(20))
                 .send()
-                .map_err(|_| id!("player-audio-unreachable"))?;
+                .map_err(|_| UNREACHABLE)?;
             match reply.status().as_u16() {
                 200 => (),
                 403 | 410 => return Err(DECLINED),
@@ -860,6 +867,7 @@ mod tests {
         reply["playabilityStatus"]["reason"] = "Sign in to confirm you\u{2019}re not a bot".into();
         assert_eq!(select(&reply).unwrap_err(), PAUSED);
         assert!(!is_broken(PAUSED), "the queue must not run on");
+        assert!(!is_away(PAUSED), "only the user may ask again");
         reply["playabilityStatus"]["status"] = "OK".into();
         assert_eq!(select(&reply).unwrap_err(), UNSUPPORTED);
         reply["streamingData"] = serde_json::json!({"adaptiveFormats":[

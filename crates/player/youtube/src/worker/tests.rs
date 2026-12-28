@@ -232,3 +232,43 @@ fn only_the_newest_sound_is_heard() {
     s.send(Message::Command(json!({"op":"seek","at":5000})));
     assert_eq!(s.worker.current.turn.load(Relaxed), 0);
 }
+
+#[test]
+fn a_song_waits_for_the_network_but_not_for_ever() {
+    let mut s = Stage::new("network");
+    let lost = |s: &mut Stage, reason| {
+        let turn = s.worker.current.turn.load(Relaxed);
+        s.send(Message::Media(turn, 7000, true, Err(reason)));
+        s.told()[0]["again"] == true
+    };
+    let mut waits = Vec::new();
+    while lost(&mut s, transport::LOST) {
+        waits.push(s.worker.wait());
+    }
+    assert_eq!(waits.len(), 6);
+    assert!(waits.is_sorted() && waits[0] <= Duration::from_secs(5));
+    // Nothing waits any more.
+    assert_eq!(s.worker.wait(), Duration::from_secs(60));
+}
+
+#[test]
+fn only_a_lost_network_is_tried_again() {
+    let mut s = Stage::new("refused");
+    // The song has no name here, so nothing leaves the computer.
+    s.send(Message::Command(json!({"op":"play","g":1})));
+    let turn = s.worker.current.turn.load(Relaxed);
+    // YouTube takes Margo for a robot. Only the person may ask again.
+    s.send(Message::Media(turn, 0, true, Err(transport::PAUSED)));
+    assert_eq!(s.told()[0]["again"], false);
+    // What the person paused stays quiet, also when the pause comes later.
+    s.send(Message::Media(turn, 0, true, Err(transport::LOST)));
+    assert_eq!(s.told()[0]["again"], true);
+    s.command("pause");
+    assert_eq!(s.worker.wait(), Duration::from_secs(60));
+    s.send(Message::Media(turn, 0, true, Err(transport::LOST)));
+    assert_eq!(s.told()[0]["again"], false);
+    assert_eq!(s.worker.current.turn.load(Relaxed), turn);
+    // Going on asks at once.
+    s.command("resume");
+    assert_eq!(s.worker.current.turn.load(Relaxed), turn + 1);
+}

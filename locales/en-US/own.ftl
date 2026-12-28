@@ -54,6 +54,7 @@ own-choose = Choose a value
 own-choose-help = The answer is there. Choose what to show in the settings of this widget.
 own-gone = No value
 own-gone-help = The answer does not have this value any more. Choose another one in the settings.
+own-asking = Asking …
 own-graph-soon = The graph starts with the next value.
 own-graph = How the value changed
 own-ring = How full it is

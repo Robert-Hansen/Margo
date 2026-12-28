@@ -82,6 +82,7 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     if !t.shows() {
         return match t.state.as_str() {
             "stopped" => connections::stopped(s, "radio", name, kind, w, h),
+            "locked" => connections::locked(s, "radio", name, kind, w, h),
             "expired" => notice(t!("twitch-sign-in-again"), true),
             "lost" => notice(t!("twitch-lost-help"), false),
             _ => notice(t!("common-connecting"), false),
@@ -103,18 +104,25 @@ pub fn draw(s: &Deck, item: layout::Widget, w: f32, h: f32, preview: bool) -> El
     } else {
         [bw, bh]
     };
-    let mut p = Pen::new(item, w, h, base, 1.);
-    match kind {
-        kinds::TWITCH_LIVE => v.live(&mut p),
-        kinds::TWITCH_CHAT => v.chat(&mut p),
-        kinds::TWITCH_CHANNEL => v.one(&mut p),
-        kinds::TWITCH_STREAM => v.stream(&mut p),
-        kinds::TWITCH_EVENTS => v.events(&mut p),
-        kinds::TWITCH_ASK => v.ask(&mut p),
-        kinds::TWITCH_ADS => v.ads(&mut p),
-        _ => v.raid(&mut p),
+    let face = |h: f32| {
+        let mut p = Pen::new(item, w, h, base, 1.);
+        match kind {
+            kinds::TWITCH_LIVE => v.live(&mut p),
+            kinds::TWITCH_CHAT => v.chat(&mut p),
+            kinds::TWITCH_CHANNEL => v.one(&mut p),
+            kinds::TWITCH_STREAM => v.stream(&mut p),
+            kinds::TWITCH_EVENTS => v.events(&mut p),
+            kinds::TWITCH_ASK => v.ask(&mut p),
+            kinds::TWITCH_ADS => v.ads(&mut p),
+            _ => v.raid(&mut p),
+        }
+        p.done()
+    };
+    if t.ready() {
+        face(h)
+    } else {
+        connections::silent(w, h, face)
     }
-    p.done()
 }
 
 fn act(s: &Deck, f: impl Fn(&mut links::Hub)) {

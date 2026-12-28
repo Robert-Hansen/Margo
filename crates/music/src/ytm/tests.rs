@@ -173,7 +173,7 @@ fn a_failed_song_is_logged_without_its_name() {
     for reason in [t!("player-no-speakers"), t!("player-no-speakers")] {
         m.receive(json!({"g":m.g,"state":"failed","reason":reason}))
     }
-    m.playback = Playback::Loading;
+    m.playback_error.clear();
     m.receive(json!({"g":m.g,"state":"failed","reason":"Blue Monday is gone"}));
     let lines = margo_log::lines();
     let known = "A song does not play: No speakers or headphones found.";
@@ -301,4 +301,45 @@ fn an_album_brings_its_front() {
     assert_eq!(m.front.as_ref().unwrap().by, "Band");
     m.show_home("");
     assert!(m.front.is_none() && m.way == 1.);
+}
+
+#[test]
+fn a_lost_network_can_be_waited_for_or_paused() {
+    let mut m = State::default();
+    m.receive(json!({"resume":[{"id":"x","len":20}],"index":0,"ms":5000}));
+    m.toggle();
+    let lost =
+        |m: &mut State| m.receive(json!({"g":m.g,"state":"failed","reason":"Lost","again":true}));
+    lost(&mut m);
+    assert!(m.playback == Playback::Loading && !m.loads() && m.runs());
+    assert_eq!(m.playback_error, "Lost");
+    m.receive(json!({"g":m.g,"state":"playing"}));
+    assert!(m.playback == Playback::Playing);
+    assert!(m.playback_error.is_empty() && m.notice.is_empty());
+    lost(&mut m);
+    m.toggle();
+    // What the player said before it heard of the pause changes nothing.
+    lost(&mut m);
+    m.receive(json!({"g":m.g,"state":"playing"}));
+    assert!(m.playback == Playback::Paused && m.playback_error.is_empty());
+}
+
+#[test]
+fn lyrics_without_an_answer_are_not_none() {
+    let mut m = State {
+        verse: true,
+        ..Default::default()
+    };
+    m.receive(json!({"resume":[{"id":"x","len":20}],"index":0}));
+    m.ask_lyrics();
+    assert!(m.asking);
+    m.receive(json!({"g":m.g,"token":m.lyric_token,"unanswered":"lyrics"}));
+    assert!(!m.asking && m.lyrics.is_none() && m.unsung.about("x"));
+    m.ask_lyrics();
+    assert!(!m.asking, "not at once");
+    // A player that ends takes the question with it.
+    m.unsung = Default::default();
+    m.ask_lyrics();
+    m.disconnected();
+    assert!(!m.asking);
 }

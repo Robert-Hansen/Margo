@@ -124,8 +124,16 @@ impl View<'_> {
     /// A picture of a camera or a ring, with a word below while there is none.
     pub fn picture(&self, p: &mut Pen, [x, y, w, h]: [f32; 4], id: &str, radius: f32) {
         let place = p.area(x, y, w, h).clip_rounded(radius * p.u);
+        let size = (h * 0.3).min(72.);
+        let at = [x + (w - size) / 2., y + (h - size) / 2.];
         if let Some(still) = self.t.stills.get(id) {
-            return p.add(place.pixels_fit(still, rune::SurfaceFit::Fill));
+            let place = place.pixels_fit(still, rune::SurfaceFit::Fill);
+            if !self.t.is_old(id) {
+                return p.add(place);
+            }
+            // Pale, with a sign: what it shows may be over.
+            p.add(place.opacity(0.35));
+            return p.symbol(at, size, "camera", ink(0.8));
         }
         // A camera sends one soon. A ring from before has none.
         let comes = self.t.camera(id).is_some_and(|c| c.online);
@@ -134,8 +142,6 @@ impl View<'_> {
         } else {
             p.add(place.fill(ink(0.24)))
         }
-        let size = (h * 0.3).min(72.);
-        let at = [x + (w - size) / 2., y + (h - size) / 2.];
         p.symbol(at, size, "camera", ink(0.6))
     }
 

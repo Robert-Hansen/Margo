@@ -41,6 +41,14 @@ impl Messages {
         }
     }
 
+    /// Nobody could read them so far, after so many tries.
+    pub fn failed(fails: u32) -> Self {
+        Self {
+            fails,
+            ..Self::default()
+        }
+    }
+
     /// One more message comes, as if the system had it.
     pub fn arrive(&mut self, from: &str, app: &str, text: &str) {
         let id = self.known.iter().max().map_or(1, |id| id + 1);

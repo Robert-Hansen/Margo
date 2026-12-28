@@ -37,7 +37,9 @@ fn count(rt: &rune::Runtime<Deck>) -> usize {
 
 #[test]
 fn every_size_and_state_draws() {
-    for scene in [whole, quiet, small, long, empty, off, refused, missing] {
+    for scene in [
+        whole, quiet, small, long, empty, unread, lost, off, refused, missing,
+    ] {
         for (w, h) in [
             (7, 5),
             (7, 12),

@@ -3,7 +3,7 @@ use super::parts::*;
 use super::*;
 use keyboard::{Key, Keyboard, plain};
 
-fn press(s: &mut Deck, key: Key) {
+pub fn press(s: &mut Deck, key: Key) {
     act(s, |hub| {
         let Some(m) = &mut hub.twitch.typing else {
             return;
@@ -11,6 +11,8 @@ fn press(s: &mut Deck, key: Key) {
         match key {
             Key::Digits => m.digits ^= true,
             Key::Done if m.text.trim().is_empty() => {}
+            // What was written stays until it can be sent.
+            Key::Done if hub.twitch.state != "ready" => hub.twitch.say(t!("player-twitch-offline")),
             Key::Done => {
                 let reply = m.reply.as_ref().map(|r| r.0.clone());
                 let say = json!({

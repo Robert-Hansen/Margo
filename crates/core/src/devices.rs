@@ -18,6 +18,33 @@ pub fn seen(s: &Deck, window: bool) -> bool {
                 .any(|r| kinds::reads_sensors(r.kind))
 }
 
+/// Lets the readers of the sensors work or rest.
+pub fn wake(s: &Deck, window: bool) {
+    use std::sync::atomic::Ordering::Relaxed;
+
+    let sensors = seen(s, window);
+    margo_sensors_hardware::SEEN.store(sensors, Relaxed);
+    margo_sensors_hardware::MONITOR.store(sensors && monitored(s, window), Relaxed);
+    let drives = || s.layouts.iter().flatten().any(|r| r.kind == kinds::DRIVES);
+    let shown = s.active && !s.strip.still() && drives();
+    margo_sensors_hardware::DRIVES.store(sensors || shown, Relaxed);
+}
+
+/// Whether something shows a sensor of Libre Hardware Monitor, or lets somebody choose one.
+fn monitored(s: &Deck, window: bool) -> bool {
+    let shows = |r: &layout::Widget| {
+        matches!(r.kind, kinds::GAME | kinds::SENSOR_LIST | kinds::THERMAL)
+            // Without a graphics card of their own these take one from there.
+            || kinds::is_sensors(r.kind) && s.data.gpu_metrics.is_empty()
+            || s.work.config(r.id).is_some_and(|(keys, _)| keys.contains("hw:"))
+    };
+    window
+        || s.scenes.sensors().any(|key| key.starts_with("hw:"))
+        || s.scenes
+            .opened(|w| matches!(w, scenes::When::Sensor { .. }))
+        || s.layouts.iter().flatten().any(shows)
+}
+
 pub fn catalogue(s: &Deck) -> Vec<Sensor> {
     let mut list = s.data.gpu_metrics.clone();
     list.extend_from_slice(&s.data.hardware);
@@ -205,6 +232,14 @@ mod tests {
     fn sensors_rest_while_nobody_sees_one() {
         let mut s = init();
         s.active = true;
+        s.data.gpu_metrics = vec![Sensor {
+            key: "gpu-load".into(),
+            name: "GPU".into(),
+            short: "GPU".into(),
+            value: None,
+            unit: "%",
+            max: 100.,
+        }];
         s.layouts[0] = vec![layout::Widget {
             kind: kinds::CLOCK,
             ..s.layouts[0][0]
@@ -220,7 +255,14 @@ mod tests {
         ] {
             s.layouts[0][0].kind = kind;
             assert!(seen(&s, false), "{kind}");
+            assert_eq!(monitored(&s, false), kind != kinds::SENSORS, "{kind}");
         }
+        s.layouts[0][0].kind = kinds::THREADS;
+        assert!(seen(&s, false) && !monitored(&s, false));
+        s.layouts[0][0].id = layout::fresh_id();
+        let keys = r#"{"keys":["hw:/cpu/load/0"]}"#.to_owned();
+        s.work.set(s.layouts[0][0].id, keys, 0);
+        assert!(monitored(&s, false));
         // Nothing shows behind the clock of a dimmed display, or without a display.
         (s.strip.dim, s.strip.clock) = (true, true);
         assert!(!seen(&s, false));

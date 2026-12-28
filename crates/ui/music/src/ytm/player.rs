@@ -22,7 +22,7 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
     let content = if wide { available - d - pad } else { available };
     // The editor and the output use the same physical touch budget, even during live resize.
     let controls_u = (content / 350.).min(u);
-    let extra = controls_u * 56. >= 44. * scale;
+    let extra = controls_u * 68. >= 54. * scale;
     let split = wide && content >= 646. * u;
     let button_w = if split { 374. * u } else { content };
     let headline_w = if split {
@@ -36,7 +36,7 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
         headline_w - d - pad
     };
     let show_heart =
-        m.account && controls_u * 62. >= 44. * scale && text_room - 70. * controls_u >= 113. * u;
+        m.account && controls_u * 68. >= 48. * scale && text_room - 70. * controls_u >= 113. * u;
     let heart_w = if show_heart { 70. * controls_u } else { 0. };
     let text_w = text_room - heart_w;
     let details = col()
@@ -45,8 +45,9 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
         .child(music::scrolling_label(&t.title, 25. * u, text_w, ink(1.)))
         .child(music::scrolling_label(
             match m.playback {
-                Playback::Loading => t!("music-loading-audio"),
-                Playback::Failed if !m.playback_error.is_empty() => &m.playback_error,
+                _ if m.absent() && !m.notice.is_empty() => &m.notice,
+                _ if m.loads() => t!("music-loading-audio"),
+                _ if !m.playback_error.is_empty() => &m.playback_error,
                 Playback::Failed => t!("music-retry"),
                 _ if m.ratings.get(t.rating_key()).is_some_and(|r| r.failed) => {
                     t!("music-rating-failed")
@@ -84,14 +85,14 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
             "ytm-tile-heart",
         )))
     }
-    let playing = m.playback == Playback::Playing;
+    let playing = m.runs();
     let button_u = if extra { controls_u } else { u };
     let gap = if extra {
-        ((button_w - 298. * button_u) / 4.).min(38. * button_u)
+        ((button_w - 340. * button_u) / 4.).min(38. * button_u)
     } else {
         24. * u
     };
-    let mut buttons = row().size(button_w, 62. * u).center().gap(gap);
+    let mut buttons = row().size(button_w, 68. * u).center().gap(gap);
     if extra {
         buttons = buttons.child(shuffle_control(s, button_u).key("ytm-tile-shuffle"))
     }
@@ -100,7 +101,7 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
             icon_button(
                 "back",
                 t!("music-previous-song"),
-                56. * button_u,
+                68. * button_u,
                 false,
                 State::previous,
             )
@@ -114,7 +115,7 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
                 } else {
                     t!("common-play")
                 },
-                62. * button_u,
+                68. * button_u,
                 true,
                 State::toggle,
             )
@@ -124,7 +125,7 @@ pub fn player_tile(s: &Deck, w: f32, h: f32, t: &Item, scale: f32) -> El {
             icon_button(
                 "next",
                 t!("music-next-song"),
-                56. * button_u,
+                68. * button_u,
                 false,
                 State::next_song,
             )
@@ -220,8 +221,8 @@ pub fn dock(s: &Deck, w: f32, u: f32) -> El {
                 .child(music::scrolling_label(&t.title, 25. * u, title, ink(1.)))
                 .child(music::scrolling_label(
                     match m.playback {
-                        Playback::Loading => t!("music-loading-audio"),
-                        Playback::Failed if !m.playback_error.is_empty() => &m.playback_error,
+                        _ if m.loads() => t!("music-loading-audio"),
+                        _ if !m.playback_error.is_empty() => &m.playback_error,
                         Playback::Failed => t!("music-failed"),
                         _ if rating.is_some_and(|r| r.failed) => t!("music-rating-failed"),
                         _ => m
@@ -245,7 +246,7 @@ pub fn dock(s: &Deck, w: f32, u: f32) -> El {
         .key("ytm-expand")
         .on_press(|s: &mut Deck| s.ytm.expand());
     let track = menu::hold(track, menu::Place::Queue(m.index));
-    let playing = m.playback == Playback::Playing;
+    let playing = m.runs();
     let pos = m.seeking.map_or(m.position, |f| (f * t.len as f32) as u64);
     let middle = col()
         .size(center, h)
@@ -276,7 +277,7 @@ pub fn dock(s: &Deck, w: f32, u: f32) -> El {
                 .child(icon_button(
                     "back",
                     t!("music-previous-song"),
-                    66. * u,
+                    68. * u,
                     false,
                     |m| m.previous(),
                 ))
@@ -302,7 +303,7 @@ pub fn dock(s: &Deck, w: f32, u: f32) -> El {
                 .child(icon_button(
                     "next",
                     t!("music-next-song"),
-                    66. * u,
+                    68. * u,
                     false,
                     |m| m.next_song(),
                 ))
@@ -415,7 +416,7 @@ pub fn moves(m: &mut State) -> bool {
 pub fn frame_delay(m: &State) -> u8 {
     if !m.open {
         let verse = m.verse && m.playback == Playback::Playing;
-        return if m.playback == Playback::Loading || m.dozing() || m.ending() || verse {
+        return if m.loads() || m.dozing() || m.ending() || verse {
             100
         } else {
             0
@@ -436,7 +437,7 @@ pub fn frame_delay(m: &State) -> u8 {
     {
         return 16;
     }
-    if m.appending || m.busy || m.asking || m.fetching || m.playback == Playback::Loading {
+    if m.appending || m.busy || m.asking || m.fetching || m.loads() {
         return 32;
     }
     100

@@ -35,6 +35,16 @@ unsafe extern "C" {
     fn CFDictionaryGetValue(from: Ref, key: Ref) -> Ref;
     fn CFNumberGetValue(number: Ref, kind: isize, to: *mut c_void) -> u8;
     fn CFStringGetCString(text: Ref, to: *mut c_char, size: isize, encoding: u32) -> u8;
+    static kCFBooleanTrue: Ref;
+
+    fn CFDictionaryCreate(
+        about: Ref,
+        keys: *const Ref,
+        values: *const Ref,
+        count: isize,
+        key_rules: Ref,
+        value_rules: Ref,
+    ) -> Ref;
 }
 #[link(name = "CoreAudio", kind = "framework")]
 unsafe extern "C" {
@@ -66,6 +76,8 @@ unsafe extern "C" {
 }
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
+    static kAXTrustedCheckOptionPrompt: Ref;
+    fn AXIsProcessTrustedWithOptions(options: Ref) -> u8;
     static kCGWindowLayer: Ref;
     static kCGWindowOwnerPID: Ref;
     static kCGWindowBounds: Ref;
@@ -254,6 +266,33 @@ pub fn program(process: u32) -> Option<std::path::PathBuf> {
     (!path.is_empty()).then(|| String::from_utf8_lossy(path).into_owned().into())
 }
 
+/// Whether a program with this name is open.
+pub fn runs(name: &str) -> bool {
+    crate::unix::platform_ok("pgrep", &["-x", name])
+}
+
+// ---- Permission ----
+
+/// Whether the user lets Margo press keys and move the pointer. With `ask`, macOS shows its own
+/// question when not.
+pub fn trusted(ask: bool) -> bool {
+    let none: Ref = std::ptr::null();
+    // SAFETY: Key and value belong to the system and are never freed, so the dictionary needs no
+    // rules to keep them. It is ours, is checked and is freed once. No options are fine too.
+    unsafe {
+        if !ask {
+            return AXIsProcessTrustedWithOptions(none) != 0;
+        }
+        let (key, yes) = (kAXTrustedCheckOptionPrompt, kCFBooleanTrue);
+        let options = CFDictionaryCreate(none, &key, &yes, 1, none, none);
+        let trusted = AXIsProcessTrustedWithOptions(options) != 0;
+        if !options.is_null() {
+            CFRelease(options)
+        }
+        trusted
+    }
+}
+
 // ---- Pointer ----
 
 pub fn desktop_pointer() -> Option<(i32, i32)> {
@@ -310,6 +349,8 @@ mod tests {
             device_name(true),
             front(),
             desktop_pointer(),
+            trusted(false),
+            runs("Music"),
         );
         let own = program(std::process::id()).unwrap();
         assert_eq!(own, std::env::current_exe().unwrap());

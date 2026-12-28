@@ -121,6 +121,19 @@ impl State {
         true
     }
 
+    /// Asks again for everything, although the list is here.
+    pub fn again(&mut self) {
+        if self.answers.is_none() {
+            self.step = Step::New;
+            self.ask();
+        }
+    }
+
+    /// Whether something is still on its way.
+    pub fn busy(&self) -> bool {
+        self.answers.is_some()
+    }
+
     /// The next answer, if there is one.
     pub fn poll(&mut self) -> Option<Answer> {
         match self.answers.as_ref()?.try_recv() {
@@ -240,5 +253,10 @@ mod tests {
         assert!(state.poll().is_none() && state.step == Step::Failed);
         // After an error it can be tried again.
         assert!(state.ask());
+        // Also when only a screen is missing.
+        state.step = Step::Here;
+        assert!(!state.ask());
+        state.again();
+        assert_eq!(state.step, Step::Asking);
     }
 }

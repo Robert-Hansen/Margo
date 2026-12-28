@@ -78,17 +78,45 @@ pub fn written(n: f64) -> String {
     language::decimal(n, decimals)
 }
 
+/// Digits in quotes that mean more than their number: an id such as 007, or the zero at the end of
+/// 3.10.
+fn exact(words: &str) -> Option<String> {
+    let digits = words.strip_prefix('-').unwrap_or(words);
+    let (whole, rest) = digits.split_once('.').unwrap_or((digits, ""));
+    let plain = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    if whole.is_empty() || !plain(whole) || !plain(rest) {
+        return None;
+    }
+    if whole.len() > 1 && whole.starts_with('0') {
+        return Some(words.into());
+    }
+    (rest.len() <= 2).then(|| language::point(words.into()))
+}
+
+/// The value as it came, for somebody who wants to see text.
+pub fn plain(value: &Value) -> String {
+    match value {
+        Value::String(words) => short(words),
+        _ => text(value),
+    }
+}
+
+fn short(words: &str) -> String {
+    let words: Vec<_> = words.split_whitespace().collect();
+    words.join(" ").chars().take(240).collect()
+}
+
 pub fn text(value: &Value) -> String {
+    if let Some(words) = value.as_str().and_then(|words| exact(words.trim())) {
+        return words;
+    }
     if let Some(n) = number(value) {
         return written(n);
     }
     match value {
         Value::Bool(true) => t!("own-yes").into(),
         Value::Bool(false) => t!("own-no").into(),
-        Value::String(words) => {
-            let words: Vec<_> = words.split_whitespace().collect();
-            words.join(" ").chars().take(240).collect()
-        }
+        Value::String(words) => short(words),
         // It was a single value when somebody chose it.
         Value::Array(all) => all.len().to_string(),
         Value::Object(all) => all.len().to_string(),
@@ -121,6 +149,9 @@ mod tests {
             (json!(72.0), "72"),
             (json!(8.76543), "8.77"),
             (json!("3.5"), "3.5"),
+            (json!("3.10"), "3.10"),
+            (json!("007"), "007"),
+            (json!("84210.50000000"), "84210.5"),
             (json!(0.00123), "0.0012"),
             (json!(-4), "-4"),
             (json!("  west \n wind"), "west wind"),

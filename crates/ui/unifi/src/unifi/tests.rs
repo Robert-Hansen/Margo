@@ -306,7 +306,7 @@ fn a_new_code_works_as_long_as_was_chosen() {
     tap(&mut rt, 3, "unifi-scan");
     assert!(!has(&rt, 3, "unifi-code"), "the picture fills it");
     tap(&mut rt, 3, "unifi-scan");
-    assert!(has(&rt, 3, "unifi-code"));
+    assert!(has(&rt, 3, "unifi-scan"));
 }
 
 #[test]
@@ -688,4 +688,34 @@ fn a_port_lists_the_machines_behind_it() {
     assert!(has(&rt, 0, machine));
     tap(&mut rt, 0, "sheet-back");
     assert_eq!(open(&rt), None);
+}
+
+#[test]
+fn everybody_can_be_reached_in_a_small_widget() {
+    let [w, h, ..] = layout::base_limits(kinds::UNIFI_HOME);
+    let t = crowd();
+    let macs: Vec<_> = t.kept.people.iter().map(|p| p.mac.clone()).collect();
+    let mut rt = show(alone(kinds::UNIFI_HOME, w, h, t));
+    let mut met = std::collections::HashSet::new();
+    for _ in 0..macs.len() {
+        let seen = |mac: &&String| has(&rt, 0, &format!("unifi-person-{mac}"));
+        met.extend(macs.iter().filter(seen).cloned());
+        tap(&mut rt, 0, "unifi-more")
+    }
+    assert_eq!(met.len(), macs.len());
+}
+
+#[test]
+fn a_new_code_is_waited_for() {
+    let mut rt = run(|s| {
+        let [w, _, _, h] = layout::base_limits(kinds::UNIFI_GUEST);
+        *s = alone(kinds::UNIFI_GUEST, w, h, Unifi::sample())
+    });
+    tap(&mut rt, 0, "unifi-code");
+    tap(&mut rt, 0, "unifi-time-60");
+    assert!(!has(&rt, 0, "unifi-code"));
+    let hear =
+        |rt: &rune::Runtime<Deck>, v: Value| rt.state.links.lock().unwrap().unifi.receive(&v);
+    hear(&rt, json!({"note":"No"}));
+    assert!(know(&rt, |t| t.making.is_none()));
 }

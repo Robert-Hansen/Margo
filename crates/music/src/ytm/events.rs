@@ -65,16 +65,14 @@ impl State {
         if retry {
             self.lyrics = None;
             self.asking = false;
+            self.unsung = Default::default();
             self.ask_lyrics()
         }
     }
 
     pub fn launch(&mut self) {
         self.open = true;
-        if self.engine.is_none() {
-            self.initialized = false
-        }
-        self.prepare();
+        self.start_again();
         if self.engine.is_some() && !self.home_loaded {
             self.home_loaded = true;
             if self.account {
@@ -109,7 +107,16 @@ impl State {
         self.lined_up = None;
         self.spectrum_on = false;
         self.bands = [0.; 24];
-        self.engine = None;
+        if self.engine.take().is_some() {
+            if stayed(self.started) {
+                self.launches = 0;
+            }
+            self.initialized = self.launches >= LAUNCHES
+        }
+        // What was asked gets no answer now.
+        self.asking = false;
+        self.similar = None;
+        self.unlike = Default::default();
         self.last_presence = None;
         self.home_loaded = false;
         self.busy = false;
@@ -401,6 +408,12 @@ impl State {
                 self.timed.sort_by_key(|l| l.0);
                 self.lyrics = Some(text.to_owned())
             }
+            if v["unanswered"] == "lyrics" && v["token"].as_u64() == Some(self.lyric_token) {
+                self.asking = false;
+                if let Some(id) = self.now().map(|t| t.id.clone()) {
+                    self.unsung.note(&id)
+                }
+            }
             if let Some(img) = decode_art(&v, 256) {
                 let (color, bright) = art_color(&v).unzip();
                 self.hue = color;
@@ -425,18 +438,32 @@ impl State {
                 }
             }
             match v["state"].as_str() {
+                // A pause that is on its way counts more than what was said before it.
+                Some("playing") if self.playback == Playback::Paused => {}
+                Some("failed") if self.playback == Playback::Paused && v["again"] == true => {}
                 Some("playing") => {
                     self.broken = 0;
+                    let error = std::mem::take(&mut self.playback_error);
+                    if self.notice == error {
+                        self.notice.clear()
+                    }
                     self.playback = Playback::Playing
                 }
                 Some("failed") => {
-                    let before = std::mem::replace(&mut self.playback, Playback::Failed);
+                    // The player tries again by itself, until somebody pauses it.
+                    let now = if v["again"] == true {
+                        Playback::Loading
+                    } else {
+                        Playback::Failed
+                    };
+                    let known = !self.playback_error.is_empty();
+                    self.playback = now;
                     self.playback_error = v["reason"]
                         .as_str()
                         .filter(|s| !s.is_empty())
                         .unwrap_or(t!("music-not-played"))
                         .into();
-                    if before != Playback::Failed {
+                    if !known {
                         let why = language::source(&self.playback_error);
                         let why = why.map_or_default(|why| format!(": {why}"));
                         margo_log::error("music", format!("A song does not play{why}"))
@@ -453,6 +480,8 @@ impl State {
                     self.anchor = None;
                     if self.sleep == Some(sound::Sleep::AfterSong) {
                         self.sleep = None;
+                        self.similar = None;
+                        self.unlike = Default::default();
                         self.rating_note = Some((Instant::now(), t!("music-sleep-ended")))
                     } else if self.repeat == Repeat::One
                         && self.now().is_some_and(|t| !self.hidden(t))

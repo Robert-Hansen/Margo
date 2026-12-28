@@ -168,16 +168,33 @@ impl View<'_> {
     /// Nothing to read, or nothing that may come up now.
     fn calm(&self, p: &mut Pen, top: f32) {
         let quiet = self.m.quiet();
+        let lost = self.m.failing();
+        if self.m.waits() && !lost && quiet.is_none() {
+            let w = p.w.min(700.);
+            return p.waiting(!self.sheet.still, |p| {
+                for i in 0..((p.h - top) / 106.).floor().max(1.) as usize {
+                    let y = top + i as f32 * 106.;
+                    p.bone([2., y + 9., 78., 78.], 39.);
+                    p.bar([102., y + 8., w * 0.4, 40.], 32.);
+                    p.bar([102., y + 52., w * 0.6, 34.], 26.)
+                }
+            });
+        }
         let high = if quiet.is_some() { 190. } else { 104. };
         let y = top + ((p.h - top - high) / 2.).max(0.);
-        let words = quiet.map_or(t!("messages-none").to_owned(), until);
+        let [title, help] = if lost {
+            [t!("messages-lost"), t!("messages-lost-help")]
+        } else {
+            [t!("messages-none"), t!("messages-none-help")]
+        };
+        let words = quiet.map_or(title.to_owned(), until);
         p.middle([8., y, p.w - 16., 50.], &words, 36., ink(1.));
         if quiet.is_some() {
             let w = (p.w - 16.).min(420.);
             self.quieten(p, [(p.w - w) / 2., y + 72., w, 96.])
         } else {
             let area = [8., y + 54., p.w - 16., 64.];
-            p.middle(area, t!("messages-none-help"), 28., dim())
+            p.middle(area, help, 28., dim())
         }
     }
 

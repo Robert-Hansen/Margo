@@ -43,6 +43,7 @@ common-start = Start
 common-gib = { $amount } GiB
 common-redo = Redo
 common-hold-to-clear = Hold to clear
+common-hold-to-reset = Hold to reset
 common-paused = Paused
 common-stop = Stop
 common-resume = Resume

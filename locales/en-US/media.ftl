@@ -29,6 +29,7 @@ media-fit = Fit
 # The picture covers the whole area.
 media-fill = Fill
 media-slide-duration = Slide duration
+media-next-picture = Next picture
 
 ## Files
 
@@ -68,6 +69,7 @@ media-choose-images-in-settings = Choose images in settings
 media-shift = Shift
 media-space = Space
 media-right-click = Right click
+media-scroll = Scroll
 media-click = Click
 
 ## Background of a screen
@@ -102,6 +104,8 @@ media-stop-at-end = Stop at end
 
 media-no-track = No track playing
 media-no-track-help = Start playback in your music app
+media-needs-playerctl = Needs playerctl
+media-needs-playerctl-help = Install it to see what plays
 media-tap-to-open = Tap to open the player
 media-active-player = Active player
 media-open-now-playing = Open Now Playing
@@ -110,3 +114,7 @@ media-open = Open { $name }
 media-back-to-widgets = Back to widgets
 media-now-playing-title = NOW PLAYING
 media-opens-in-browser = Opens in your browser
+# On the touchpad and the keyboard, when they cannot work.
+media-needs-xdotool = Needs xdotool. Install it, and this works.
+media-needs-ydotool = Needs ydotool 1.0 or newer, and its service.
+media-needs-permission = Allow Margo in System Settings › Privacy & Security › Accessibility.

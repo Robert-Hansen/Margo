@@ -3,6 +3,7 @@
 others-help = Lavet af folk, der bruger Margo. Noter, links, billeder og adgangskoder følger aldrig med en skærm.
 others-offline = Margo kunne ikke få fat i GitHub, hvor skærmene ligger. Tjek din forbindelse.
 others-none = Ingen skærme her endnu.
+others-not-loaded = Denne skærm kunne ikke hentes.
 others-missing = Denne kan ikke læses. En nyere Margo kender den måske.
 others-ready = Alt er klar
 # $names are services, such as "OBS, Twitch"
