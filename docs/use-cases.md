@@ -6,7 +6,7 @@ Eight screens to copy or to start from. Each one takes a minute to build, and yo
 
 <img src="pictures/screens.gif" alt="A finger swipes from a gaming screen to a work screen and a music screen" width="100%">
 
-Margo has ready-made screens for gaming, work, music, streaming and the task manager. An empty screen offers them.
+Margo has ready-made screens for gaming, work, music, streaming and the task manager. An empty screen offers them. More are under [Screens from others](getting-started.md#start-from-a-screen-that-somebody-else-made).
 
 ## Gaming
 

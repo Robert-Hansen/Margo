@@ -3,20 +3,6 @@ use crate::*;
 use finder::Entry;
 use rune::{Key, KeyEvent, Runtime};
 
-const PAGES: [usize; 11] = [
-    THEMES,
-    PREFS,
-    0,
-    1,
-    SAVERS,
-    CONNECTIONS,
-    PROFILES,
-    SHORTCUTS,
-    BACKUP,
-    UPDATES,
-    ABOUT,
-];
-
 fn window(s: Deck) -> Runtime<Deck> {
     let mut rt = Runtime::new(s, view, (1280., 800.), rune::Env::new(true, 1.));
     rt.hooks.on_key_capture = Some(shortcuts);
@@ -94,7 +80,7 @@ fn every_control_belongs_to_something_the_search_finds() {
 
 fn controls_are_known() {
     let mut missing = Vec::new();
-    for page in PAGES {
+    for page in prefs::searched() {
         // Only one page has tabs.
         for tab in 0..if page == SHORTCUTS { 3 } else { 1 } {
             let mut s = init();

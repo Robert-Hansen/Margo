@@ -111,6 +111,8 @@ Also [Discord](docs/connections/discord.md), [OBS](docs/connections/obs.md), [Ph
 
 [All eight, with the widgets they use](docs/use-cases.md): also music, coding, home and racing.
 
+Or take a [screen that somebody else made](docs/getting-started.md#start-from-a-screen-that-somebody-else-made), and share yours.
+
 ## Fits your display
 
 Made for 2560 × 720, lying or upright. Turn the display, and the widgets stack from top to bottom.

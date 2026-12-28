@@ -42,8 +42,10 @@
   - changed-files:
       - any-glob-to-any-file:
           - crates/profiles/**
+          - crates/services/others/**
           - crates/upgrade/**
-          - "crates/ui/{backup,profiles,settings,support,unpack}/**"
+          - screens/**
+          - "crates/ui/{backup,others,profiles,settings,support,unpack}/**"
 
 "area: packaging":
   - changed-files:

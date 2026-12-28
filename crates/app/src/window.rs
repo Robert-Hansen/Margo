@@ -54,7 +54,7 @@ pub fn poll(s: &mut Deck, clock: f64, tx: &mut Tx) -> bool {
     let setup_changed =
         (!s.access.viewer && (setup::poll(s, tx) | profiles::poll(s, tx))) | notices::poll(s, tx);
     let looked_up = s.lookup.poll(tx) | layout::poll(s, tx);
-    let logged = tx.window_visible() && support::poll(s) | backup_ui::settle(s);
+    let logged = tx.window_visible() && support::poll(s) | backup_ui::settle(s) | others::settle(s);
     s.tools.tick();
     s.work.tick(&s.layouts, s.scenes.wants_meetings());
     #[cfg(debug_assertions)]

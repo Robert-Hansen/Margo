@@ -460,6 +460,10 @@ pub const WINDOW: &[Scene] = &[
         automation::scene(s);
         scenes::add(s)
     }),
+    ("others", others::scenes::all),
+    ("others-one", others::scenes::one),
+    ("others-trying", others::scenes::trying),
+    ("others-offline", others::scenes::offline),
     ("backup", backup_ui::scenes::several),
     ("backup-one", backup_ui::scenes::one),
     ("backup-screens", backup_ui::scenes::some),

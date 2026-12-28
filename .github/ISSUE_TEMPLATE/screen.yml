@@ -1,0 +1,36 @@
+name: Share a screen
+description: Others can use it from Preferences → Screens from others
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Your screen
+      description: Drop the file here that you saved under Preferences → Backup → Only some screens.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: What is it called?
+      description: At most 32 letters.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is it good for?
+      description: One or two sentences. They stand beside the screen.
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Where does it belong?
+      options: [Work, Gaming, Home, Streaming]
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked into the file. The names of my profile, my screen and my buttons in it may be public.
+          required: true
+        - label: I made this screen. Others may use and change it under the license of Margo.
+          required: true
