@@ -158,7 +158,7 @@ base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 fluent-bundle = "0.16"
 fluent-syntax = "0.12"
-jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 jiff-tzdb = "0.1"
 libc = "0.2"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls"] }
